@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
 import { useTeamPractice, PRACTICE_LEVEL_INFO, PRACTICE_TYPE_COLOR } from '../hooks/useTeamPractice'
@@ -7,15 +7,42 @@ import type { PracticeSession, PracticeStat, Player } from '../types'
 
 const TEAM_ID = 'ves-basketball'
 
-function fmt(n: number, dec = 0) {
-  return n.toFixed(dec)
-}
-function pct(n: number) {
-  return `${(n * 100).toFixed(1)}%`
-}
+function fmt(n: number, dec = 0) { return n.toFixed(dec) }
+function pct(n: number) { return `${(n * 100).toFixed(1)}%` }
 function shortDate(iso: string) {
   const d = new Date(iso)
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function computePER(s: PracticeStat): number {
+  return (
+    (s.pts ?? 0)
+    + 0.4  * (s.fgm ?? 0)
+    - 0.6  * (s.fga ?? 0)
+    - 0.4  * ((s.fta ?? 0) - (s.ftm ?? 0))
+    + 0.7  * (s.oreb ?? 0)
+    + 0.3  * (s.dreb ?? 0)
+    + (s.stl ?? 0)
+    + (s.ast ?? 0)
+    + 0.7  * (s.blk ?? 0)
+    - 1.2  * (s.to ?? 0)
+  )
+}
+
+function perColor(per: number): string {
+  if (per >= 20) return '#34D399'
+  if (per >= 15) return '#86EFAC'
+  if (per >= 10) return '#F59E0B'
+  if (per >= 0)  return '#9CA3AF'
+  return '#EF4444'
+}
+
+function gradePct(val: number, good: number, ok: number): string {
+  if (val >= good) return '#34D399'
+  if (val >= ok)   return '#F59E0B'
+  return '#EF4444'
 }
 
 // ─── Practice Level Badge ─────────────────────────────────────────────────────
@@ -42,52 +69,200 @@ function TypeBadge({ type }: { type: string }) {
   )
 }
 
-// ─── Team Dashboard Header ────────────────────────────────────────────────────
-function TeamDashboard({ sessions }: { sessions: PracticeSession[] }) {
-  const recent = sessions.slice(0, 5)
+function StatTile({ label, value, color }: { label: string; value: string; color?: string }) {
+  return (
+    <div className="rounded-xl p-3" style={{ background: 'var(--bg-raised)' }}>
+      <div className="text-xs font-bold tracking-wider mb-1" style={{ color: '#6B7280' }}>{label}</div>
+      <div className="text-lg font-black" style={{ color: color ?? 'white' }}>{value}</div>
+    </div>
+  )
+}
 
-  const allFGM = sessions.reduce((n, s) => n + s.rawStats.reduce((a, r) => a + (r.fgm ?? 0), 0), 0)
-  const allFGA = sessions.reduce((n, s) => n + s.rawStats.reduce((a, r) => a + (r.fga ?? 0), 0), 0)
-  const allFTM = sessions.reduce((n, s) => n + s.rawStats.reduce((a, r) => a + (r.ftm ?? 0), 0), 0)
-  const allFTA = sessions.reduce((n, s) => n + s.rawStats.reduce((a, r) => a + (r.fta ?? 0), 0), 0)
-  const effortVals = sessions.flatMap(s => s.rawStats.map(r => r.effortRating).filter((x): x is number => x != null))
-  const avgEffort = effortVals.length > 0 ? effortVals.reduce((a, b) => a + b, 0) / effortVals.length : null
+// ─── Team Season Averages ─────────────────────────────────────────────────────
+function TeamSeasonCard({ sessions }: { sessions: PracticeSession[] }) {
+  const allStats = sessions.flatMap(s => s.rawStats)
+  const sessCount = sessions.length
 
-  const recentLevel = recent.find(s => s.practiceLevel != null)?.practiceLevel ?? null
+  const totFGM  = allStats.reduce((a, s) => a + (s.fgm  ?? 0), 0)
+  const totFGA  = allStats.reduce((a, s) => a + (s.fga  ?? 0), 0)
+  const totFGM3 = allStats.reduce((a, s) => a + (s.fgm3 ?? 0), 0)
+  const totFGA3 = allStats.reduce((a, s) => a + (s.fga3 ?? 0), 0)
+  const totFTM  = allStats.reduce((a, s) => a + (s.ftm  ?? 0), 0)
+  const totFTA  = allStats.reduce((a, s) => a + (s.fta  ?? 0), 0)
+  const totTO   = allStats.reduce((a, s) => a + (s.to   ?? 0), 0)
+  const totPts  = allStats.reduce((a, s) => a + (s.pts  ?? 0), 0)
+  const totReb  = allStats.reduce((a, s) => a + (s.oreb ?? 0) + (s.dreb ?? 0), 0)
+  const totAst  = allStats.reduce((a, s) => a + (s.ast  ?? 0), 0)
+  const totStl  = allStats.reduce((a, s) => a + (s.stl  ?? 0), 0)
+
+  const fgPct    = totFGA  > 0 ? totFGM  / totFGA  : 0
+  const fg3Pct   = totFGA3 > 0 ? totFGM3 / totFGA3 : 0
+  const ftPct    = totFTA  > 0 ? totFTM  / totFTA  : 0
+  const toPerSess = sessCount > 0 ? totTO / sessCount : 0
+  const ptsPerSess = sessCount > 0 ? totPts / sessCount : 0
+  const rebPerSess = sessCount > 0 ? totReb / sessCount : 0
+  const astPerSess = sessCount > 0 ? totAst / sessCount : 0
+  const stlPerSess = sessCount > 0 ? totStl / sessCount : 0
+
+  const perVals = allStats.map(s => computePER(s))
+  const avgPER  = perVals.length > 0 ? perVals.reduce((a, b) => a + b, 0) / perVals.length : 0
+
+  const effortVals = allStats.map(s => s.effortRating).filter((x): x is number => x != null)
+  const avgEffort  = effortVals.length > 0 ? effortVals.reduce((a, b) => a + b, 0) / effortVals.length : null
+
+  const recentLevel = sessions.find(s => s.practiceLevel != null)?.practiceLevel ?? null
   const levelInfo   = recentLevel ? PRACTICE_LEVEL_INFO[recentLevel] : null
 
+  const totTSDen = allStats.reduce((a, s) => a + 2 * (s.fga ?? 0) + 0.44 * (s.fta ?? 0), 0)
+  const tsVal    = totTSDen > 0 ? totPts / totTSDen : 0
+  const efgVal   = totFGA   > 0 ? (totFGM + 0.5 * totFGM3) / totFGA : 0
+
   return (
-    <div className="rounded-2xl p-4 mb-4" style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
-      {/* Level headline */}
+    <div className="rounded-2xl overflow-hidden mb-4" style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+      {/* Header */}
+      <div className="px-4 py-3 border-b flex items-center justify-between"
+           style={{ borderColor: '#1F2937' }}>
+        <div className="flex items-center gap-2">
+          <span className="text-base">📊</span>
+          <span className="text-xs font-bold tracking-widest text-white">SEASON AVERAGES</span>
+        </div>
+        <span className="text-xs" style={{ color: '#6B7280' }}>
+          {sessCount} sessions
+          {avgEffort != null && ` · Effort ${fmt(avgEffort, 1)}/10`}
+        </span>
+      </div>
+
+      {/* Level bar */}
       {levelInfo && (
-        <div className="flex items-center gap-2 mb-3">
-          <div className="w-2.5 h-2.5 rounded-full" style={{ background: levelInfo.color }} />
+        <div className="px-4 py-2 border-b flex items-center gap-2"
+             style={{ borderColor: '#1F2937', background: levelInfo.color + '10' }}>
+          <div className="w-2 h-2 rounded-full shrink-0" style={{ background: levelInfo.color }} />
           <span className="text-xs font-bold tracking-widest" style={{ color: levelInfo.color }}>
-            PRACTICE LEVEL {recentLevel} — {levelInfo.label}
+            LEVEL {recentLevel} — {levelInfo.label}
           </span>
           <span className="text-xs" style={{ color: '#6B7280' }}>{levelInfo.standard}</span>
         </div>
       )}
 
-      {/* Stats strip */}
-      <div className="grid grid-cols-3 gap-3">
-        <StatTile label="TEAM FG%" value={allFGA > 0 ? pct(allFGM / allFGA) : '—'} />
-        <StatTile label="TEAM FT%" value={allFTA > 0 ? pct(allFTM / allFTA) : '—'} />
-        <StatTile label="AVG EFFORT" value={avgEffort != null ? `${fmt(avgEffort, 1)}/10` : '—'} />
+      {/* Row 1: FG% · 3FG% · FT% · TO/SESS */}
+      <div className="grid grid-cols-4 gap-2 p-3 border-b" style={{ borderColor: '#1F2937' }}>
+        <StatTile label="FG%"     value={totFGA  > 0 ? pct(fgPct)  : '—'} color={totFGA  > 0 ? gradePct(fgPct,  0.50, 0.40) : undefined} />
+        <StatTile label="3FG%"    value={totFGA3 > 0 ? pct(fg3Pct) : '—'} color={totFGA3 > 0 ? gradePct(fg3Pct, 0.35, 0.28) : undefined} />
+        <StatTile label="FT%"     value={totFTA  > 0 ? pct(ftPct)  : '—'} color={totFTA  > 0 ? gradePct(ftPct,  0.70, 0.55) : undefined} />
+        <StatTile label="TO/SESS" value={sessCount > 0 ? fmt(toPerSess, 1) : '—'}
+                  color={sessCount > 0 ? (toPerSess <= 10 ? '#34D399' : toPerSess <= 14 ? '#F59E0B' : '#EF4444') : undefined} />
       </div>
 
-      <div className="mt-2 flex items-center gap-2">
-        <span className="text-xs" style={{ color: '#6B7280' }}>{sessions.length} sessions this season</span>
+      {/* Row 2: PTS · REB · AST · STL per session */}
+      <div className="grid grid-cols-4 gap-2 p-3 border-b" style={{ borderColor: '#1F2937' }}>
+        <StatTile label="PTS/SESS" value={sessCount > 0 ? fmt(ptsPerSess, 1) : '—'} />
+        <StatTile label="REB/SESS" value={sessCount > 0 ? fmt(rebPerSess, 1) : '—'} />
+        <StatTile label="AST/SESS" value={sessCount > 0 ? fmt(astPerSess, 1) : '—'} />
+        <StatTile label="STL/SESS" value={sessCount > 0 ? fmt(stlPerSess, 1) : '—'} color="#34D399" />
+      </div>
+
+      {/* Row 3: TS% · EFG% · AVG PER */}
+      <div className="grid grid-cols-3 gap-2 p-3">
+        <StatTile label="TS%"     value={tsVal  > 0 ? pct(tsVal)  : '—'} color={tsVal  > 0 ? gradePct(tsVal,  0.60, 0.50) : undefined} />
+        <StatTile label="EFG%"    value={efgVal > 0 ? pct(efgVal) : '—'} color={efgVal > 0 ? gradePct(efgVal, 0.55, 0.45) : undefined} />
+        <StatTile label="AVG PER" value={perVals.length > 0 ? fmt(avgPER, 1) : '—'} color={perVals.length > 0 ? perColor(avgPER) : undefined} />
       </div>
     </div>
   )
 }
 
-function StatTile({ label, value }: { label: string; value: string }) {
+// ─── Player Rankings Card ─────────────────────────────────────────────────────
+interface PlayerRanking {
+  playerId: string
+  sessionCount: number
+  wins: number
+  losses: number
+  toPerSess: number
+  avgPer: number
+}
+
+function PlayerRankingsCard({ sessions, players }: { sessions: PracticeSession[]; players: Map<string, Player> }) {
+  const rankings = useMemo<PlayerRanking[]>(() => {
+    const byPlayer = new Map<string, PracticeStat[]>()
+    for (const sess of sessions) {
+      for (const stat of sess.rawStats) {
+        const arr = byPlayer.get(stat.playerId) ?? []
+        arr.push(stat)
+        byPlayer.set(stat.playerId, arr)
+      }
+    }
+
+    const result: PlayerRanking[] = []
+    byPlayer.forEach((pStats, playerId) => {
+      const wins   = pStats.reduce((a, s) => a + (s.w ?? 0), 0)
+      const losses = pStats.reduce((a, s) => a + (s.l ?? 0), 0)
+      const totTO  = pStats.reduce((a, s) => a + (s.to ?? 0), 0)
+      // unique session count
+      const sessKeys = new Set(pStats.map(s => `${s.sessionName}|${s.date.slice(0, 10)}`))
+      const sessCount = Math.max(sessKeys.size, 1)
+      const avgPer = pStats.length > 0
+        ? pStats.map(s => computePER(s)).reduce((a, b) => a + b, 0) / pStats.length
+        : 0
+      result.push({ playerId, sessionCount: sessCount, wins, losses, toPerSess: totTO / sessCount, avgPer })
+    })
+
+    return result.sort((a, b) => {
+      if (b.wins !== a.wins)   return b.wins - a.wins
+      if (Math.abs(b.avgPer - a.avgPer) > 0.1) return b.avgPer - a.avgPer
+      return a.toPerSess - b.toPerSess
+    })
+  }, [sessions])
+
+  if (rankings.length === 0) return null
+
+  function playerName(id: string) {
+    const p = players.get(id)
+    return p?.name ?? id.slice(0, 8)
+  }
+  function playerNum(id: string) {
+    return players.get(id)?.number ?? ''
+  }
+
   return (
-    <div className="rounded-xl p-3" style={{ background: 'var(--bg-raised)' }}>
-      <div className="text-xs font-bold tracking-wider mb-1" style={{ color: '#6B7280' }}>{label}</div>
-      <div className="text-lg font-black text-white">{value}</div>
+    <div className="rounded-2xl overflow-hidden mb-4" style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+      <div className="px-4 py-3 border-b" style={{ borderColor: '#1F2937' }}>
+        <span className="text-xs font-bold tracking-widest text-white">PLAYER RANKINGS</span>
+      </div>
+
+      {/* Column headers */}
+      <div className="grid px-4 py-2 text-xs font-bold tracking-wider border-b"
+           style={{ gridTemplateColumns: '1fr 2.5rem 2.5rem 2.5rem 3rem 3rem', borderColor: '#1F2937', color: '#6B7280' }}>
+        <span>PLAYER</span>
+        <span className="text-center">SESS</span>
+        <span className="text-center">W</span>
+        <span className="text-center">L</span>
+        <span className="text-center">TO/S</span>
+        <span className="text-center">PER</span>
+      </div>
+
+      {rankings.map((r, i) => (
+        <div key={r.playerId}
+             className="grid items-center px-4 py-2.5 border-b hover:bg-white/5 transition-colors"
+             style={{ gridTemplateColumns: '1fr 2.5rem 2.5rem 2.5rem 3rem 3rem', borderColor: '#1F2937' }}>
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-xs w-4 font-bold" style={{ color: '#6B7280' }}>{i + 1}</span>
+            <span className="text-xs w-5 text-center font-mono shrink-0" style={{ color: '#6B7280' }}>
+              {playerNum(r.playerId)}
+            </span>
+            <span className="text-sm font-semibold text-white truncate">{playerName(r.playerId)}</span>
+          </div>
+          <span className="text-center text-sm text-white">{r.sessionCount}</span>
+          <span className="text-center text-sm font-bold" style={{ color: '#34D399' }}>{r.wins}</span>
+          <span className="text-center text-sm" style={{ color: '#EF4444' }}>{r.losses}</span>
+          <span className="text-center text-sm font-semibold"
+                style={{ color: r.toPerSess <= 2 ? '#34D399' : r.toPerSess <= 4 ? '#F59E0B' : '#EF4444' }}>
+            {fmt(r.toPerSess, 1)}
+          </span>
+          <span className="text-center text-sm font-bold" style={{ color: perColor(r.avgPer) }}>
+            {fmt(r.avgPer, 1)}
+          </span>
+        </div>
+      ))}
     </div>
   )
 }
@@ -98,13 +273,11 @@ function SessionRow({ session, onClick }: { session: PracticeSession; onClick: (
     <button onClick={onClick}
             className="w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-white/5 transition-colors border-b"
             style={{ borderColor: '#1F2937' }}>
-      {/* Date column */}
       <div className="w-12 shrink-0 text-center">
         <div className="text-xs font-bold text-white">{shortDate(session.date).split(' ')[1]}</div>
         <div className="text-xs" style={{ color: '#6B7280' }}>{shortDate(session.date).split(' ')[0]}</div>
       </div>
 
-      {/* Main content */}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-sm font-bold text-white truncate">{session.sessionName}</span>
@@ -112,18 +285,12 @@ function SessionRow({ session, onClick }: { session: PracticeSession; onClick: (
         </div>
         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
           <TypeBadge type={session.practiceType} />
-          <span className="text-xs" style={{ color: '#6B7280' }}>
-            {session.playerCount} players
-          </span>
+          <span className="text-xs" style={{ color: '#6B7280' }}>{session.playerCount} players</span>
           {session.teamFGPct > 0 && (
-            <span className="text-xs" style={{ color: '#6B7280' }}>
-              FG {pct(session.teamFGPct)}
-            </span>
+            <span className="text-xs" style={{ color: '#6B7280' }}>FG {pct(session.teamFGPct)}</span>
           )}
           {session.avgEffort != null && (
-            <span className="text-xs" style={{ color: '#6B7280' }}>
-              Effort {fmt(session.avgEffort, 1)}/10
-            </span>
+            <span className="text-xs" style={{ color: '#6B7280' }}>Effort {fmt(session.avgEffort, 1)}/10</span>
           )}
         </div>
       </div>
@@ -139,7 +306,14 @@ function SessionDetailModal({ session, players, onClose }: {
   players: Map<string, Player>
   onClose: () => void
 }) {
-  const sorted = [...session.rawStats].sort((a, b) => (b.pts ?? 0) - (a.pts ?? 0))
+  // POTD first → effort desc → name asc
+  const sorted = [...session.rawStats].sort((a, b) => {
+    if (a.isPlayerOfDay !== b.isPlayerOfDay) return a.isPlayerOfDay ? -1 : 1
+    const ea = a.effortRating ?? 0
+    const eb = b.effortRating ?? 0
+    if (ea !== eb) return eb - ea
+    return playerName(a.playerId).localeCompare(playerName(b.playerId))
+  })
 
   function playerName(id: string) {
     const p = players.get(id)
@@ -149,12 +323,20 @@ function SessionDetailModal({ session, players, onClose }: {
     return players.get(id)?.number ?? ''
   }
 
+  const potdId = session.playerOfDayId
+  const potdPlayer = potdId ? players.get(potdId) : null
+  const potdStat   = potdId ? session.rawStats.find(s => s.playerId === potdId) : null
+
+  // Check if any player has BAY data
+  const hasBay = session.rawStats.some(s => (s.bay ?? 0) > 0)
+
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
          style={{ background: 'rgba(0,0,0,0.75)' }}
          onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="w-full sm:max-w-3xl max-h-[92vh] flex flex-col rounded-t-3xl sm:rounded-2xl overflow-hidden"
            style={{ background: 'var(--bg-card)' }}>
+
         {/* Header */}
         <div className="px-5 pt-5 pb-4 border-b flex items-start justify-between gap-4"
              style={{ borderColor: '#1F2937' }}>
@@ -171,7 +353,7 @@ function SessionDetailModal({ session, players, onClose }: {
               <span className="text-sm" style={{ color: '#6B7280' }}>{session.playerCount} players</span>
             </div>
           </div>
-          <button onClick={onClose} className="text-2xl leading-none" style={{ color: '#6B7280' }}>×</button>
+          <button onClick={onClose} className="text-2xl leading-none shrink-0" style={{ color: '#6B7280' }}>×</button>
         </div>
 
         {/* Team summary strip */}
@@ -192,36 +374,66 @@ function SessionDetailModal({ session, players, onClose }: {
           </div>
         </div>
 
+        {/* POTD highlight */}
+        {potdPlayer && potdStat && (
+          <div className="mx-5 my-3 rounded-xl p-3 flex items-center gap-3"
+               style={{ background: '#BE123C18', border: '1px solid #BE123C44' }}>
+            <div className="text-xl">🏆</div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold tracking-widest" style={{ color: '#BE123C' }}>
+                  PLAYER OF THE DAY
+                </span>
+              </div>
+              <div className="flex items-center gap-3 mt-0.5">
+                <span className="text-sm font-black text-white">{potdPlayer.name}</span>
+                <span className="text-xs" style={{ color: '#9CA3AF' }}>
+                  {potdStat.pts ?? 0} pts · {(potdStat.oreb ?? 0) + (potdStat.dreb ?? 0)} reb ·{' '}
+                  {potdStat.ast ?? 0} ast
+                  {potdStat.effortRating != null && ` · Effort ${potdStat.effortRating}/10`}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Player table */}
         <div className="overflow-auto flex-1">
-          <table className="w-full text-sm min-w-[600px]">
+          <table className="w-full text-sm" style={{ minWidth: hasBay ? '700px' : '600px' }}>
             <thead>
               <tr style={{ background: 'var(--bg-raised)' }}>
                 <th className="text-left px-4 py-2 text-xs font-bold tracking-wider sticky left-0"
                     style={{ color: '#6B7280', background: 'var(--bg-raised)' }}>PLAYER</th>
-                {['PTS','REB','AST','STL','TO','FG','FT','3PT','EFF'].map(h => (
+                {['PTS','REB','AST','STL','TO','FG','FT','3PT','PER'].map(h => (
                   <th key={h} className="text-center px-2 py-2 text-xs font-bold tracking-wider"
                       style={{ color: '#6B7280' }}>{h}</th>
                 ))}
-                <th className="text-center px-2 py-2 text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>EFT</th>
+                {hasBay && (
+                  <th className="text-center px-2 py-2 text-xs font-bold tracking-wider"
+                      style={{ color: '#6B7280' }}>BAY</th>
+                )}
+                <th className="text-center px-2 py-2 text-xs font-bold tracking-wider"
+                    style={{ color: '#6B7280' }}>EFT</th>
               </tr>
             </thead>
             <tbody>
               {sorted.map(stat => {
-                const fgPct = stat.fga > 0 ? stat.fgm / stat.fga : 0
-                const ftPct = stat.fta > 0 ? stat.ftm / stat.fta : 0
+                const fgPct  = stat.fga  > 0 ? stat.fgm  / stat.fga  : 0
+                const ftPct  = stat.fta  > 0 ? stat.ftm  / stat.fta  : 0
                 const fg3Pct = stat.fga3 > 0 ? stat.fgm3 / stat.fga3 : 0
-                const per = computePER(stat)
+                const per    = computePER(stat)
                 const isPoTD = stat.isPlayerOfDay
+                const bayPct = (stat.bay ?? 0) > 0 ? (stat.bay! / 75) : null
                 return (
                   <tr key={stat.id} className="border-t hover:bg-white/5"
                       style={{ borderColor: '#1F2937', background: isPoTD ? '#BE123C0A' : undefined }}>
-                    <td className="px-4 py-2.5 sticky left-0" style={{ background: isPoTD ? '#BE123C0A' : 'var(--bg-card)' }}>
+                    <td className="px-4 py-2.5 sticky left-0"
+                        style={{ background: isPoTD ? '#BE123C0A' : 'var(--bg-card)' }}>
                       <div className="flex items-center gap-2">
                         <span className="text-xs w-5 text-center font-mono" style={{ color: '#6B7280' }}>
                           {playerNum(stat.playerId)}
                         </span>
-                        <span className="font-semibold text-white text-sm truncate max-w-[120px]">
+                        <span className="font-semibold text-white text-sm truncate max-w-[110px]">
                           {playerName(stat.playerId)}
                         </span>
                         {isPoTD && (
@@ -249,6 +461,12 @@ function SessionDetailModal({ session, players, onClose }: {
                     </td>
                     <td className="text-center px-2 py-2.5 font-bold text-xs"
                         style={{ color: perColor(per) }}>{fmt(per, 1)}</td>
+                    {hasBay && (
+                      <td className="text-center px-2 py-2.5 text-xs font-semibold"
+                          style={{ color: bayPct != null ? gradePct(bayPct, 0.80, 0.60) : '#6B7280' }}>
+                        {bayPct != null ? pct(bayPct) : '—'}
+                      </td>
+                    )}
                     <td className="text-center px-2 py-2.5 text-white">
                       {stat.effortRating != null ? stat.effortRating : '—'}
                     </td>
@@ -261,29 +479,6 @@ function SessionDetailModal({ session, players, onClose }: {
       </div>
     </div>
   )
-}
-
-function computePER(s: PracticeStat): number {
-  return (
-    (s.pts ?? 0)
-    + 0.4 * (s.fgm ?? 0)
-    - 0.6 * (s.fga ?? 0)
-    - 0.4 * ((s.fta ?? 0) - (s.ftm ?? 0))
-    + 0.7 * (s.oreb ?? 0)
-    + 0.3 * (s.dreb ?? 0)
-    + (s.stl ?? 0)
-    + (s.ast ?? 0)
-    + 0.7 * (s.blk ?? 0)
-    - 1.2 * (s.to ?? 0)
-  )
-}
-
-function perColor(per: number): string {
-  if (per >= 20) return '#34D399'
-  if (per >= 15) return '#86EFAC'
-  if (per >= 10) return '#F59E0B'
-  if (per >= 0)  return '#9CA3AF'
-  return '#EF4444'
 }
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
@@ -314,9 +509,7 @@ export default function PracticeStatsPage() {
       <div className="flex items-center justify-between mb-5">
         <div>
           <h1 className="text-2xl font-black text-white">Practice Stats</h1>
-          <p className="text-sm mt-0.5" style={{ color: '#6B7280' }}>
-            {sessions.length} sessions
-          </p>
+          <p className="text-sm mt-0.5" style={{ color: '#6B7280' }}>{sessions.length} sessions</p>
         </div>
         {canEdit && (
           <button onClick={() => setShowAdd(true)}
@@ -331,7 +524,8 @@ export default function PracticeStatsPage() {
         <EmptyState onAdd={canEdit ? () => setShowAdd(true) : undefined} />
       ) : (
         <>
-          <TeamDashboard sessions={sessions} />
+          <TeamSeasonCard sessions={sessions} />
+          <PlayerRankingsCard sessions={sessions} players={players} />
 
           <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
             <div className="px-4 py-3 border-b flex items-center justify-between"
