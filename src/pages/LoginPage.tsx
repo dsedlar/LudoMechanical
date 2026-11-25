@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
-import LMLogo from '../components/LMLogo'
+import VESShield from '../components/VESShield'
 
 export default function LoginPage() {
   const { signIn, error, isLoading } = useAuth()
@@ -18,7 +18,7 @@ export default function LoginPage() {
       {/* Top header bar */}
       <header className="flex items-center px-6 py-4"
               style={{ background: '#3C0019', borderBottom: '1px solid #5a0028' }}>
-        <LMLogo size={26} color="white" className="shrink-0 mr-3 opacity-90" />
+        <VESShield size={22} className="shrink-0 mr-3" />
         <span className="text-white font-bold text-sm tracking-wider"
               style={{ fontFamily: 'var(--font-compressed, "Arial Narrow", Arial)' }}>
           VES BASKETBALL
@@ -39,7 +39,7 @@ export default function LoginPage() {
           <div className="px-10 pt-10 pb-6 text-center border-b" style={{ borderColor: '#F0EDE8' }}>
             {/* Wordmark */}
             <div className="flex flex-col items-center gap-3 mb-4">
-              <LMLogo size={56} color="#B20000" />
+              <VESShield size={58} />
               <span className="text-xl font-black tracking-widest"
                     style={{ color: '#3C0019', fontFamily: 'var(--font-compressed, "Arial Narrow", Arial)', letterSpacing: '0.08em' }}>
                 LUDO MECHANICAL

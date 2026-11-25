@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
-import LMLogo from './LMLogo'
+import VESShield from './VESShield'
 import {
   LayoutDashboard, Users, Trophy, ClipboardList, BarChart2,
   MessageSquare, Calendar, FolderOpen, Settings,
@@ -63,7 +63,7 @@ export default function Sidebar() {
 
       {/* Logo */}
       <div className="px-5 py-4 border-b flex items-center gap-3" style={{ borderColor: 'var(--border)' }}>
-        <LMLogo size={28} color="white" />
+        <VESShield size={28} />
         <div>
           <p className="font-black text-white text-sm leading-tight tracking-tight"
              style={{ fontFamily: 'var(--font-compressed)', letterSpacing: '0.05em' }}>
