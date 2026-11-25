@@ -61,15 +61,16 @@ function workoutTotals(workouts: ShootingWorkout[]): { makes: number; attempts: 
 function GreetingHeader({ name }: { name: string }) {
   const hour = new Date().getHours()
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
+  const initials = name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()
   return (
     <div className="flex items-start justify-between pt-1">
       <div>
-        <p className="text-sm font-medium" style={{ color: 'var(--text-dim)' }}>{greeting}</p>
-        <h1 className="text-3xl font-black text-white mt-0.5">{name}</h1>
+        <p className="text-sm font-medium" style={{ color: 'var(--text-muted)' }}>{greeting}</p>
+        <h1 className="text-3xl font-black mt-0.5" style={{ color: 'var(--text)' }}>{name}</h1>
       </div>
-      <div className="w-14 h-14 rounded-full flex items-center justify-center shrink-0"
-           style={{ background: '#B200001A', border: '1.5px solid #B2000033' }}>
-        <Shield size={26} strokeWidth={1.5} style={{ color: '#B20000' }} />
+      <div className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 font-black text-sm text-white"
+           style={{ background: '#B20000' }}>
+        {initials}
       </div>
     </div>
   )

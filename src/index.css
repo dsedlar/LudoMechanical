@@ -17,9 +17,9 @@
   --bg-accent:   #E4E1D9;   /* Hover / subtle highlights */
 
   /* ── Text ── */
-  --text:        #0F1923;   /* Near-black */
-  --text-muted:  #4A5568;   /* Secondary text */
-  --text-dim:    #94A3B8;   /* Tertiary / placeholders */
+  --text:        #0A0F14;   /* Near-black — primary */
+  --text-muted:  #1E2D3D;   /* Strong secondary — headings, labels */
+  --text-dim:    #4A5568;   /* Tertiary — captions, metadata */
 
   /* ── Borders ── */
   --border:      #DDD9D0;   /* Warm ivory border */
