@@ -1,17 +1,8 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import {
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  signOut as fbSignOut,
-  signInAnonymously,
-  type User,
-} from 'firebase/auth'
-import { doc, getDoc } from 'firebase/firestore'
-import { auth, db } from '../firebase'
+import { supabase } from '../lib/supabase'
 import type { AppUser } from '../types'
 
 interface AuthState {
-  firebaseUser: User | null
   currentUser: AppUser | null
   isLoading: boolean
   error: string | null
@@ -21,59 +12,76 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null)
 
+async function fetchProfile(userId: string): Promise<AppUser | null> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', userId)
+    .single()
+
+  if (error || !data) return null
+
+  return {
+    id:              data.id,
+    email:           data.email ?? '',
+    displayName:     data.display_name ?? '',
+    role:            data.role,
+    teamId:          data.team_id ?? '',
+    linkedPlayerId:  data.linked_player_id ?? undefined,
+    profilePhotoURL: data.profile_photo_url ?? undefined,
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [firebaseUser, setFirebaseUser] = useState<User | null>(null)
-  const [currentUser, setCurrentUser]   = useState<AppUser | null>(null)
-  const [isLoading, setIsLoading]       = useState(true)
-  const [error, setError]               = useState<string | null>(null)
+  const [currentUser, setCurrentUser] = useState<AppUser | null>(null)
+  const [isLoading, setIsLoading]     = useState(true)
+  const [error, setError]             = useState<string | null>(null)
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (user) => {
-      setFirebaseUser(user)
-      if (user && !user.isAnonymous) {
-        try {
-          const snap = await getDoc(doc(db, 'users', user.uid))
-          if (snap.exists()) {
-            setCurrentUser({ id: snap.id, ...snap.data() } as AppUser)
-          }
-        } catch (e) {
-          console.error('Error fetching user doc', e)
-        }
-      } else {
-        setCurrentUser(null)
+    // Check active session on mount
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (session?.user) {
+        const profile = await fetchProfile(session.user.id)
+        setCurrentUser(profile)
       }
       setIsLoading(false)
     })
 
-    // Sign in anonymously for public (Fan) reads
-    signInAnonymously(auth).catch(() => {})
+    // Listen for auth changes (sign in, sign out, token refresh)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        if (session?.user) {
+          const profile = await fetchProfile(session.user.id)
+          setCurrentUser(profile)
+        } else {
+          setCurrentUser(null)
+        }
+        setIsLoading(false)
+      }
+    )
 
-    return unsub
+    return () => subscription.unsubscribe()
   }, [])
 
   async function signIn(email: string, password: string) {
     setError(null)
     setIsLoading(true)
     try {
-      const result = await signInWithEmailAndPassword(auth, email, password)
-      const snap   = await getDoc(doc(db, 'users', result.user.uid))
-      if (snap.exists()) setCurrentUser({ id: snap.id, ...snap.data() } as AppUser)
+      const { error: authError } = await supabase.auth.signInWithPassword({ email, password })
+      if (authError) throw authError
     } catch (e: any) {
       setError(e.message ?? 'Sign in failed')
-    } finally {
       setIsLoading(false)
     }
   }
 
   async function signOut() {
-    await fbSignOut(auth)
+    await supabase.auth.signOut()
     setCurrentUser(null)
-    setFirebaseUser(null)
-    signInAnonymously(auth).catch(() => {})
   }
 
   return (
-    <AuthContext.Provider value={{ firebaseUser, currentUser, isLoading, error, signIn, signOut }}>
+    <AuthContext.Provider value={{ currentUser, isLoading, error, signIn, signOut }}>
       {children}
     </AuthContext.Provider>
   )
