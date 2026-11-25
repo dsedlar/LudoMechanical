@@ -51,7 +51,7 @@ function workoutMakesAttempts(w: ShootingWorkout): { made: number; att: number }
 }
 
 // ─── UI components ────────────────────────────────────────────────────────────
-function SnapCell({ label, value, color = '#fff' }: { label: string; value: string; color?: string }) {
+function SnapCell({ label, value, color = 'var(--text)' }: { label: string; value: string; color?: string }) {
   return (
     <div className="flex-1 text-center py-3">
       <p className="text-lg font-black" style={{ color }}>{value}</p>

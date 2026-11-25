@@ -73,7 +73,7 @@ function StatTile({ label, value, color }: { label: string; value: string; color
   return (
     <div className="rounded-xl p-3" style={{ background: 'var(--bg-raised)' }}>
       <div className="text-xs font-bold tracking-wider mb-1" style={{ color: 'var(--text-dim)' }}>{label}</div>
-      <div className="text-lg font-black" style={{ color: color ?? 'white' }}>{value}</div>
+      <div className="text-lg font-black" style={{ color: color ?? 'var(--text)' }}>{value}</div>
     </div>
   )
 }

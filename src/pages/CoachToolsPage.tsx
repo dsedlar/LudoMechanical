@@ -168,7 +168,7 @@ function LudoPromptCard({ teamId, authorName, canEdit }: {
         </div>
       ) : (
         <div className="flex flex-col items-center py-8 gap-3">
-          <BookOpen size={28} strokeWidth={1.25} style={{ color: '#132340' }} />
+          <BookOpen size={28} strokeWidth={1.25} style={{ color: 'var(--text-dim)' }} />
           <p className="text-sm font-semibold" style={{ color: 'var(--text-dim)' }}>No prompt set for today</p>
           {canEdit && (
             <button onClick={() => setShowSet(true)}
@@ -311,9 +311,9 @@ function SeasonRecordCard({
   if (games.length === 0) return null
 
   const toColor  = toPerGame > 18 ? '#EF4444' : toPerGame > 14 ? '#F59E0B' : '#34D399'
-  const fg3Color = fg3Pct >= 0.35 ? '#34D399' : fg3Pct >= 0.28 ? '#F59E0B' : fg3Pct > 0 ? '#EF4444' : '#132340'
-  const ftColor  = ftPct  >= 0.70 ? '#34D399' : ftPct  >= 0.55 ? '#F59E0B' : ftPct  > 0 ? '#EF4444' : '#132340'
-  const pppColor = pppAvg >= 1.00 ? '#34D399' : pppAvg >= 0.90 ? '#F59E0B' : pppAvg > 0 ? '#EF4444' : '#132340'
+  const fg3Color = fg3Pct >= 0.35 ? '#34D399' : fg3Pct >= 0.28 ? '#F59E0B' : fg3Pct > 0 ? '#EF4444' : 'var(--text-dim)'
+  const ftColor  = ftPct  >= 0.70 ? '#34D399' : ftPct  >= 0.55 ? '#F59E0B' : ftPct  > 0 ? '#EF4444' : 'var(--text-dim)'
+  const pppColor = pppAvg >= 1.00 ? '#34D399' : pppAvg >= 0.90 ? '#F59E0B' : pppAvg > 0 ? '#EF4444' : 'var(--text-dim)'
 
   return (
     <button onClick={onClick} className="w-full text-left rounded-2xl overflow-hidden"
@@ -585,7 +585,7 @@ function GradeImportModal({ teamId, onClose }: { teamId: string; onClose: () => 
               </div>
             ))}
             {preview.length > 5 && (
-              <div className="px-3 py-2 text-xs" style={{ color: '#132340' }}>+{preview.length - 5} more…</div>
+              <div className="px-3 py-2 text-xs" style={{ color: 'var(--text-dim)' }}>+{preview.length - 5} more…</div>
             )}
           </div>
         )}
@@ -610,8 +610,8 @@ function TeamGradesCard({ teamId }: { teamId: string }) {
   const pctColor = (p: number) => p >= 80 ? '#34D399' : p >= 70 ? '#F59E0B' : '#EF4444'
 
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
-      <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b" style={{ borderColor: '#0C1D34' }}>
+    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+      <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="flex items-center gap-2">
           <span style={{ color: '#3B82F6' }}>📚</span>
           <span className="text-xs font-bold tracking-widest" style={{ color: '#3B82F6' }}>TEAM ACADEMICS</span>
@@ -627,7 +627,7 @@ function TeamGradesCard({ teamId }: { teamId: string }) {
         </div>
       ) : stats ? (
         <div>
-          <div className="flex border-b" style={{ borderColor: '#0C1D34' }}>
+          <div className="flex border-b" style={{ borderColor: 'var(--border)' }}>
             <div className="flex-1 flex flex-col items-center py-4">
               <span className="text-3xl font-black" style={{ color: pctColor(stats.avgPct) }}>
                 {stats.avgPct.toFixed(1)}%
@@ -635,14 +635,14 @@ function TeamGradesCard({ teamId }: { teamId: string }) {
               <span className="text-xs font-semibold mt-1" style={{ color: 'var(--text-dim)' }}>
                 {stats.avgGPA.toFixed(2)} GPA
               </span>
-              <span className="text-xs font-bold tracking-widest mt-0.5" style={{ color: '#132340' }}>TEAM AVG</span>
+              <span className="text-xs font-bold tracking-widest mt-0.5" style={{ color: 'var(--text-dim)' }}>TEAM AVG</span>
             </div>
-            <div className="w-px self-stretch" style={{ background: '#0C1D34' }} />
+            <div className="w-px self-stretch" style={{ background: 'var(--border)' }} />
             <div className="flex-1 flex flex-col justify-center px-4 py-3 gap-1.5">
               {[
                 { label: 'Eligible',     value: stats.playerCount - stats.cantStart, color: '#34D399' },
-                { label: "Can't Start",  value: stats.cantStart - stats.notEligible, color: stats.cantStart > stats.notEligible ? '#F59E0B' : '#132340' },
-                { label: 'Not Eligible', value: stats.notEligible, color: stats.notEligible > 0 ? '#EF4444' : '#132340' },
+                { label: "Can't Start",  value: stats.cantStart - stats.notEligible, color: stats.cantStart > stats.notEligible ? '#F59E0B' : 'var(--text-dim)' },
+                { label: 'Not Eligible', value: stats.notEligible, color: stats.notEligible > 0 ? '#EF4444' : 'var(--text-dim)' },
               ].map(row => (
                 <div key={row.label} className="flex justify-between items-center">
                   <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{row.label}</span>
@@ -653,7 +653,7 @@ function TeamGradesCard({ teamId }: { teamId: string }) {
           </div>
           {stats.notEligible > 0 && (
             <div className="flex items-center gap-2 px-4 py-2.5 border-b"
-                 style={{ borderColor: '#0C1D34', background: '#EF444410' }}>
+                 style={{ borderColor: 'var(--border)', background: '#EF444410' }}>
               <XCircle size={14} strokeWidth={1.75} style={{ color: '#EF4444', flexShrink: 0 }} />
               <span className="text-xs font-semibold" style={{ color: '#EF4444' }}>
                 {stats.notEligible} player{stats.notEligible > 1 ? 's' : ''} NOT ELIGIBLE — below 70%
@@ -662,7 +662,7 @@ function TeamGradesCard({ teamId }: { teamId: string }) {
           )}
           {stats.cantStart - stats.notEligible > 0 && (
             <div className="flex items-center gap-2 px-4 py-2.5 border-b"
-                 style={{ borderColor: '#0C1D34', background: '#F59E0B10' }}>
+                 style={{ borderColor: 'var(--border)', background: '#F59E0B10' }}>
               <AlertTriangle size={14} strokeWidth={1.75} style={{ color: '#F59E0B', flexShrink: 0 }} />
               <span className="text-xs font-semibold" style={{ color: '#F59E0B' }}>
                 {stats.cantStart - stats.notEligible} player{stats.cantStart - stats.notEligible > 1 ? 's' : ''} cannot start — below 75%
@@ -676,14 +676,14 @@ function TeamGradesCard({ teamId }: { teamId: string }) {
             </div>
           )}
           <div className="px-4 py-2 text-right">
-            <span className="text-xs" style={{ color: '#132340' }}>
+            <span className="text-xs" style={{ color: 'var(--text-dim)' }}>
               Updated {new Date(stats.lastImportDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
             </span>
           </div>
         </div>
       ) : (
         <div className="flex flex-col items-center py-8 gap-2">
-          <ListChecks size={28} strokeWidth={1.25} style={{ color: '#132340' }} />
+          <ListChecks size={28} strokeWidth={1.25} style={{ color: 'var(--text-dim)' }} />
           <p className="text-sm font-semibold" style={{ color: 'var(--text-dim)' }}>No grade data yet</p>
           <button onClick={() => setShowImport(true)}
                   className="mt-1 px-4 py-2 rounded-full text-sm font-semibold text-white"
@@ -707,7 +707,7 @@ function TodoRow({
   const priorityMeta = TODO_PRIORITY_META[todo.priority]
   return (
     <div className="flex items-start gap-3 px-4 py-3"
-         style={{ opacity: dimmed ? 0.5 : 1, borderTop: '1px solid #0C1D34' }}>
+         style={{ opacity: dimmed ? 0.5 : 1, borderTop: '1px solid var(--border)' }}>
       <button onClick={onToggle}
               className="mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0"
               style={{
@@ -717,8 +717,8 @@ function TodoRow({
         {todo.isCompleted && <Check size={9} strokeWidth={2.5} style={{ color: '#34D399' }} />}
       </button>
       <div className="flex-1 min-w-0">
-        <span className="text-sm text-white"
-              style={{ textDecoration: todo.isCompleted ? 'line-through' : 'none' }}>
+        <span className="text-sm"
+              style={{ textDecoration: todo.isCompleted ? 'line-through' : 'none', color: 'var(--text)' }}>
           {todo.text}
         </span>
         <div className="flex gap-2 mt-1 flex-wrap">
@@ -773,8 +773,8 @@ function CoachTodoCard({
   }
 
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
-      <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b" style={{ borderColor: '#0C1D34' }}>
+    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+      <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="flex items-center gap-2">
           <span style={{ color: '#8B5CF6' }}>✅</span>
           <span className="text-xs font-bold tracking-widest" style={{ color: '#8B5CF6' }}>TO-DO</span>
@@ -790,13 +790,13 @@ function CoachTodoCard({
       </div>
 
       {showAdd && (
-        <div className="px-4 py-3 space-y-3 border-b" style={{ borderColor: '#0C1D34', background: '#0D1117' }}>
+        <div className="px-4 py-3 space-y-3 border-b" style={{ borderColor: 'var(--border)', background: '#0D1117' }}>
           <div className="flex gap-2">
             <input value={newText} onChange={e => setNewText(e.target.value)}
                    onKeyDown={e => e.key === 'Enter' && handleAdd()}
                    placeholder="What needs to get done?"
-                   className="flex-1 px-3 py-2 rounded-xl text-sm text-white outline-none"
-                   style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
+                   className="flex-1 px-3 py-2 rounded-xl text-sm outline-none"
+                   style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text)' }} />
             <button onClick={handleAdd} disabled={!newText.trim() || isSaving}
                     className="px-3 py-2 rounded-xl text-sm font-bold text-white"
                     style={{ background: '#8B5CF6', opacity: !newText.trim() ? 0.4 : 1 }}>
@@ -810,7 +810,7 @@ function CoachTodoCard({
                       style={{
                         background: priority === p ? TODO_PRIORITY_META[p].color : 'var(--bg-raised)',
                         color:      priority === p ? '#fff' : 'var(--text-dim)',
-                        border:     `1px solid ${priority === p ? TODO_PRIORITY_META[p].color : '#0C1D34'}`,
+                        border:     `1px solid ${priority === p ? TODO_PRIORITY_META[p].color : 'var(--border)'}`,
                       }}>
                 {TODO_PRIORITY_META[p].label}
               </button>
@@ -818,9 +818,9 @@ function CoachTodoCard({
             <button onClick={() => setPersonal(v => !v)}
                     className="px-3 py-1 rounded-full text-xs font-bold"
                     style={{
-                      background: isPersonal ? '#132340' : 'var(--bg-raised)',
+                      background: isPersonal ? 'var(--text-dim)' : 'var(--bg-raised)',
                       color:      isPersonal ? '#fff' : 'var(--text-dim)',
-                      border:     `1px solid ${isPersonal ? '#132340' : '#0C1D34'}`,
+                      border:     `1px solid ${isPersonal ? 'var(--text-dim)' : 'var(--border)'}`,
                     }}>
               {isPersonal
                 ? <span className="flex items-center gap-1"><Lock size={11} strokeWidth={1.75} /> Just me</span>
@@ -830,8 +830,8 @@ function CoachTodoCard({
           <div className="flex items-center gap-2">
             <span className="text-xs" style={{ color: 'var(--text-dim)' }}>Due:</span>
             <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)}
-                   className="px-2 py-1 rounded-lg text-xs text-white outline-none"
-                   style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34', colorScheme: 'dark' }} />
+                   className="px-2 py-1 rounded-lg text-xs outline-none"
+                   style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text)', colorScheme: 'light' }} />
             {dueDate && (
               <button onClick={() => setDueDate('')} className="text-xs" style={{ color: 'var(--text-dim)' }}>clear</button>
             )}
@@ -846,7 +846,7 @@ function CoachTodoCard({
         </div>
       ) : myTodos.length === 0 ? (
         <div className="flex flex-col items-center py-8 gap-2">
-          <ListChecks size={28} strokeWidth={1.25} style={{ color: '#132340' }} />
+          <ListChecks size={28} strokeWidth={1.25} style={{ color: 'var(--text-dim)' }} />
           <p className="text-sm font-semibold" style={{ color: 'var(--text-dim)' }}>All clear — no tasks yet</p>
         </div>
       ) : (
@@ -859,8 +859,8 @@ function CoachTodoCard({
           ))}
           {completed.length > 0 && (
             <>
-              <div className="px-4 py-2" style={{ background: '#0D1117', borderTop: '1px solid #0C1D34' }}>
-                <span className="text-xs font-bold tracking-widest" style={{ color: '#132340' }}>
+              <div className="px-4 py-2" style={{ background: '#0D1117', borderTop: '1px solid var(--border)' }}>
+                <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>
                   COMPLETED ({completed.length})
                 </span>
               </div>
@@ -935,23 +935,23 @@ function WeeklyReportCard({
               <span className="text-xs font-bold tracking-widest" style={{ color: '#B20000' }}>WEEKLY REPORT</span>
               <span style={{ color: '#B20000', fontSize: 10 }}>✦</span>
             </div>
-            <span className="text-sm font-bold text-white">Week Summary</span>
+            <span className="text-sm font-bold" style={{ color: 'var(--text)' }}>Week Summary</span>
           </div>
         </div>
         {expanded
-          ? <ChevronUp size={18} strokeWidth={1.75} style={{ color: '#132340' }} />
-          : <ChevronRight size={18} strokeWidth={1.75} style={{ color: '#132340' }} />}
+          ? <ChevronUp size={18} strokeWidth={1.75} style={{ color: 'var(--text-dim)' }} />
+          : <ChevronRight size={18} strokeWidth={1.75} style={{ color: 'var(--text-dim)' }} />}
       </button>
 
       {expanded && (
-        <div className="border-t" style={{ borderColor: '#0C1D34' }}>
-          <div className="px-4 py-3 border-b" style={{ borderColor: '#0C1D34' }}>
+        <div className="border-t" style={{ borderColor: 'var(--border)' }}>
+          <div className="px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
             <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>
               SEASON · {currentSeason}
             </span>
             <div className="mt-2 flex gap-4 items-baseline">
               <div>
-                <span className="text-2xl font-black text-white">{wins}–{losses}</span>
+                <span className="text-2xl font-black" style={{ color: 'var(--text)' }}>{wins}–{losses}</span>
                 <span className="text-xs ml-2 font-semibold" style={{ color: 'var(--text-dim)' }}>Record</span>
               </div>
               {seasonGames.length > 0 && (
@@ -965,7 +965,7 @@ function WeeklyReportCard({
               )}
             </div>
           </div>
-          <div className="px-4 py-3 border-b" style={{ borderColor: '#0C1D34' }}>
+          <div className="px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
             <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>THIS WEEK</span>
             <div className="mt-2 grid grid-cols-3 gap-2">
               {[
@@ -973,7 +973,7 @@ function WeeklyReportCard({
                 { label: 'Workouts',  value: String(weekWorkouts.length), color: '#8B5CF6' },
                 { label: 'Shoot FG%',
                   value: wkAtt > 0 ? `${Math.round(wkFgPct * 100)}%` : '—',
-                  color: wkFgPct >= 0.45 ? '#34D399' : wkFgPct > 0 ? '#F59E0B' : '#132340' },
+                  color: wkFgPct >= 0.45 ? '#34D399' : wkFgPct > 0 ? '#F59E0B' : 'var(--text-dim)' },
               ].map(item => (
                 <div key={item.label} className="rounded-xl p-2 flex flex-col items-center"
                      style={{ background: 'var(--bg-raised)' }}>
@@ -993,10 +993,10 @@ function WeeklyReportCard({
                 {topPlayers.map((p, i) => (
                   <div key={p.id} className="flex items-center gap-3">
                     <span className="text-sm font-black w-4 text-right"
-                          style={{ color: i === 0 ? '#F59E0B' : '#132340' }}>
+                          style={{ color: i === 0 ? '#F59E0B' : 'var(--text-dim)' }}>
                       {i + 1}
                     </span>
-                    <span className="flex-1 text-sm font-semibold text-white">{p.name}</span>
+                    <span className="flex-1 text-sm font-semibold" style={{ color: 'var(--text)' }}>{p.name}</span>
                     <span className="text-sm font-black"
                           style={{ color: p.avgPer >= 15 ? '#34D399' : 'var(--text-muted)' }}>
                       {p.avgPer.toFixed(1)}
@@ -1105,56 +1105,56 @@ function TeamMetricsCard({
     )
   }
   function mDiv() {
-    return <div className="w-px self-stretch my-2" style={{ background: '#0C1D34' }} />
+    return <div className="w-px self-stretch my-2" style={{ background: 'var(--border)' }} />
   }
   function gradePct(v: number, t1: number, t2: number) {
-    if (v <= 0) return '#132340'
+    if (v <= 0) return 'var(--text-dim)'
     return v >= t1 ? '#34D399' : v >= t2 ? '#F59E0B' : '#EF4444'
   }
 
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
-      <div className="flex items-center gap-2 px-4 py-3 border-b" style={{ borderColor: '#0C1D34' }}>
+    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+      <div className="flex items-center gap-2 px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
         <BarChart2 size={13} strokeWidth={1.75} style={{ color: '#B20000' }} />
         <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>TEAM METRICS</span>
       </div>
 
       {/* PRACTICE row */}
-      <button onClick={onPractice} className="w-full text-left border-b" style={{ borderColor: '#0C1D34' }}>
+      <button onClick={onPractice} className="w-full text-left border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="flex items-center justify-between px-4 pt-2.5 pb-0.5">
           <span className="flex items-center gap-1.5 text-xs font-bold tracking-widest" style={{ color: '#B20000', fontSize: 9 }}>
             <ClipboardList size={10} strokeWidth={2} /> PRACTICE
           </span>
-          <span className="text-xs font-semibold" style={{ color: '#132340' }}>Details ›</span>
+          <span className="text-xs font-semibold" style={{ color: 'var(--text-dim)' }}>Details ›</span>
         </div>
         {practiceMetrics ? (
           <div className="flex">
             {mCell('LEVEL', practiceMetrics.avgLevel !== null ? fmt1(practiceMetrics.avgLevel) : '—',
               practiceMetrics.avgLevel !== null
                 ? practiceMetrics.avgLevel >= 4 ? '#34D399' : practiceMetrics.avgLevel >= 3 ? '#F59E0B' : '#EF4444'
-                : '#132340')}
+                : 'var(--text-dim)')}
             {mDiv()}
             {mCell('3FG%', pct(practiceMetrics.fg3Pct), gradePct(practiceMetrics.fg3Pct, 0.35, 0.28))}
             {mDiv()}
             {mCell('TO/SESS', practiceMetrics.toPerSess > 0 ? fmt1(practiceMetrics.toPerSess) : '—',
               practiceMetrics.toPerSess > 0
                 ? practiceMetrics.toPerSess <= 10 ? '#34D399' : practiceMetrics.toPerSess <= 14 ? '#F59E0B' : '#EF4444'
-                : '#132340')}
+                : 'var(--text-dim)')}
             {mDiv()}
             {mCell('FT%', pct(practiceMetrics.ftPct), gradePct(practiceMetrics.ftPct, 0.70, 0.55))}
           </div>
         ) : (
-          <p className="text-xs px-4 py-3" style={{ color: '#132340' }}>No practice data yet</p>
+          <p className="text-xs px-4 py-3" style={{ color: 'var(--text-dim)' }}>No practice data yet</p>
         )}
       </button>
 
       {/* SHOOTING row */}
-      <button onClick={onShooting} className="w-full text-left border-b" style={{ borderColor: '#0C1D34' }}>
+      <button onClick={onShooting} className="w-full text-left border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="flex items-center justify-between px-4 pt-2.5 pb-0.5">
           <span className="flex items-center gap-1.5 text-xs font-bold tracking-widest" style={{ color: '#8B5CF6', fontSize: 9 }}>
             <Target size={10} strokeWidth={2} /> SHOOTING · THIS WEEK
           </span>
-          <span className="text-xs font-semibold" style={{ color: '#132340' }}>Details ›</span>
+          <span className="text-xs font-semibold" style={{ color: 'var(--text-dim)' }}>Details ›</span>
         </div>
         <div className="flex">
           {mCell('WK MAKES', String(shootingMetrics.wkMakes), '#fff')}
@@ -1175,7 +1175,7 @@ function TeamMetricsCard({
           <span className="flex items-center gap-1.5 text-xs font-bold tracking-widest" style={{ color: '#F59E0B', fontSize: 9 }}>
             <Trophy size={10} strokeWidth={2} /> GAMES · {currentSeason}
           </span>
-          <span className="text-xs font-semibold" style={{ color: '#132340' }}>Details ›</span>
+          <span className="text-xs font-semibold" style={{ color: 'var(--text-dim)' }}>Details ›</span>
         </div>
         {gameMetrics.hasData ? (
           <div className="overflow-x-auto">
@@ -1184,7 +1184,7 @@ function TeamMetricsCard({
                 gameMetrics.winPct >= 0.5 ? '#34D399' : '#EF4444')}
               {mDiv()}
               {mCell('PPP', gameMetrics.ppp > 0 ? gameMetrics.ppp.toFixed(2) : '—',
-                gameMetrics.ppp >= 1.0 ? '#34D399' : gameMetrics.ppp >= 0.9 ? '#F59E0B' : gameMetrics.ppp > 0 ? '#EF4444' : '#132340')}
+                gameMetrics.ppp >= 1.0 ? '#34D399' : gameMetrics.ppp >= 0.9 ? '#F59E0B' : gameMetrics.ppp > 0 ? '#EF4444' : 'var(--text-dim)')}
               {mDiv()}
               {mCell('3FG%', pct(gameMetrics.fg3Pct), gradePct(gameMetrics.fg3Pct, 0.35, 0.28))}
               {mDiv()}
@@ -1193,11 +1193,11 @@ function TeamMetricsCard({
               {mCell('TO/G', gameMetrics.toPerGame > 0 ? fmt1(gameMetrics.toPerGame) : '—',
                 gameMetrics.toPerGame > 0
                   ? gameMetrics.toPerGame <= 14 ? '#34D399' : gameMetrics.toPerGame <= 18 ? '#F59E0B' : '#EF4444'
-                  : '#132340')}
+                  : 'var(--text-dim)')}
             </div>
           </div>
         ) : (
-          <p className="text-xs px-4 py-3" style={{ color: '#132340' }}>No game stats yet this season</p>
+          <p className="text-xs px-4 py-3" style={{ color: 'var(--text-dim)' }}>No game stats yet this season</p>
         )}
       </button>
     </div>
@@ -1225,26 +1225,26 @@ function RosterSummaryStrip({ players, onClick }: { players: { classYear?: strin
   return (
     <button onClick={onClick}
             className="w-full text-left rounded-2xl overflow-hidden flex"
-            style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
+            style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
       {/* Total */}
-      <div className="flex flex-col items-center py-3 px-4 border-r" style={{ borderColor: '#0C1D34' }}>
-        <span className="text-2xl font-black text-white">{players.length}</span>
+      <div className="flex flex-col items-center py-3 px-4 border-r" style={{ borderColor: 'var(--border)' }}>
+        <span className="text-2xl font-black" style={{ color: 'var(--text)' }}>{players.length}</span>
         <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)', fontSize: 9 }}>ROSTER</span>
       </div>
       {/* Class breakdown */}
       <div className="flex flex-1">
         {(['Fr', 'So', 'Jr', 'Sr'] as const).map((cls, i) => (
           <div key={cls} className="flex-1 flex flex-col items-center py-3 relative">
-            {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: '#0C1D34' }} />}
-            <span className="text-xl font-black" style={{ color: counts[cls] > 0 ? '#fff' : '#132340' }}>
+            {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: 'var(--border)' }} />}
+            <span className="text-xl font-black" style={{ color: counts[cls] > 0 ? 'var(--text)' : 'var(--text-dim)' }}>
               {counts[cls]}
             </span>
             <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)', fontSize: 9 }}>{cls}</span>
           </div>
         ))}
       </div>
-      <div className="flex items-center px-3 border-l" style={{ borderColor: '#0C1D34' }}>
-        <span style={{ color: '#132340' }}>›</span>
+      <div className="flex items-center px-3 border-l" style={{ borderColor: 'var(--border)' }}>
+        <span style={{ color: 'var(--text-dim)' }}>›</span>
       </div>
     </button>
   )
@@ -1257,16 +1257,16 @@ function ActionCard({ icon: Icon, title, description, onClick, color = '#B20000'
   return (
     <button onClick={onClick}
             className="w-full text-left rounded-2xl p-4 flex items-start gap-4 hover:bg-white/5"
-            style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
+            style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
       <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
            style={{ background: color + '22' }}>
         <Icon size={18} strokeWidth={1.75} style={{ color }} />
       </div>
       <div className="flex-1 min-w-0">
-        <div className="font-bold text-white text-sm">{title}</div>
+        <div className="font-bold text-sm" style={{ color: 'var(--text)' }}>{title}</div>
         <div className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>{description}</div>
       </div>
-      <ChevronRight size={16} strokeWidth={1.75} className="mt-0.5 shrink-0" style={{ color: '#132340' }} />
+      <ChevronRight size={16} strokeWidth={1.75} className="mt-0.5 shrink-0" style={{ color: 'var(--text-dim)' }} />
     </button>
   )
 }
@@ -1294,7 +1294,7 @@ function TeamSettingsCard({ teamId }: { teamId: string }) {
 
   return (
     <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)' }}>
-      <div className="px-4 pt-4 pb-3 border-b" style={{ borderColor: '#0C1D34' }}>
+      <div className="px-4 pt-4 pb-3 border-b" style={{ borderColor: 'var(--border)' }}>
         <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>TEAM SETTINGS</span>
       </div>
       <div className="p-4 space-y-4">
@@ -1306,8 +1306,8 @@ function TeamSettingsCard({ teamId }: { teamId: string }) {
           <div key={f.label} className="space-y-1.5">
             <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>{f.label}</label>
             <input value={f.value} onChange={e => f.onChange(e.target.value)} placeholder={f.placeholder}
-                   className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                   style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
+                   className="w-full px-3 py-2.5 rounded-xl text-sm outline-none"
+                   style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text)' }} />
           </div>
         ))}
         <button onClick={handleSave} disabled={isSaving}
@@ -1447,9 +1447,9 @@ export default function CoachToolsPage() {
           </div>
 
           {/* Footer */}
-          <div className="pt-1 border-t" style={{ borderColor: '#0C1D34' }}>
-            <p className="text-xs text-center" style={{ color: '#132340' }}>
-              Signed in as <span className="text-white font-semibold">{currentUser.displayName}</span>
+          <div className="pt-1 border-t" style={{ borderColor: 'var(--border)' }}>
+            <p className="text-xs text-center" style={{ color: 'var(--text-dim)' }}>
+              Signed in as <span className="font-semibold" style={{ color: 'var(--text)' }}>{currentUser.displayName}</span>
               {' '}·{' '}
               <span className="capitalize" style={{ color: '#B20000' }}>{currentUser.role}</span>
             </p>
