@@ -790,7 +790,7 @@ function CoachTodoCard({
       </div>
 
       {showAdd && (
-        <div className="px-4 py-3 space-y-3 border-b" style={{ borderColor: 'var(--border)', background: '#0D1117' }}>
+        <div className="px-4 py-3 space-y-3 border-b" style={{ borderColor: 'var(--border)', background: 'var(--bg-raised)' }}>
           <div className="flex gap-2">
             <input value={newText} onChange={e => setNewText(e.target.value)}
                    onKeyDown={e => e.key === 'Enter' && handleAdd()}
@@ -859,7 +859,7 @@ function CoachTodoCard({
           ))}
           {completed.length > 0 && (
             <>
-              <div className="px-4 py-2" style={{ background: '#0D1117', borderTop: '1px solid var(--border)' }}>
+              <div className="px-4 py-2" style={{ background: 'var(--bg-raised)', borderTop: '1px solid var(--border)' }}>
                 <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>
                   COMPLETED ({completed.length})
                 </span>
@@ -1256,7 +1256,7 @@ function ActionCard({ icon: Icon, title, description, onClick, color = '#B20000'
 }) {
   return (
     <button onClick={onClick}
-            className="w-full text-left rounded-2xl p-4 flex items-start gap-4 hover:bg-white/5"
+            className="w-full text-left rounded-2xl p-4 flex items-start gap-4"
             style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
       <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
            style={{ background: color + '22' }}>

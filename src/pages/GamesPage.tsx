@@ -66,9 +66,9 @@ function SeasonRecordCard({ games, stats, season }: {
     <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)' }}>
       {/* W-L Header */}
       <div className="flex items-center gap-4 px-5 py-4"
-           style={{ background: 'linear-gradient(90deg, #0F172A 0%, #05101F 100%)' }}>
+           style={{ background: 'var(--bg-raised)', borderBottom: '1px solid var(--border)' }}>
         <div className="text-center">
-          <div className="text-4xl font-black text-white">{wins}–{losses}</div>
+          <div className="text-4xl font-black" style={{ color: 'var(--brand)' }}>{wins}–{losses}</div>
           <div className="text-xs font-semibold tracking-widest mt-0.5" style={{ color: 'var(--text-dim)' }}>
             {season}
           </div>
@@ -116,7 +116,7 @@ function GameLogRow({ game, onClick }: { game: GameEntry; onClick: () => void })
   const isWin = game.result === 'W'
   return (
     <button onClick={onClick}
-            className="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/5">
+            className="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors"
       {/* W/L Badge */}
       <div className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-lg shrink-0"
            style={{ background: isWin ? '#10B98120' : '#EF444420',
@@ -264,7 +264,7 @@ function GameDetailModal({ game, stats, players, onClose }: {
               <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>TEAM BOX SCORE</span>
             </div>
             {/* Efficiency row */}
-            <div className="flex border-t" style={{ borderColor: 'var(--border)', background: '#0F172A' }}>
+            <div className="flex border-t" style={{ borderColor: 'var(--border)', background: 'var(--bg-raised)' }}>
               {[
                 { label: 'TS%',  value: pct(totals.tsPct),  color: effColor(totals.tsPct, 0.60, 0.50) },
                 { label: 'EFG%', value: pct(totals.efgPct), color: effColor(totals.efgPct, 0.52, 0.40) },
@@ -352,7 +352,7 @@ function GameDetailModal({ game, stats, players, onClose }: {
                     const num  = p?.number ?? ''
                     return (
                       <tr key={s.id}
-                          style={{ borderTopColor: '#0C1D34', borderTopWidth: 1 }}
+                          style={{ borderTopColor: 'var(--border)', borderTopWidth: 1 }}
                           className="border-t">
                         <td className="px-3 py-2 whitespace-nowrap">
                           <div className="flex items-center gap-2">
@@ -503,7 +503,7 @@ function QuarterAvgsCard({ stats }: { stats: GameStat[] }) {
               {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: 'var(--border)' }} />}
               <div className="text-xs font-bold tracking-wider mb-2" style={{ color: 'var(--text-dim)' }}>{q.label}</div>
               <div className="text-lg font-black"
-                   style={{ color: ahead ? '#34D399' : q.team === q.opp ? 'var(--text-muted)' : '#fff' }}>
+                   style={{ color: ahead ? '#34D399' : q.team === q.opp ? 'var(--text-muted)' : 'var(--text)' }}>
                 {fmt1(q.team)}
               </div>
               <div className="text-lg font-black mt-1"
@@ -543,7 +543,7 @@ function OffensiveBreakdownCard({ stats }: { stats: GameStat[] }) {
     <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)' }}>
       <div className="px-4 py-3 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
         <span className="text-base">⚡</span>
-        <span className="text-xs font-bold tracking-widest text-white">OFFENSIVE BREAKDOWN</span>
+        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-muted)' }}>OFFENSIVE BREAKDOWN</span>
       </div>
       <div className="flex">
         {tiles.map((t, i) => (
@@ -610,7 +610,7 @@ function PlayerEfficiencyCard({ stats, players }: { stats: GameStat[]; players: 
   return (
     <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)' }}>
       <div className="px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
-        <span className="text-xs font-bold tracking-widest text-white">PLAYER EFFICIENCY</span>
+        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-muted)' }}>PLAYER EFFICIENCY</span>
       </div>
 
       {/* Column headers */}
@@ -632,7 +632,7 @@ function PlayerEfficiencyCard({ stats, players }: { stats: GameStat[]; players: 
         const num  = p?.number ?? ''
         return (
           <div key={r.playerId}
-               className="grid items-center px-4 py-2.5 border-b last:border-0 hover:bg-white/5"
+               className="grid items-center px-4 py-2.5 border-b last:border-0"
                style={{ gridTemplateColumns: '1fr 2rem 2.5rem 2.5rem 2.5rem 3rem 3rem 3rem', borderColor: 'var(--border)' }}>
             <div className="flex items-center gap-2 min-w-0">
               <span className="text-xs w-4 font-bold" style={{ color: 'var(--text-dim)' }}>{i + 1}</span>

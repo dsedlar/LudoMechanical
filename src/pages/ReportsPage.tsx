@@ -60,7 +60,7 @@ function SnapCell({ label, value, color = 'var(--text)' }: { label: string; valu
   )
 }
 function SnapDiv() {
-  return <div className="w-px self-stretch my-3" style={{ background: '#0C1D34' }} />
+  return <div className="w-px self-stretch my-3" style={{ background: 'var(--border)' }} />
 }
 
 function NoteCard({ icon, color, title, placeholder, value, onChange }: {
@@ -68,19 +68,19 @@ function NoteCard({ icon, color, title, placeholder, value, onChange }: {
   value: string; onChange: (v: string) => void
 }) {
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
-      <div className="px-4 py-3 flex items-center justify-between border-b" style={{ borderColor: '#0C1D34' }}>
+    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+      <div className="px-4 py-3 flex items-center justify-between border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="flex items-center gap-2">
           <span className="text-sm">{icon}</span>
           <span className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>{title}</span>
         </div>
-        <span className="text-xs font-semibold" style={{ color: '#132340' }}>OPTIONAL</span>
+        <span className="text-xs font-semibold" style={{ color: 'var(--text-dim)' }}>OPTIONAL</span>
       </div>
       <textarea
         value={value} onChange={e => onChange(e.target.value)}
         placeholder={placeholder} rows={3}
-        className="w-full px-4 py-3 text-sm text-white bg-transparent outline-none resize-none"
-        style={{ caretColor: color }}
+        className="w-full px-4 py-3 text-sm bg-transparent outline-none resize-none"
+        style={{ caretColor: color, color: 'var(--text)' }}
       />
     </div>
   )
@@ -97,7 +97,7 @@ function LeaderboardCard({ icon, title, color, rows, cols }: {
   cols: Array<{ key: string; label: string }>
 }) {
   if (rows.length === 0) return (
-    <div className="rounded-2xl p-4" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
+    <div className="rounded-2xl p-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
       <div className="flex items-center gap-2 mb-3">
         <span>{icon}</span>
         <span className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>{title}</span>
@@ -106,22 +106,22 @@ function LeaderboardCard({ icon, title, color, rows, cols }: {
     </div>
   )
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
-      <div className="px-4 py-3 flex items-center gap-2 border-b" style={{ borderColor: '#0C1D34' }}>
+    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+      <div className="px-4 py-3 flex items-center gap-2 border-b" style={{ borderColor: 'var(--border)' }}>
         <span>{icon}</span>
         <span className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>{title}</span>
       </div>
-      <div className="divide-y" style={{ borderColor: '#0C1D34' }}>
+      <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
         {rows.map((row, i) => (
           <div key={i} className="flex items-center gap-3 px-4 py-2.5">
-            <span className="text-xs font-black w-4 text-center" style={{ color: i === 0 ? color : '#4B5563' }}>
+            <span className="text-xs font-black w-4 text-center" style={{ color: i === 0 ? color : 'var(--text-dim)' }}>
               {i + 1}
             </span>
-            <span className="text-sm font-semibold text-white flex-1 truncate">{row.name}</span>
+            <span className="text-sm font-semibold flex-1 truncate" style={{ color: 'var(--text)' }}>{row.name}</span>
             <div className="flex gap-3 shrink-0">
               {cols.map(col => (
                 <div key={col.key} className="text-right">
-                  <div className="text-xs font-black" style={{ color: i === 0 ? color : '#D1D5DB' }}>{row[col.key]}</div>
+                  <div className="text-xs font-black" style={{ color: i === 0 ? color : 'var(--text-muted)' }}>{row[col.key]}</div>
                   <div style={{ color: 'var(--text-dim)', fontSize: 9 }} className="font-semibold tracking-wide">{col.label}</div>
                 </div>
               ))}
@@ -632,12 +632,12 @@ export default function ReportsPage() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-6 space-y-5">
       <div>
-        <h1 className="text-2xl font-black text-white">Program Report</h1>
+        <h1 className="text-2xl font-black" style={{ color: 'var(--brand)', fontFamily: 'var(--font-compressed)' }}>PROGRAM REPORT</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-dim)' }}>Generate a printable 5-page PDF for any date range</p>
       </div>
 
       {/* Date range card */}
-      <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
+      <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
         <div className="p-3">
           <div className="flex gap-1 p-1 rounded-xl" style={{ background: 'var(--bg-raised)' }}>
             {(['week', 'custom'] as const).map(m => (
@@ -649,18 +649,18 @@ export default function ReportsPage() {
             ))}
           </div>
         </div>
-        <div className="border-t" style={{ borderColor: '#0C1D34' }} />
+        <div className="border-t" style={{ borderColor: 'var(--border)' }} />
         {mode === 'week' ? (
           <div className="flex items-center gap-4 px-5 py-4">
             <button onClick={prevWeek} className="w-9 h-9 flex items-center justify-center rounded-full text-sm font-black"
-                    style={{ background: '#0C1D34', color: '#B20000' }}>‹</button>
+                    style={{ background: 'var(--bg-raised)', color: '#B20000', border: '1px solid var(--border)' }}>‹</button>
             <div className="flex-1 text-center">
-              <p className="text-sm font-black text-white">{rangeLabel}</p>
+              <p className="text-sm font-black" style={{ color: 'var(--text)' }}>{rangeLabel}</p>
               <p className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>Mon – Sun</p>
             </div>
             <button onClick={nextWeek} disabled={!canGoForward}
                     className="w-9 h-9 flex items-center justify-center rounded-full text-sm font-black"
-                    style={{ background: '#0C1D34', color: canGoForward ? '#B20000' : '#132340' }}>›</button>
+                    style={{ background: 'var(--bg-raised)', color: canGoForward ? '#B20000' : 'var(--text-dim)', border: '1px solid var(--border)' }}>›</button>
           </div>
         ) : (
           <div>
@@ -669,12 +669,12 @@ export default function ReportsPage() {
               { label: 'To',   value: customEnd,   set: setCustomEnd   },
             ].map(({ label, value, set }, i) => (
               <div key={label} className={`flex items-center justify-between px-5 py-4${i > 0 ? ' border-t' : ''}`}
-                   style={{ borderColor: '#0C1D34' }}>
+                   style={{ borderColor: 'var(--border)' }}>
                 <span className="text-sm font-semibold" style={{ color: 'var(--text-muted)' }}>{label}</span>
                 <input type="date" value={value} onChange={e => set(e.target.value)}
                        max={todayISO()}
-                       className="bg-transparent text-sm font-semibold text-white outline-none"
-                       style={{ colorScheme: 'dark' }} />
+                       className="bg-transparent text-sm font-semibold outline-none"
+                       style={{ colorScheme: 'light', color: 'var(--text)' }} />
               </div>
             ))}
           </div>
@@ -682,8 +682,8 @@ export default function ReportsPage() {
       </div>
 
       {/* Snapshot */}
-      <div className="rounded-2xl" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
-        <div className="flex items-center justify-between px-5 py-3 border-b" style={{ borderColor: '#0C1D34' }}>
+      <div className="rounded-2xl" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+        <div className="flex items-center justify-between px-5 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
           <span className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>RANGE SNAPSHOT</span>
           {isLoading && (
             <div className="w-3.5 h-3.5 border-2 rounded-full animate-spin"
@@ -780,7 +780,7 @@ export default function ReportsPage() {
       {/* Generate */}
       <button onClick={handleGenerate} disabled={isLoading}
               className="w-full py-4 rounded-2xl text-base font-black text-white flex items-center justify-center gap-3"
-              style={{ background: isLoading ? '#132340' : '#B20000' }}>
+              style={{ background: isLoading ? '#8C0000' : '#B20000' }}>
         <span>📄</span>
         {isLoading ? 'Loading data…' : 'Generate PDF Report'}
       </button>

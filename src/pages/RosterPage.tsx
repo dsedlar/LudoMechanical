@@ -281,8 +281,7 @@ export default function RosterPage() {
           value={search}
           onChange={e => setSearch(e.target.value)}
           className="w-full pl-9 pr-4 py-2.5 rounded-xl text-sm outline-none"
-          style={{ color: 'var(--text)', border: '1px solid var(--border)' }}
-          style={{ background: 'var(--bg-raised)' }}
+          style={{ color: 'var(--text)', border: '1px solid var(--border)', background: 'var(--bg-raised)' }}
         />
       </div>
 

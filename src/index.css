@@ -10,19 +10,19 @@
   --brand-deep:  #3C0019;   /* VES Deep Garnet (PMS 7421 C) */
   --brand-navy:  #00142D;   /* VES Navy (PMS 289 C) */
 
-  /* ── Surfaces — ivory light theme ── */
-  --bg:          #F5F3EE;   /* Ivory page ground */
-  --bg-card:     #FFFFFF;   /* White cards */
-  --bg-raised:   #EDEBE5;   /* Slightly raised / inputs */
-  --bg-accent:   #E4E1D9;   /* Hover / subtle highlights */
+  /* ── Surfaces — clean white theme ── */
+  --bg:          #F8F9FA;   /* Light gray page ground */
+  --bg-card:     #FFFFFF;   /* Pure white cards */
+  --bg-raised:   #F3F4F6;   /* Table rows / inputs / raised surfaces */
+  --bg-accent:   #E5E7EB;   /* Hover / subtle highlights */
 
   /* ── Text ── */
-  --text:        #0A0F14;   /* Near-black — primary */
-  --text-muted:  #1E2D3D;   /* Strong secondary — headings, labels */
-  --text-dim:    #4A5568;   /* Tertiary — captions, metadata */
+  --text:        #111827;   /* Near-black — primary */
+  --text-muted:  #374151;   /* Strong secondary — headings, labels */
+  --text-dim:    #6B7280;   /* Tertiary — captions, metadata */
 
   /* ── Borders ── */
-  --border:      #DDD9D0;   /* Warm ivory border */
+  --border:      #E5E7EB;   /* Clean light border */
 
   /* ── Typography stacks (VES Chromatic Pro → Google Fonts → system) ── */
   --font-compressed: "Oswald", "Franklin Gothic Medium", "Franklin Gothic", sans-serif;
