@@ -472,6 +472,7 @@ export default function PracticeStatsPage() {
   const { sessions, players, isLoading, error, reload } = useTeamPractice(teamId)
   const [selected, setSelected] = useState<PracticeSession | null>(null)
   const [showAdd, setShowAdd]   = useState(false)
+  const [tab, setTab]           = useState<'practice' | 'shootaround'>('practice')
 
   if (isLoading) return <PageLoading />
 
@@ -485,14 +486,20 @@ export default function PracticeStatsPage() {
     </div>
   )
 
+  const practices    = sessions.filter(s => s.sessionName.toLowerCase().startsWith('practice'))
+  const shootarounds = sessions.filter(s => s.sessionName.toLowerCase().startsWith('shootaround'))
+  const activeSessions = tab === 'practice' ? practices : shootarounds
+
   return (
     <div className="max-w-4xl mx-auto px-4 py-6">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-5">
         <div>
           <h1 className="text-3xl font-black uppercase" style={{ color: 'var(--brand)', fontFamily: 'var(--font-compressed)' }}>
             Practice Stats
           </h1>
-          <p className="text-sm mt-0.5" style={{ color: 'var(--text-dim)' }}>{sessions.length} sessions</p>
+          <p className="text-sm mt-0.5" style={{ color: 'var(--text-dim)' }}>
+            {practices.length} practices · {shootarounds.length} shootarounds
+          </p>
         </div>
         {canEdit && (
           <button onClick={() => setShowAdd(true)}
@@ -503,20 +510,35 @@ export default function PracticeStatsPage() {
         )}
       </div>
 
-      {sessions.length === 0 ? (
+      {/* Tabs */}
+      <div className="flex gap-1 mb-5 p-1 rounded-xl" style={{ background: 'var(--bg-raised)', width: 'fit-content' }}>
+        {(['practice', 'shootaround'] as const).map(t => (
+          <button key={t} onClick={() => setTab(t)}
+                  className="px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors capitalize"
+                  style={{
+                    background: tab === t ? 'var(--bg-card)' : 'transparent',
+                    color: tab === t ? 'var(--brand)' : 'var(--text-dim)',
+                    boxShadow: tab === t ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
+                  }}>
+            {t === 'practice' ? `Practices (${practices.length})` : `Shootarounds (${shootarounds.length})`}
+          </button>
+        ))}
+      </div>
+
+      {activeSessions.length === 0 ? (
         <EmptyState onAdd={canEdit ? () => setShowAdd(true) : undefined} />
       ) : (
         <>
-          <TeamSeasonCard sessions={sessions} />
-          <PlayerRankingsCard sessions={sessions} players={players} />
+          <TeamSeasonCard sessions={activeSessions} />
+          <PlayerRankingsCard sessions={activeSessions} players={players} />
 
           <div className="rounded-2xl overflow-hidden" style={CARD_STYLE}>
             <div className="px-4 py-3 border-b flex items-center justify-between"
                  style={{ borderColor: 'var(--border)', background: 'var(--bg-raised)' }}>
               <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-muted)' }}>SESSION LOG</span>
-              <span className="text-xs" style={{ color: 'var(--text-dim)' }}>{sessions.length} sessions</span>
+              <span className="text-xs" style={{ color: 'var(--text-dim)' }}>{activeSessions.length} sessions</span>
             </div>
-            {sessions.map(s => (
+            {activeSessions.map(s => (
               <SessionRow key={s.id} session={s} onClick={() => setSelected(s)} />
             ))}
           </div>

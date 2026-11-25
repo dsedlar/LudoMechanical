@@ -119,7 +119,7 @@ BEGIN
       v_team_id,
       v_practice.practice_date,
       season_from_date(v_practice.practice_date),
-      'Practice – ' || to_char(v_practice.practice_date, 'Mon DD, YYYY'),
+      INITCAP(COALESCE(v_practice.session_type, 'practice')) || ' – ' || to_char(v_practice.practice_date, 'Mon DD, YYYY'),
       'Full Contact',
 
       -- ── Drill: baylor ──

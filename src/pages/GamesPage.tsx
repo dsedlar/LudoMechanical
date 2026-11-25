@@ -116,7 +116,7 @@ function GameLogRow({ game, onClick }: { game: GameEntry; onClick: () => void })
   const isWin = game.result === 'W'
   return (
     <button onClick={onClick}
-            className="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors"
+            className="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors">
       {/* W/L Badge */}
       <div className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-lg shrink-0"
            style={{ background: isWin ? '#10B98120' : '#EF444420',
