@@ -58,10 +58,10 @@ export default function Sidebar() {
 
   return (
     <aside className="flex flex-col w-56 min-h-screen border-r shrink-0"
-           style={{ background: 'var(--bg-card)', borderColor: 'var(--border)' }}>
+           style={{ background: '#0F1923', borderColor: '#1E2D3D' }}>
 
       {/* Logo */}
-      <div className="px-5 py-4 border-b flex items-center gap-3" style={{ borderColor: 'var(--border)' }}>
+      <div className="px-5 py-4 border-b flex items-center gap-3" style={{ borderColor: '#1E2D3D' }}>
         <img src="/ves-shield.png" alt="VES" style={{ height: 32, width: 'auto' }} />
         <div>
           <p className="font-black text-white text-sm leading-tight tracking-tight"
@@ -98,7 +98,7 @@ export default function Sidebar() {
       </nav>
 
       {/* User */}
-      <div className="px-4 py-4 border-t" style={{ borderColor: 'var(--border)' }}>
+      <div className="px-4 py-4 border-t" style={{ borderColor: '#1E2D3D' }}>
         <p className="text-sm font-semibold text-white truncate">{currentUser.displayName}</p>
         <p className="text-xs capitalize mt-0.5" style={{ color: 'var(--text-dim)' }}>{currentUser.role}</p>
         <button

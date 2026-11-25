@@ -39,7 +39,7 @@ export default function MobileNav() {
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 border-t flex md:hidden z-50"
-         style={{ background: 'var(--bg-card)', borderColor: 'var(--border)' }}>
+         style={{ background: '#0F1923', borderColor: '#1E2D3D' }}>
       {items.map(({ to, label, Icon }) => (
         <NavLink
           key={to}
