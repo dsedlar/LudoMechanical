@@ -105,14 +105,18 @@ export function usePlayerDashboard(playerId: string): DashboardData {
         const p = { id: snap.id, ...snap.data() } as Player
         setPlayer(p)
 
+        const safeGet = async (q: ReturnType<typeof query>) => {
+          try { return await getDocs(q) } catch { return null }
+        }
+
         const [gsSnap, psSnap, swSnap, ibSnap, blSnap, stSnap] = await Promise.all([
-          getDocs(query(collection(db, 'gameStats'),      where('playerId', '==', playerId))),
-          getDocs(query(collection(db, 'practiceStats'),  where('playerId', '==', playerId))),
+          getDocs(query(collection(db, 'gameStats'),        where('playerId', '==', playerId))),
+          getDocs(query(collection(db, 'practiceStats'),    where('playerId', '==', playerId))),
           getDocs(query(collection(db, 'shootingWorkouts'), where('playerId', '==', playerId))),
-          getDocs(query(collection(db, 'inBodyTests'),    where('playerId', '==', playerId))),
-          getDocs(query(collection(db, 'baselineTests'),  where('playerId', '==', playerId))),
+          safeGet(query(collection(db, 'inBodyTests'),      where('playerId', '==', playerId))),
+          safeGet(query(collection(db, 'baselineTests'),    where('playerId', '==', playerId))),
           p.teamId
-            ? getDocs(query(collection(db, 'teamSettings'), where('teamId', '==', p.teamId)))
+            ? safeGet(query(collection(db, 'teamSettings'), where('teamId', '==', p.teamId)))
             : Promise.resolve(null),
         ])
 

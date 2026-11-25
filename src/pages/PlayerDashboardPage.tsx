@@ -606,7 +606,21 @@ export default function PlayerDashboardPage() {
   const { id: paramId } = useParams<{ id: string }>()
   const viewerIsStaff = currentUser ? isStaff(currentUser.role) : false
 
-  // Staff on /dashboard without a :id param — they need to pick a player
+  // For staff without a specific player ID, use empty string so the hook
+  // is always called (rules of hooks) but returns nothing meaningful
+  const playerId = paramId
+    ?? (!viewerIsStaff ? (currentUser?.linkedPlayerId ?? currentUser?.id) : undefined)
+    ?? ''
+
+  const {
+    player, gameStats, practiceStats, shootingWorkouts,
+    inBodyTests, baselineTests, availableSeasons,
+    selectedSeason, setSelectedSeason, seasonAverages,
+    potdCount, casperCount, lockCount, latestInBody,
+    isLoading, error,
+  } = usePlayerDashboard(playerId)
+
+  // Staff landed on /dashboard with no player — redirect them to pick one
   if (viewerIsStaff && !paramId) return (
     <div className="flex items-center justify-center min-h-96">
       <div className="text-center space-y-3">
@@ -623,16 +637,6 @@ export default function PlayerDashboardPage() {
       </div>
     </div>
   )
-
-  const playerId = paramId ?? currentUser?.linkedPlayerId ?? currentUser?.id ?? ''
-
-  const {
-    player, gameStats, practiceStats, shootingWorkouts,
-    inBodyTests, baselineTests, availableSeasons,
-    selectedSeason, setSelectedSeason, seasonAverages,
-    potdCount, casperCount, lockCount, latestInBody,
-    isLoading, error,
-  } = usePlayerDashboard(playerId)
 
   if (isLoading) return (
     <div className="flex items-center justify-center min-h-96">
