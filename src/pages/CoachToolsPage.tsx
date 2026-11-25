@@ -1,13 +1,23 @@
 import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { doc, getDoc, updateDoc, setDoc } from 'firebase/firestore'
+import {
+  doc, getDoc, updateDoc, setDoc,
+  addDoc, collection,
+} from 'firebase/firestore'
 import { db } from '../firebase'
 import { useAuth } from '../context/AuthContext'
-import { isStaff } from '../types'
-import type { ShootingWorkout } from '../types'
+import { isStaff, EVENT_TYPE_META, TODO_PRIORITY_META } from '../types'
+import type {
+  ShootingWorkout, GameStat, PracticeSession, LudoPrompt, TeamTodo, TodoPriority,
+} from '../types'
 import { useTeamGames, gameEntries } from '../hooks/useTeamGames'
+import type { GameEntry } from '../hooks/useTeamGames'
 import { useTeamPractice } from '../hooks/useTeamPractice'
 import { useTeamShooting } from '../hooks/useTeamShooting'
+import { useLudoPrompt } from '../hooks/useLudoPrompt'
+import { useNextEvent } from '../hooks/useNextEvent'
+import { useTeamTodos } from '../hooks/useTeamTodos'
+import { useTeamGrades } from '../hooks/useTeamGrades'
 
 const TEAM_ID = 'ves-basketball'
 
@@ -62,64 +72,211 @@ function GreetingHeader({ name }: { name: string }) {
   )
 }
 
-// ─── Season Record Card ───────────────────────────────────────────────────────
-function SeasonRecordCard({ teamId, onClick }: { teamId: string; onClick: () => void }) {
-  const { allStats, games: allGames, isLoading } = useTeamGames(teamId)
+// ─── Ludo Prompt Card ─────────────────────────────────────────────────────────
+function SetPromptModal({ teamId, current, authorName, onClose }: {
+  teamId: string; current: LudoPrompt | null; authorName: string; onClose: () => void
+}) {
+  const [text, setText]         = useState(current?.text ?? '')
+  const [isSaving, setSaving]   = useState(false)
+  const [error, setError]       = useState('')
 
+  async function handleSave() {
+    if (!text.trim() || isSaving) return
+    setSaving(true); setError('')
+    try {
+      const today = new Date().toISOString().slice(0, 10)
+      if (current) {
+        await updateDoc(doc(db, 'ludoPrompts', current.id), { text: text.trim() })
+      } else {
+        await addDoc(collection(db, 'ludoPrompts'), {
+          teamId, text: text.trim(), author: authorName, date: today, pinned: false,
+        })
+      }
+      onClose()
+    } catch (e: any) {
+      setError(e.message ?? 'Failed to save')
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+         style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}
+         onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-6 space-y-4"
+           style={{ background: 'var(--bg-card)' }}>
+        <h2 className="text-lg font-black text-white">Today's Prompt</h2>
+        <textarea value={text} onChange={e => setText(e.target.value)} rows={4}
+                  placeholder="Enter a motivational thought, challenge, or reflection for the team…"
+                  className="w-full px-3 py-2.5 rounded-xl text-sm text-white resize-none outline-none"
+                  style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }} />
+        {error && <p className="text-xs" style={{ color: '#EF4444' }}>{error}</p>}
+        <div className="flex gap-3">
+          <button onClick={onClose}
+                  className="flex-1 py-3 rounded-xl text-sm font-semibold"
+                  style={{ background: 'var(--bg-raised)', color: '#6B7280' }}>Cancel</button>
+          <button onClick={handleSave} disabled={!text.trim() || isSaving}
+                  className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
+                  style={{ background: '#EC4899', opacity: !text.trim() || isSaving ? 0.5 : 1 }}>
+            {isSaving ? 'Saving…' : 'Save'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function LudoPromptCard({ teamId, authorName, canEdit }: {
+  teamId: string; authorName: string; canEdit: boolean
+}) {
+  const { prompt, isLoading } = useLudoPrompt(teamId)
+  const [showSet, setShowSet] = useState(false)
+
+  return (
+    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+      <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b" style={{ borderColor: '#1F2937' }}>
+        <div className="flex items-center gap-2">
+          <span style={{ color: '#EC4899', fontSize: 13 }}>📖</span>
+          <span className="text-xs font-bold tracking-widest" style={{ color: '#EC4899' }}>LUDO PROMPT OF THE DAY</span>
+        </div>
+        {canEdit && (
+          <button onClick={() => setShowSet(true)} className="text-xs font-semibold" style={{ color: '#EC4899' }}>
+            {prompt ? 'Change' : 'Set Prompt'}
+          </button>
+        )}
+      </div>
+      {isLoading ? (
+        <div className="flex items-center justify-center py-8">
+          <div className="w-4 h-4 border-2 rounded-full animate-spin"
+               style={{ borderColor: '#EC4899', borderTopColor: 'transparent' }} />
+        </div>
+      ) : prompt ? (
+        <div className="px-4 py-4 space-y-3">
+          <p className="text-base font-medium text-white leading-relaxed">{prompt.text}</p>
+          <div className="flex items-center justify-between">
+            <span className="text-xs" style={{ color: '#6B7280' }}>Set by {prompt.author}</span>
+            <span className="text-xs" style={{ color: '#374151' }}>
+              {new Date(prompt.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+            </span>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col items-center py-8 gap-3">
+          <span className="text-3xl" style={{ color: '#374151' }}>📖</span>
+          <p className="text-sm font-semibold" style={{ color: '#6B7280' }}>No prompt set for today</p>
+          {canEdit && (
+            <button onClick={() => setShowSet(true)}
+                    className="px-4 py-2 rounded-full text-sm font-semibold text-white"
+                    style={{ background: '#EC4899' }}>
+              Set Today's Prompt
+            </button>
+          )}
+        </div>
+      )}
+      {showSet && (
+        <SetPromptModal teamId={teamId} current={prompt} authorName={authorName} onClose={() => setShowSet(false)} />
+      )}
+    </div>
+  )
+}
+
+// ─── Next Event Card ──────────────────────────────────────────────────────────
+function NextEventCard({ teamId, onClick }: { teamId: string; onClick: () => void }) {
+  const { event, isLoading } = useNextEvent(teamId)
+  if (isLoading) return null
+
+  const meta      = event ? EVENT_TYPE_META[event.type] : null
+  const daysUntil = event
+    ? Math.ceil((new Date(event.date).getTime() - Date.now()) / 86400000)
+    : null
+
+  return (
+    <button onClick={onClick}
+            className="w-full text-left rounded-2xl p-4 flex items-center gap-4"
+            style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+      <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-2xl"
+           style={{ background: '#3B82F622' }}>
+        {meta?.icon ?? '📌'}
+      </div>
+      <div className="flex-1 min-w-0">
+        <span className="text-xs font-bold tracking-widest block mb-0.5" style={{ color: '#6B7280' }}>NEXT EVENT</span>
+        {event ? (
+          <>
+            <p className="font-bold text-white text-sm truncate">{event.title}</p>
+            <p className="text-xs mt-0.5" style={{ color: '#9CA3AF' }}>
+              {new Date(event.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+              {event.location ? ` · ${event.location}` : ''}
+            </p>
+          </>
+        ) : (
+          <p className="font-bold text-white text-sm">No upcoming events</p>
+        )}
+      </div>
+      {daysUntil !== null && (
+        <div className="flex flex-col items-center shrink-0">
+          <span className="text-2xl font-black" style={{ color: '#3B82F6' }}>
+            {daysUntil === 0 ? 'Today' : `${daysUntil}`}
+          </span>
+          {daysUntil !== 0 && (
+            <span className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>DAYS</span>
+          )}
+        </div>
+      )}
+    </button>
+  )
+}
+
+// ─── Season Record Card ───────────────────────────────────────────────────────
+function SeasonRecordCard({
+  allStats, allGames, isLoading, onClick,
+}: {
+  allStats: GameStat[]; allGames: GameEntry[]; isLoading: boolean; onClick: () => void
+}) {
   const currentSeason = useMemo(() => {
     const seasons = Array.from(new Set(allGames.map(g => g.season))).sort().reverse()
     return seasons[0] ?? deriveSeason()
   }, [allGames])
 
-  const { games, stats, wins, losses, bracWins, bracLosses, toPerGame, fg3Pct, ftPct, pppAvg } = useMemo(() => {
+  const { games, wins, losses, bracWins, bracLosses, toPerGame, fg3Pct, ftPct, pppAvg } = useMemo(() => {
     const games = gameEntries(allStats).filter(g => g.season === currentSeason)
     const stats = allStats.filter(s => s.season === currentSeason)
-
     const wins   = games.filter(g => g.result === 'W').length
     const losses = games.length - wins
     const bracGames = games.filter(g => g.gameType === 'BRAC Conference')
     const bracWins  = bracGames.filter(g => g.result === 'W').length
-
     const totFga3 = stats.reduce((a, s) => a + s.fga3, 0)
     const totFgm3 = stats.reduce((a, s) => a + s.fgm3, 0)
     const totFta  = stats.reduce((a, s) => a + s.fta, 0)
     const totFtm  = stats.reduce((a, s) => a + s.ftm, 0)
     const fg3Pct  = totFga3 > 0 ? totFgm3 / totFga3 : 0
     const ftPct   = totFta  > 0 ? totFtm  / totFta  : 0
-
-    // Team TO per game: sum player TOs per game, then average
     const toByGame = new Map<string, number>()
     for (const s of stats) {
       const k = `${s.date}-${s.opponent}`
       toByGame.set(k, (toByGame.get(k) ?? 0) + s.to)
     }
-    const toVals = [...toByGame.values()]
+    const toVals   = [...toByGame.values()]
     const toPerGame = toVals.length > 0 ? toVals.reduce((a, b) => a + b, 0) / toVals.length : 0
-
-    // PPP: de-dup by game, average
     const pppByGame = new Map<string, number>()
     for (const s of stats.filter(s => (s.teamPPP ?? 0) > 0)) {
       pppByGame.set(`${s.date}-${s.opponent}`, s.teamPPP!)
     }
     const pppVals = [...pppByGame.values()]
     const pppAvg  = pppVals.length > 0 ? pppVals.reduce((a, b) => a + b, 0) / pppVals.length : 0
-
-    return { games, stats, wins, losses, bracWins, bracLosses: bracGames.length - bracWins, toPerGame, fg3Pct, ftPct, pppAvg }
+    return { games, wins, losses, bracWins, bracLosses: bracGames.length - bracWins, toPerGame, fg3Pct, ftPct, pppAvg }
   }, [allStats, currentSeason])
 
   if (isLoading) {
     return (
-      <div className="rounded-2xl flex items-center justify-center py-10"
-           style={{ background: 'var(--bg-card)' }}>
+      <div className="rounded-2xl flex items-center justify-center py-10" style={{ background: 'var(--bg-card)' }}>
         <div className="w-5 h-5 border-2 rounded-full animate-spin"
              style={{ borderColor: '#BE123C', borderTopColor: 'transparent' }} />
       </div>
     )
   }
-
   if (games.length === 0) return null
 
-  const toColor = toPerGame > 18 ? '#EF4444' : toPerGame > 14 ? '#F59E0B' : '#34D399'
+  const toColor  = toPerGame > 18 ? '#EF4444' : toPerGame > 14 ? '#F59E0B' : '#34D399'
   const fg3Color = fg3Pct >= 0.35 ? '#34D399' : fg3Pct >= 0.28 ? '#F59E0B' : fg3Pct > 0 ? '#EF4444' : '#374151'
   const ftColor  = ftPct  >= 0.70 ? '#34D399' : ftPct  >= 0.55 ? '#F59E0B' : ftPct  > 0 ? '#EF4444' : '#374151'
   const pppColor = pppAvg >= 1.00 ? '#34D399' : pppAvg >= 0.90 ? '#F59E0B' : pppAvg > 0 ? '#EF4444' : '#374151'
@@ -127,20 +284,13 @@ function SeasonRecordCard({ teamId, onClick }: { teamId: string; onClick: () => 
   return (
     <button onClick={onClick} className="w-full text-left rounded-2xl overflow-hidden"
             style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
-
-      {/* Header */}
       <div className="flex items-center justify-between px-4 pt-4 pb-3">
-        <div>
-          <span className="text-xs font-bold tracking-widest" style={{ color: '#6B7280' }}>
-            SEASON RECORD · {currentSeason}
-          </span>
-        </div>
+        <span className="text-xs font-bold tracking-widest" style={{ color: '#6B7280' }}>
+          SEASON RECORD · {currentSeason}
+        </span>
         <span className="text-xs font-semibold" style={{ color: '#374151' }}>Full Stats ›</span>
       </div>
-
-      {/* W-L row */}
       <div className="flex border-t border-b" style={{ borderColor: '#1F2937' }}>
-        {/* Overall */}
         <div className="flex-1 flex flex-col items-center py-4">
           <span className="text-xs font-bold tracking-widest mb-1" style={{ color: '#6B7280' }}>OVERALL</span>
           <div className="flex items-baseline gap-1">
@@ -153,7 +303,6 @@ function SeasonRecordCard({ teamId, onClick }: { teamId: string; onClick: () => 
           </span>
         </div>
         <div className="w-px self-stretch" style={{ background: '#1F2937' }} />
-        {/* Conference */}
         <div className="flex-1 flex flex-col items-center py-4">
           <span className="text-xs font-bold tracking-widest mb-1" style={{ color: '#6B7280' }}>BRAC</span>
           <div className="flex items-baseline gap-1">
@@ -164,7 +313,6 @@ function SeasonRecordCard({ teamId, onClick }: { teamId: string; onClick: () => 
           <span className="text-xs font-semibold mt-1" style={{ color: '#6B7280' }}>CONFERENCE</span>
         </div>
         <div className="w-px self-stretch" style={{ background: '#1F2937' }} />
-        {/* PPP */}
         <div className="flex-1 flex flex-col items-center py-4">
           <span className="text-xs font-bold tracking-widest mb-1" style={{ color: '#6B7280' }}>PPP</span>
           <span className="text-3xl font-black" style={{ color: pppColor }}>
@@ -173,13 +321,11 @@ function SeasonRecordCard({ teamId, onClick }: { teamId: string; onClick: () => 
           <span className="text-xs font-semibold mt-1" style={{ color: '#6B7280' }}>PTS/POSS</span>
         </div>
       </div>
-
-      {/* Averages row */}
       <div className="flex">
         {[
-          { label: 'TO/G',  value: toPerGame > 0 ? fmt1(toPerGame) : '—', color: toColor },
-          { label: '3FG%',  value: pct(fg3Pct), color: fg3Color },
-          { label: 'FT%',   value: pct(ftPct),  color: ftColor  },
+          { label: 'TO/G', value: toPerGame > 0 ? fmt1(toPerGame) : '—', color: toColor },
+          { label: '3FG%', value: pct(fg3Pct), color: fg3Color },
+          { label: 'FT%',  value: pct(ftPct),  color: ftColor  },
         ].map((item, i) => (
           <div key={item.label} className="flex-1 flex flex-col items-center py-3 relative">
             {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: '#1F2937' }} />}
@@ -193,19 +339,18 @@ function SeasonRecordCard({ teamId, onClick }: { teamId: string; onClick: () => 
 }
 
 // ─── Practice Pulse Card ──────────────────────────────────────────────────────
-function PracticePulseCard({ teamId, onClick }: { teamId: string; onClick: () => void }) {
-  const { sessions, isLoading } = useTeamPractice(teamId)
-
+function PracticePulseCard({
+  sessions, isLoading, onClick,
+}: { sessions: PracticeSession[]; isLoading: boolean; onClick: () => void }) {
   const { total, last30, avgEffort } = useMemo(() => {
     const cutoff = new Date()
     cutoff.setDate(cutoff.getDate() - 30)
     const cutoffStr = cutoff.toISOString().slice(0, 10)
-    const last30 = sessions.filter(s => s.date >= cutoffStr).length
-    const efforts = sessions.filter(s => s.avgEffort !== null).map(s => s.avgEffort!)
+    const last30    = sessions.filter(s => s.date >= cutoffStr).length
+    const efforts   = sessions.filter(s => s.avgEffort !== null).map(s => s.avgEffort!)
     const avgEffort = efforts.length > 0 ? efforts.reduce((a, b) => a + b, 0) / efforts.length : null
     return { total: sessions.length, last30, avgEffort }
   }, [sessions])
-
   const grade = avgEffort !== null ? gradeLabel(avgEffort) : null
 
   return (
@@ -228,15 +373,11 @@ function PracticePulseCard({ teamId, onClick }: { teamId: string; onClick: () =>
             <span className="text-3xl font-black text-white">{total}</span>
             <span className="text-xs font-semibold" style={{ color: '#6B7280' }}>sessions</span>
           </div>
-          <div className="text-xs font-semibold" style={{ color: '#6B7280' }}>
-            {last30} in last 30 days
-          </div>
+          <div className="text-xs font-semibold" style={{ color: '#6B7280' }}>{last30} in last 30 days</div>
           {grade && (
             <div className="flex items-center gap-1.5 mt-1">
               <span className="text-lg font-black" style={{ color: grade.color }}>{grade.letter}</span>
-              <span className="text-xs" style={{ color: '#6B7280' }}>
-                effort ({fmt1(avgEffort!)} avg)
-              </span>
+              <span className="text-xs" style={{ color: '#6B7280' }}>effort ({fmt1(avgEffort!)} avg)</span>
             </div>
           )}
         </div>
@@ -248,19 +389,18 @@ function PracticePulseCard({ teamId, onClick }: { teamId: string; onClick: () =>
 }
 
 // ─── Shooting Pulse Card ──────────────────────────────────────────────────────
-function ShootingPulseCard({ teamId, onClick }: { teamId: string; onClick: () => void }) {
-  const { workouts, isLoading } = useTeamShooting(teamId)
-
+function ShootingPulseCard({
+  workouts, isLoading, onClick,
+}: { workouts: ShootingWorkout[]; isLoading: boolean; onClick: () => void }) {
   const { total, last30, makes, attempts, fgPct } = useMemo(() => {
     const cutoff = new Date()
     cutoff.setDate(cutoff.getDate() - 30)
     const cutoffStr = cutoff.toISOString().slice(0, 10)
-    const last30 = workouts.filter(w => w.date >= cutoffStr).length
+    const last30    = workouts.filter(w => w.date >= cutoffStr).length
     const { makes, attempts } = workoutTotals(workouts)
     const fgPct = attempts > 0 ? makes / attempts : 0
     return { total: workouts.length, last30, makes, attempts, fgPct }
   }, [workouts])
-
   const fgColor = fgPct >= 0.45 ? '#34D399' : fgPct >= 0.35 ? '#F59E0B' : fgPct > 0 ? '#EF4444' : '#6B7280'
 
   return (
@@ -283,15 +423,11 @@ function ShootingPulseCard({ teamId, onClick }: { teamId: string; onClick: () =>
             <span className="text-3xl font-black text-white">{total}</span>
             <span className="text-xs font-semibold" style={{ color: '#6B7280' }}>workouts</span>
           </div>
-          <div className="text-xs font-semibold" style={{ color: '#6B7280' }}>
-            {last30} in last 30 days
-          </div>
+          <div className="text-xs font-semibold" style={{ color: '#6B7280' }}>{last30} in last 30 days</div>
           {attempts > 0 && (
             <div className="flex items-center gap-1.5 mt-1">
               <span className="text-lg font-black" style={{ color: fgColor }}>{pct(fgPct)}</span>
-              <span className="text-xs" style={{ color: '#6B7280' }}>
-                FG% ({makes}/{attempts})
-              </span>
+              <span className="text-xs" style={{ color: '#6B7280' }}>FG% ({makes}/{attempts})</span>
             </div>
           )}
         </div>
@@ -302,10 +438,504 @@ function ShootingPulseCard({ teamId, onClick }: { teamId: string; onClick: () =>
   )
 }
 
+// ─── Team Grades Card ─────────────────────────────────────────────────────────
+function GradeImportModal({ teamId, onClose }: { teamId: string; onClose: () => void }) {
+  const [csv, setCsv]           = useState('')
+  const [isSaving, setSaving]   = useState(false)
+  const [error, setError]       = useState('')
+  const [preview, setPreview]   = useState<{ name: string; pct: number; gpa: number }[]>([])
+
+  function parseCsv(raw: string) {
+    const rows: { name: string; pct: number; gpa: number }[] = []
+    for (const line of raw.trim().split('\n').filter(l => l.trim())) {
+      const cols = line.split(',').map(c => c.trim())
+      if (cols.length < 3) continue
+      const name = cols[0]; const pct = parseFloat(cols[1]); const gpa = parseFloat(cols[2])
+      if (name && !isNaN(pct) && !isNaN(gpa)) rows.push({ name, pct, gpa })
+    }
+    return rows
+  }
+
+  function handleChange(val: string) { setCsv(val); setPreview(parseCsv(val)); setError('') }
+
+  async function handleSave() {
+    const rows = parseCsv(csv)
+    if (rows.length === 0) { setError('No valid rows found. Expected: Name, Grade%, GPA'); return }
+    setSaving(true); setError('')
+    try {
+      const today  = new Date().toISOString().slice(0, 10)
+      const yr     = new Date().getFullYear()
+      const season = new Date().getMonth() >= 10 ? `${yr}-${yr + 1}` : `${yr - 1}-${yr}`
+      await Promise.all(rows.map(r =>
+        addDoc(collection(db, 'teamGrades'), {
+          teamId,
+          playerId: r.name.toLowerCase().replace(/\s+/g, '-'),
+          playerName: r.name, gradePct: r.pct, gpa: r.gpa,
+          importDate: today, season,
+        })
+      ))
+      onClose()
+    } catch (e: any) {
+      setError(e.message ?? 'Failed to save')
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+         style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}
+         onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+           style={{ background: 'var(--bg-card)' }}>
+        <div>
+          <h2 className="text-lg font-black text-white">Import Grades</h2>
+          <p className="text-xs mt-1" style={{ color: '#6B7280' }}>
+            Paste CSV: <span className="font-mono" style={{ color: '#9CA3AF' }}>Name, Grade%, GPA</span> — one player per line.
+          </p>
+        </div>
+        <textarea value={csv} onChange={e => handleChange(e.target.value)} rows={8}
+                  placeholder={"John Smith, 88.5, 3.2\nJane Doe, 72.1, 2.8"}
+                  className="w-full px-3 py-2.5 rounded-xl text-sm text-white font-mono resize-none outline-none"
+                  style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }} />
+        {preview.length > 0 && (
+          <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #1F2937' }}>
+            <div className="px-3 py-1.5 text-xs font-bold tracking-widest"
+                 style={{ color: '#6B7280', background: '#0D1117' }}>
+              PREVIEW — {preview.length} players
+            </div>
+            {preview.slice(0, 5).map((r, i) => (
+              <div key={i} className="flex justify-between px-3 py-2 border-t text-xs"
+                   style={{ borderColor: '#1F2937' }}>
+                <span className="text-white font-semibold">{r.name}</span>
+                <span style={{ color: r.pct >= 80 ? '#34D399' : r.pct >= 70 ? '#F59E0B' : '#EF4444' }}>
+                  {r.pct}% · {r.gpa.toFixed(2)} GPA
+                </span>
+              </div>
+            ))}
+            {preview.length > 5 && (
+              <div className="px-3 py-2 text-xs" style={{ color: '#374151' }}>+{preview.length - 5} more…</div>
+            )}
+          </div>
+        )}
+        {error && <p className="text-xs" style={{ color: '#EF4444' }}>{error}</p>}
+        <div className="flex gap-3">
+          <button onClick={onClose} className="flex-1 py-3 rounded-xl text-sm font-semibold"
+                  style={{ background: 'var(--bg-raised)', color: '#6B7280' }}>Cancel</button>
+          <button onClick={handleSave} disabled={preview.length === 0 || isSaving}
+                  className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
+                  style={{ background: '#3B82F6', opacity: preview.length === 0 || isSaving ? 0.5 : 1 }}>
+            {isSaving ? 'Saving…' : `Save ${preview.length} Players`}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function TeamGradesCard({ teamId }: { teamId: string }) {
+  const { stats, isLoading } = useTeamGrades(teamId)
+  const [showImport, setShowImport] = useState(false)
+  const pctColor = (p: number) => p >= 80 ? '#34D399' : p >= 70 ? '#F59E0B' : '#EF4444'
+
+  return (
+    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+      <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b" style={{ borderColor: '#1F2937' }}>
+        <div className="flex items-center gap-2">
+          <span style={{ color: '#3B82F6' }}>📚</span>
+          <span className="text-xs font-bold tracking-widest" style={{ color: '#3B82F6' }}>TEAM ACADEMICS</span>
+        </div>
+        <button onClick={() => setShowImport(true)} className="text-xs font-semibold" style={{ color: '#3B82F6' }}>
+          {stats ? 'Update' : 'Import'}
+        </button>
+      </div>
+      {isLoading ? (
+        <div className="flex items-center justify-center py-8">
+          <div className="w-4 h-4 border-2 rounded-full animate-spin"
+               style={{ borderColor: '#3B82F6', borderTopColor: 'transparent' }} />
+        </div>
+      ) : stats ? (
+        <div>
+          <div className="flex border-b" style={{ borderColor: '#1F2937' }}>
+            <div className="flex-1 flex flex-col items-center py-4">
+              <span className="text-3xl font-black" style={{ color: pctColor(stats.avgPct) }}>
+                {stats.avgPct.toFixed(1)}%
+              </span>
+              <span className="text-xs font-semibold mt-1" style={{ color: '#6B7280' }}>
+                {stats.avgGPA.toFixed(2)} GPA
+              </span>
+              <span className="text-xs font-bold tracking-widest mt-0.5" style={{ color: '#374151' }}>TEAM AVG</span>
+            </div>
+            <div className="w-px self-stretch" style={{ background: '#1F2937' }} />
+            <div className="flex-1 flex flex-col justify-center px-4 py-3 gap-1.5">
+              {[
+                { label: 'Eligible',     value: stats.playerCount - stats.cantStart, color: '#34D399' },
+                { label: "Can't Start",  value: stats.cantStart - stats.notEligible, color: stats.cantStart > stats.notEligible ? '#F59E0B' : '#374151' },
+                { label: 'Not Eligible', value: stats.notEligible, color: stats.notEligible > 0 ? '#EF4444' : '#374151' },
+              ].map(row => (
+                <div key={row.label} className="flex justify-between items-center">
+                  <span className="text-xs" style={{ color: '#9CA3AF' }}>{row.label}</span>
+                  <span className="text-sm font-bold" style={{ color: row.color }}>{row.value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          {stats.notEligible > 0 && (
+            <div className="flex items-center gap-2 px-4 py-2.5 border-b"
+                 style={{ borderColor: '#1F2937', background: '#EF444410' }}>
+              <span style={{ color: '#EF4444' }}>⛔</span>
+              <span className="text-xs font-semibold" style={{ color: '#EF4444' }}>
+                {stats.notEligible} player{stats.notEligible > 1 ? 's' : ''} NOT ELIGIBLE — below 70%
+              </span>
+            </div>
+          )}
+          {stats.cantStart - stats.notEligible > 0 && (
+            <div className="flex items-center gap-2 px-4 py-2.5 border-b"
+                 style={{ borderColor: '#1F2937', background: '#F59E0B10' }}>
+              <span style={{ color: '#F59E0B' }}>⚠️</span>
+              <span className="text-xs font-semibold" style={{ color: '#F59E0B' }}>
+                {stats.cantStart - stats.notEligible} player{stats.cantStart - stats.notEligible > 1 ? 's' : ''} cannot start — below 75%
+              </span>
+            </div>
+          )}
+          {stats.notEligible === 0 && stats.cantStart === 0 && (
+            <div className="flex items-center gap-2 px-4 py-2.5" style={{ background: '#34D39910' }}>
+              <span style={{ color: '#34D399' }}>✓</span>
+              <span className="text-xs font-semibold" style={{ color: '#34D399' }}>All players academically eligible</span>
+            </div>
+          )}
+          <div className="px-4 py-2 text-right">
+            <span className="text-xs" style={{ color: '#374151' }}>
+              Updated {new Date(stats.lastImportDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+            </span>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col items-center py-8 gap-2">
+          <span className="text-3xl" style={{ color: '#374151' }}>📋</span>
+          <p className="text-sm font-semibold" style={{ color: '#6B7280' }}>No grade data yet</p>
+          <button onClick={() => setShowImport(true)}
+                  className="mt-1 px-4 py-2 rounded-full text-sm font-semibold text-white"
+                  style={{ background: '#3B82F6' }}>
+            Import Grades
+          </button>
+        </div>
+      )}
+      {showImport && <GradeImportModal teamId={teamId} onClose={() => setShowImport(false)} />}
+    </div>
+  )
+}
+
+// ─── Coach Todo Card ──────────────────────────────────────────────────────────
+function TodoRow({
+  todo, canDelete, onToggle, onDelete, dimmed = false,
+}: {
+  todo: TeamTodo; canDelete: boolean; onToggle: () => void; onDelete: () => void; dimmed?: boolean
+}) {
+  const isOverdue    = todo.dueDate && todo.dueDate < new Date().toISOString().slice(0, 10) && !todo.isCompleted
+  const priorityMeta = TODO_PRIORITY_META[todo.priority]
+  return (
+    <div className="flex items-start gap-3 px-4 py-3"
+         style={{ opacity: dimmed ? 0.5 : 1, borderTop: '1px solid #1F2937' }}>
+      <button onClick={onToggle}
+              className="mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0"
+              style={{
+                borderColor: todo.isCompleted ? '#34D399' : priorityMeta.color,
+                background:  todo.isCompleted ? '#34D39920' : 'transparent',
+              }}>
+        {todo.isCompleted && <span style={{ color: '#34D399', fontSize: 10, lineHeight: '1' }}>✓</span>}
+      </button>
+      <div className="flex-1 min-w-0">
+        <span className="text-sm text-white"
+              style={{ textDecoration: todo.isCompleted ? 'line-through' : 'none' }}>
+          {todo.text}
+        </span>
+        <div className="flex gap-2 mt-1 flex-wrap">
+          {todo.dueDate && (
+            <span className="text-xs" style={{ color: isOverdue ? '#EF4444' : '#6B7280' }}>
+              📅 {new Date(todo.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+            </span>
+          )}
+          <span className="text-xs" style={{ color: '#6B7280' }}>
+            {todo.isPersonal ? '🔒 Just me' : '👥 Team'}
+          </span>
+        </div>
+      </div>
+      <div className="flex items-center gap-2 shrink-0">
+        {todo.priority !== 'normal' && !todo.isCompleted && (
+          <div className="w-2 h-2 rounded-full" style={{ background: priorityMeta.color }} />
+        )}
+        {canDelete && (
+          <button onClick={onDelete} className="text-xs px-2 py-1 rounded-lg"
+                  style={{ color: '#6B7280', background: 'var(--bg-raised)' }}>✕</button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function CoachTodoCard({
+  teamId, userId, canManage,
+}: { teamId: string; userId: string; canManage: boolean }) {
+  const { todos, isLoading, addTodo, toggleTodo, deleteTodo } = useTeamTodos(teamId, userId)
+  const [showAdd, setShowAdd]       = useState(false)
+  const [newText, setNewText]       = useState('')
+  const [priority, setPriority]     = useState<TodoPriority>('normal')
+  const [isPersonal, setPersonal]   = useState(false)
+  const [dueDate, setDueDate]       = useState('')
+  const [isSaving, setSaving]       = useState(false)
+
+  const myTodos  = todos.filter(t => t.isPersonal ? t.creatorId === userId : true)
+  const pending  = myTodos.filter(t => !t.isCompleted).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  const completed = myTodos.filter(t => t.isCompleted).sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
+
+  async function handleAdd() {
+    if (!newText.trim() || isSaving) return
+    setSaving(true)
+    try {
+      await addTodo({ text: newText.trim(), priority, isPersonal, assignedRoles: [], assignedUserIds: [], dueDate: dueDate || undefined })
+      setNewText(''); setPriority('normal'); setPersonal(false); setDueDate(''); setShowAdd(false)
+    } finally { setSaving(false) }
+  }
+
+  return (
+    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+      <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b" style={{ borderColor: '#1F2937' }}>
+        <div className="flex items-center gap-2">
+          <span style={{ color: '#8B5CF6' }}>✅</span>
+          <span className="text-xs font-bold tracking-widest" style={{ color: '#8B5CF6' }}>TO-DO</span>
+          {pending.length > 0 && (
+            <span className="text-xs font-bold px-1.5 py-0.5 rounded-full text-white"
+                  style={{ background: '#BE123C' }}>{pending.length}</span>
+          )}
+        </div>
+        <button onClick={() => setShowAdd(v => !v)}
+                className="text-xl leading-none" style={{ color: showAdd ? '#6B7280' : '#8B5CF6' }}>
+          {showAdd ? '×' : '+'}
+        </button>
+      </div>
+
+      {showAdd && (
+        <div className="px-4 py-3 space-y-3 border-b" style={{ borderColor: '#1F2937', background: '#0D1117' }}>
+          <div className="flex gap-2">
+            <input value={newText} onChange={e => setNewText(e.target.value)}
+                   onKeyDown={e => e.key === 'Enter' && handleAdd()}
+                   placeholder="What needs to get done?"
+                   className="flex-1 px-3 py-2 rounded-xl text-sm text-white outline-none"
+                   style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }} />
+            <button onClick={handleAdd} disabled={!newText.trim() || isSaving}
+                    className="px-3 py-2 rounded-xl text-sm font-bold text-white"
+                    style={{ background: '#8B5CF6', opacity: !newText.trim() ? 0.4 : 1 }}>
+              Add
+            </button>
+          </div>
+          <div className="flex gap-2 flex-wrap">
+            {(['normal', 'high', 'urgent'] as TodoPriority[]).map(p => (
+              <button key={p} onClick={() => setPriority(p)}
+                      className="px-3 py-1 rounded-full text-xs font-bold"
+                      style={{
+                        background: priority === p ? TODO_PRIORITY_META[p].color : 'var(--bg-raised)',
+                        color:      priority === p ? '#fff' : '#6B7280',
+                        border:     `1px solid ${priority === p ? TODO_PRIORITY_META[p].color : '#1F2937'}`,
+                      }}>
+                {TODO_PRIORITY_META[p].label}
+              </button>
+            ))}
+            <button onClick={() => setPersonal(v => !v)}
+                    className="px-3 py-1 rounded-full text-xs font-bold"
+                    style={{
+                      background: isPersonal ? '#374151' : 'var(--bg-raised)',
+                      color:      isPersonal ? '#fff' : '#6B7280',
+                      border:     `1px solid ${isPersonal ? '#374151' : '#1F2937'}`,
+                    }}>
+              {isPersonal ? '🔒 Just me' : '👥 Team'}
+            </button>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs" style={{ color: '#6B7280' }}>Due:</span>
+            <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)}
+                   className="px-2 py-1 rounded-lg text-xs text-white outline-none"
+                   style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937', colorScheme: 'dark' }} />
+            {dueDate && (
+              <button onClick={() => setDueDate('')} className="text-xs" style={{ color: '#6B7280' }}>clear</button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {isLoading ? (
+        <div className="flex items-center justify-center py-8">
+          <div className="w-4 h-4 border-2 rounded-full animate-spin"
+               style={{ borderColor: '#8B5CF6', borderTopColor: 'transparent' }} />
+        </div>
+      ) : myTodos.length === 0 ? (
+        <div className="flex flex-col items-center py-8 gap-2">
+          <span className="text-3xl" style={{ color: '#374151' }}>✓</span>
+          <p className="text-sm font-semibold" style={{ color: '#6B7280' }}>All clear — no tasks yet</p>
+        </div>
+      ) : (
+        <div>
+          {pending.map(todo => (
+            <TodoRow key={todo.id} todo={todo}
+                     canDelete={canManage || todo.creatorId === userId}
+                     onToggle={() => toggleTodo(todo)}
+                     onDelete={() => deleteTodo(todo.id)} />
+          ))}
+          {completed.length > 0 && (
+            <>
+              <div className="px-4 py-2" style={{ background: '#0D1117', borderTop: '1px solid #1F2937' }}>
+                <span className="text-xs font-bold tracking-widest" style={{ color: '#374151' }}>
+                  COMPLETED ({completed.length})
+                </span>
+              </div>
+              <TodoRow todo={completed[0]} dimmed
+                       canDelete={canManage || completed[0].creatorId === userId}
+                       onToggle={() => toggleTodo(completed[0])}
+                       onDelete={() => deleteTodo(completed[0].id)} />
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ─── Weekly Report Card ───────────────────────────────────────────────────────
+function WeeklyReportCard({
+  allStats, games, sessions, workouts, players, currentSeason,
+}: {
+  allStats: GameStat[]
+  games: GameEntry[]
+  sessions: PracticeSession[]
+  workouts: ShootingWorkout[]
+  players: { id: string; name: string }[]
+  currentSeason: string
+}) {
+  const [expanded, setExpanded] = useState(false)
+
+  const weekStart = useMemo(() => {
+    const d = new Date()
+    d.setDate(d.getDate() - d.getDay())
+    return d.toISOString().slice(0, 10)
+  }, [])
+
+  const weekSessions = sessions.filter(s => s.date >= weekStart)
+  const weekWorkouts = workouts.filter(w => w.date >= weekStart)
+  const seasonGames  = games.filter(g => g.season === currentSeason)
+  const wins         = seasonGames.filter(g => g.result === 'W').length
+  const losses       = seasonGames.length - wins
+
+  const topPlayers = useMemo(() => {
+    const seasonStats = allStats.filter(s => s.season === currentSeason)
+    const nameMap     = new Map(players.map(p => [p.id, p.name]))
+    const perByPlayer = new Map<string, { name: string; total: number; count: number }>()
+    for (const s of seasonStats) {
+      const per      = s.pts + (s.oreb + s.dreb) + s.ast * 1.5 + s.stl * 2 + s.blk * 2 - s.to * 1.5
+      const existing = perByPlayer.get(s.playerId)
+      if (existing) { existing.total += per; existing.count++ }
+      else perByPlayer.set(s.playerId, { name: nameMap.get(s.playerId) ?? s.playerId, total: per, count: 1 })
+    }
+    return [...perByPlayer.entries()]
+      .map(([id, v]) => ({ id, name: v.name, avgPer: v.total / v.count }))
+      .sort((a, b) => b.avgPer - a.avgPer)
+      .slice(0, 3)
+  }, [allStats, players, currentSeason])
+
+  const { makes: wkMakes, attempts: wkAtt } = workoutTotals(weekWorkouts)
+  const wkFgPct = wkAtt > 0 ? wkMakes / wkAtt : 0
+
+  return (
+    <div className="rounded-2xl overflow-hidden"
+         style={{ background: 'var(--bg-card)', border: '1.5px solid #BE123C33' }}>
+      <button onClick={() => setExpanded(v => !v)}
+              className="w-full flex items-center justify-between px-4 py-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center"
+               style={{ background: '#BE123C22' }}>
+            <span style={{ fontSize: 20 }}>📄</span>
+          </div>
+          <div className="text-left">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold tracking-widest" style={{ color: '#BE123C' }}>WEEKLY REPORT</span>
+              <span style={{ color: '#BE123C', fontSize: 10 }}>✦</span>
+            </div>
+            <span className="text-sm font-bold text-white">Week Summary</span>
+          </div>
+        </div>
+        <span className="text-lg" style={{ color: '#374151' }}>{expanded ? '▴' : '›'}</span>
+      </button>
+
+      {expanded && (
+        <div className="border-t" style={{ borderColor: '#1F2937' }}>
+          <div className="px-4 py-3 border-b" style={{ borderColor: '#1F2937' }}>
+            <span className="text-xs font-bold tracking-widest" style={{ color: '#6B7280' }}>
+              SEASON · {currentSeason}
+            </span>
+            <div className="mt-2 flex gap-4 items-baseline">
+              <div>
+                <span className="text-2xl font-black text-white">{wins}–{losses}</span>
+                <span className="text-xs ml-2 font-semibold" style={{ color: '#6B7280' }}>Record</span>
+              </div>
+              {seasonGames.length > 0 && (
+                <div>
+                  <span className="text-2xl font-black"
+                        style={{ color: wins / seasonGames.length >= 0.5 ? '#34D399' : '#EF4444' }}>
+                    {Math.round(wins / seasonGames.length * 100)}%
+                  </span>
+                  <span className="text-xs ml-1 font-semibold" style={{ color: '#6B7280' }}>Win%</span>
+                </div>
+              )}
+            </div>
+          </div>
+          <div className="px-4 py-3 border-b" style={{ borderColor: '#1F2937' }}>
+            <span className="text-xs font-bold tracking-widest" style={{ color: '#6B7280' }}>THIS WEEK</span>
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {[
+                { label: 'Practices', value: String(weekSessions.length), color: '#BE123C' },
+                { label: 'Workouts',  value: String(weekWorkouts.length), color: '#8B5CF6' },
+                { label: 'Shoot FG%',
+                  value: wkAtt > 0 ? `${Math.round(wkFgPct * 100)}%` : '—',
+                  color: wkFgPct >= 0.45 ? '#34D399' : wkFgPct > 0 ? '#F59E0B' : '#374151' },
+              ].map(item => (
+                <div key={item.label} className="rounded-xl p-2 flex flex-col items-center"
+                     style={{ background: 'var(--bg-raised)' }}>
+                  <span className="text-xl font-black" style={{ color: item.color }}>{item.value}</span>
+                  <span className="text-xs font-bold tracking-wide"
+                        style={{ color: '#6B7280', fontSize: 9 }}>{item.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          {topPlayers.length > 0 && (
+            <div className="px-4 py-3">
+              <span className="text-xs font-bold tracking-widest" style={{ color: '#6B7280' }}>
+                TOP PERFORMERS · PER
+              </span>
+              <div className="mt-2 space-y-2">
+                {topPlayers.map((p, i) => (
+                  <div key={p.id} className="flex items-center gap-3">
+                    <span className="text-sm font-black w-4 text-right"
+                          style={{ color: i === 0 ? '#F59E0B' : '#374151' }}>
+                      {i + 1}
+                    </span>
+                    <span className="flex-1 text-sm font-semibold text-white">{p.name}</span>
+                    <span className="text-sm font-black"
+                          style={{ color: p.avgPer >= 15 ? '#34D399' : '#9CA3AF' }}>
+                      {p.avgPer.toFixed(1)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ─── Action Card ──────────────────────────────────────────────────────────────
 function ActionCard({ icon, title, description, onClick, color = '#BE123C' }: {
-  icon: string; title: string; description: string
-  onClick: () => void; color?: string
+  icon: string; title: string; description: string; onClick: () => void; color?: string
 }) {
   return (
     <button onClick={onClick}
@@ -354,9 +984,9 @@ function TeamSettingsCard({ teamId }: { teamId: string }) {
       </div>
       <div className="p-4 space-y-4">
         {[
-          { label: 'CURRENT SEASON', value: season, onChange: setSeason, placeholder: '2025-26' },
-          { label: 'TEAM NAME',      value: teamName, onChange: setTeamName, placeholder: 'VES Boys Basketball' },
-          { label: 'STATE RANK',     value: stateRank, onChange: setRank, placeholder: 'e.g. #3 in VAIS' },
+          { label: 'CURRENT SEASON', value: season,    onChange: setSeason,    placeholder: '2025-26' },
+          { label: 'TEAM NAME',      value: teamName,  onChange: setTeamName,  placeholder: 'VES Boys Basketball' },
+          { label: 'STATE RANK',     value: stateRank, onChange: setRank,      placeholder: 'e.g. #3 in VAIS' },
         ].map(f => (
           <div key={f.label} className="space-y-1.5">
             <label className="text-xs font-semibold tracking-wider" style={{ color: '#6B7280' }}>{f.label}</label>
@@ -381,6 +1011,17 @@ export default function CoachToolsPage() {
   const navigate = useNavigate()
   const teamId   = currentUser?.teamId ?? TEAM_ID
   const canAdmin = currentUser?.role === 'admin'
+  const canEdit  = currentUser?.role === 'admin' || currentUser?.role === 'coach'
+
+  // Lifted hooks — shared across cards to avoid duplicate Firestore listeners
+  const { allStats, games: allGames, players, isLoading: gamesLoading } = useTeamGames(teamId)
+  const { sessions, isLoading: practiceLoading }                         = useTeamPractice(teamId)
+  const { workouts, isLoading: shootingLoading }                         = useTeamShooting(teamId)
+
+  const currentSeason = useMemo(() => {
+    const seasons = Array.from(new Set(allGames.map(g => g.season))).sort().reverse()
+    return seasons[0] ?? deriveSeason()
+  }, [allGames])
 
   if (!currentUser || !isStaff(currentUser.role)) {
     return (
@@ -396,18 +1037,50 @@ export default function CoachToolsPage() {
       {/* Greeting */}
       <GreetingHeader name={currentUser.displayName} />
 
+      {/* Ludo Prompt */}
+      <LudoPromptCard teamId={teamId} authorName={currentUser.displayName} canEdit={canEdit} />
+
+      {/* Next Event */}
+      <NextEventCard teamId={teamId} onClick={() => navigate('/calendar')} />
+
       {/* Season record */}
-      <SeasonRecordCard teamId={teamId} onClick={() => navigate('/games')} />
+      <SeasonRecordCard
+        allStats={allStats} allGames={allGames} isLoading={gamesLoading}
+        onClick={() => navigate('/games')}
+      />
 
       {/* Activity pulse — 2 columns */}
       <div className="flex gap-3">
-        <PracticePulseCard  teamId={teamId} onClick={() => navigate('/practice')} />
-        <ShootingPulseCard  teamId={teamId} onClick={() => navigate('/shooting')} />
+        <PracticePulseCard
+          sessions={sessions} isLoading={practiceLoading}
+          onClick={() => navigate('/practice')}
+        />
+        <ShootingPulseCard
+          workouts={workouts} isLoading={shootingLoading}
+          onClick={() => navigate('/shooting')}
+        />
       </div>
+
+      {/* Team Grades */}
+      <TeamGradesCard teamId={teamId} />
+
+      {/* Coach Todo */}
+      <CoachTodoCard teamId={teamId} userId={currentUser.id} canManage={canEdit} />
+
+      {/* Weekly Report — admin only */}
+      {canAdmin && (
+        <WeeklyReportCard
+          allStats={allStats}
+          games={allGames}
+          sessions={sessions}
+          workouts={workouts}
+          players={players}
+          currentSeason={currentSeason}
+        />
+      )}
 
       {/* Quick Actions */}
       <div className="space-y-4">
-
         <div className="space-y-2">
           <h2 className="text-xs font-bold tracking-widest px-1" style={{ color: '#6B7280' }}>ROSTER</h2>
           <ActionCard icon="👤" title="Add Player"  color="#BE123C"
@@ -417,7 +1090,6 @@ export default function CoachToolsPage() {
                       description="Update player info, jersey numbers, and positions"
                       onClick={() => navigate('/roster')} />
         </div>
-
         <div className="space-y-2">
           <h2 className="text-xs font-bold tracking-widest px-1" style={{ color: '#6B7280' }}>STATS ENTRY</h2>
           <ActionCard icon="🏆" title="Enter Game Stats"      color="#F59E0B"
@@ -430,7 +1102,6 @@ export default function CoachToolsPage() {
                       description="Record individual shooting workout makes / attempts"
                       onClick={() => navigate('/shooting')} />
         </div>
-
         <div className="space-y-2">
           <h2 className="text-xs font-bold tracking-widest px-1" style={{ color: '#6B7280' }}>REPORTS</h2>
           <ActionCard icon="📊" title="Season Report" color="#6366F1"

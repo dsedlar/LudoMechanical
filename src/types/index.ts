@@ -329,6 +329,48 @@ export interface LudoPrompt {
   pinned: boolean
 }
 
+// ─── Team Todo ────────────────────────────────────────────────────────────────
+export type TodoPriority = 'normal' | 'high' | 'urgent'
+export const TODO_PRIORITY_META: Record<TodoPriority, { label: string; color: string }> = {
+  normal: { label: 'Normal', color: '#6B7280' },
+  high:   { label: 'High',   color: '#F59E0B' },
+  urgent: { label: 'Urgent', color: '#EF4444' },
+}
+export interface TeamTodo {
+  id: string
+  teamId: string
+  text: string
+  creatorId: string
+  priority: TodoPriority
+  isPersonal: boolean
+  isCompleted: boolean
+  completedAt?: string
+  assignedRoles: string[]
+  assignedUserIds: string[]
+  dueDate?: string
+  createdAt: string
+}
+
+// ─── Team Grades ─────────────────────────────────────────────────────────────
+export interface TeamGradeEntry {
+  id: string
+  teamId: string
+  playerId: string
+  playerName: string
+  gradePct: number
+  gpa: number
+  importDate: string
+  season: string
+}
+export interface TeamGradeStats {
+  avgPct: number
+  avgGPA: number
+  playerCount: number
+  notEligible: number
+  cantStart: number
+  lastImportDate: string
+}
+
 // ─── Role helpers ─────────────────────────────────────────────────────────────
 export const roleColor: Record<UserRole, string> = {
   admin:   '#BE123C',
