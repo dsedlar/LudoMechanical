@@ -152,44 +152,49 @@ function TeamSettingsSection({ teamId }: { teamId: string }) {
 }
 
 // ─── Seasons Section ──────────────────────────────────────────────────────────
-interface PlayerRow { id: string; name: string; jersey: string; activeSeasons: string[] }
+interface PlayerRow { id: string; name: string; jersey: string; isActive: boolean; activeSeasons: string[] }
 
 function SeasonsSection({ teamId }: { teamId: string }) {
-  const [currentSeason, setCurrentSeasonState] = useState(computeCurrentSeason())
-  const [players,       setPlayers]      = useState<PlayerRow[]>([])
-  const [expandedSeason, setExpanded]    = useState<string | null>(null)
-  const [addingNew,     setAddingNew]    = useState(false)
-  const [newSeason,     setNewSeason]    = useState('')
-  const [savingPlayer,  setSavingPlayer] = useState<string | null>(null)
+  const [currentSeason,  setCurrentSeasonState] = useState(computeCurrentSeason())
+  const [pinnedSeasons,  setPinnedSeasons]  = useState<string[]>([])  // from teams.seasons column
+  const [players,        setPlayers]        = useState<PlayerRow[]>([])
+  const [expandedSeason, setExpanded]       = useState<string | null>(null)
+  const [addingNew,      setAddingNew]      = useState(false)
+  const [newSeason,      setNewSeason]      = useState('')
+  const [savingPlayer,   setSavingPlayer]   = useState<string | null>(null)
   const [settingCurrent, setSettingCurrent] = useState<string | null>(null)
-  const [loaded,        setLoaded]       = useState(false)
+  const [selectingAll,   setSelectingAll]   = useState(false)
+  const [loaded,         setLoaded]         = useState(false)
 
   useEffect(() => {
     Promise.all([
-      supabase.from('teams').select('current_season').eq('id', teamId).maybeSingle(),
-      supabase.from('players').select('id,name,jersey,active_seasons').eq('team_id', teamId).order('name'),
+      supabase.from('teams').select('current_season,seasons').eq('id', teamId).maybeSingle(),
+      supabase.from('players').select('id,name,jersey,is_active,active_seasons').eq('team_id', teamId).order('name'),
     ]).then(([teamRes, playerRes]) => {
       setCurrentSeasonState(teamRes.data?.current_season ?? computeCurrentSeason())
+      setPinnedSeasons(teamRes.data?.seasons ?? [])
       setPlayers((playerRes.data ?? []).map(p => ({
         id:            p.id,
         name:          p.name,
         jersey:        p.jersey ?? '',
+        isActive:      p.is_active ?? true,
         activeSeasons: p.active_seasons ?? [],
       })))
       setLoaded(true)
     })
   }, [teamId])
 
-  // Collect all seasons: computed current + DB current + player active_seasons
+  // All seasons: pinned list + computed current + DB current + player active_seasons
   const allSeasons = Array.from(new Set([
-    computeCurrentSeason(), // always show the real current school year
-    currentSeason,          // DB value (may differ until updated)
+    computeCurrentSeason(),
+    currentSeason,
+    ...pinnedSeasons,
     ...players.flatMap(p => p.activeSeasons),
   ].filter(Boolean))).sort((a, b) => b.localeCompare(a))
 
   async function togglePlayer(season: string, player: PlayerRow) {
     setSavingPlayer(player.id)
-    const has = player.activeSeasons.includes(season)
+    const has  = player.activeSeasons.includes(season)
     const next = has
       ? player.activeSeasons.filter(s => s !== season)
       : [...player.activeSeasons, season]
@@ -198,6 +203,23 @@ function SeasonsSection({ teamId }: { teamId: string }) {
       setPlayers(prev => prev.map(p => p.id === player.id ? { ...p, activeSeasons: next } : p))
     } finally {
       setSavingPlayer(null)
+    }
+  }
+
+  async function selectAllActive(season: string) {
+    setSelectingAll(true)
+    try {
+      const toUpdate = players.filter(p => p.isActive && !p.activeSeasons.includes(season))
+      await Promise.all(toUpdate.map(p =>
+        supabase.from('players').update({ active_seasons: [...p.activeSeasons, season] }).eq('id', p.id)
+      ))
+      setPlayers(prev => prev.map(p =>
+        p.isActive && !p.activeSeasons.includes(season)
+          ? { ...p, activeSeasons: [...p.activeSeasons, season] }
+          : p
+      ))
+    } finally {
+      setSelectingAll(false)
     }
   }
 
@@ -214,13 +236,16 @@ function SeasonsSection({ teamId }: { teamId: string }) {
   async function addSeason() {
     const s = newSeason.trim()
     if (!s || allSeasons.includes(s)) { setAddingNew(false); setNewSeason(''); return }
+    // Persist to teams.seasons so it survives refresh
+    const nextPinned = [...pinnedSeasons, s]
+    setPinnedSeasons(nextPinned)
+    await supabase.from('teams').update({ seasons: nextPinned }).eq('id', teamId)
     setAddingNew(false)
     setNewSeason('')
     setExpanded(s)
-    if (!currentSeason) await setAsCurrent(s)
   }
 
-  // Build a list of selectable seasons (last 8 years) not already in the list
+  // Build selectable options not already in the list
   const seasonOptions = (() => {
     const opts: string[] = []
     const now = new Date()
@@ -307,8 +332,8 @@ function SeasonsSection({ teamId }: { teamId: string }) {
                 )}
 
                 {/* Player count */}
-                <span className="text-xs flex-shrink-0" style={{ color: 'var(--text-dim)' }}>
-                  {inSeason.length} player{inSeason.length !== 1 ? 's' : ''}
+                <span className="text-xs flex-shrink-0" style={{ color: inSeason.length === 0 ? '#B20000' : 'var(--text-dim)' }}>
+                  {inSeason.length === 0 ? 'No roster yet' : `${inSeason.length} player${inSeason.length !== 1 ? 's' : ''}`}
                 </span>
               </button>
 
@@ -330,7 +355,16 @@ function SeasonsSection({ teamId }: { teamId: string }) {
 
                   {/* Player roster for this season */}
                   <div className="px-4 py-3">
-                    <p className="text-xs font-bold tracking-widest mb-2.5" style={{ color: 'var(--text-dim)' }}>ROSTER — toggle players active this season</p>
+                    <div className="flex items-center justify-between mb-2.5">
+                      <p className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>ROSTER</p>
+                      <button
+                        onClick={() => selectAllActive(season)}
+                        disabled={selectingAll}
+                        className="text-xs font-bold px-2.5 py-1 rounded-lg"
+                        style={{ background: '#B2000018', color: '#B20000', opacity: selectingAll ? 0.5 : 1 }}>
+                        {selectingAll ? 'Adding…' : '+ Select All Active'}
+                      </button>
+                    </div>
                     <div className="grid grid-cols-2 gap-1.5">
                       {players.map(player => {
                         const active  = player.activeSeasons.includes(season)
