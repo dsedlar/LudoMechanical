@@ -1,6 +1,13 @@
 import { useState, useMemo, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
+  Shield, BookOpen, ClipboardList, Target, Trophy, BarChart2,
+  FileText, ListChecks, AlertTriangle, XCircle, CheckCircle2,
+  Check, CalendarDays, Lock, Users, ChevronRight, ChevronUp,
+  UserPlus, Pencil, MessageSquare, Film, Dumbbell, PlaneTakeoff, MapPin,
+  type LucideIcon,
+} from 'lucide-react'
+import {
   doc, getDoc, updateDoc, setDoc,
   addDoc, collection,
 } from 'firebase/firestore'
@@ -66,7 +73,7 @@ function GreetingHeader({ name }: { name: string }) {
       </div>
       <div className="w-14 h-14 rounded-full flex items-center justify-center shrink-0"
            style={{ background: '#B200001A', border: '1.5px solid #B2000033' }}>
-        <span style={{ fontSize: 26 }}>🛡️</span>
+        <Shield size={26} strokeWidth={1.5} style={{ color: '#B20000' }} />
       </div>
     </div>
   )
@@ -136,7 +143,7 @@ function LudoPromptCard({ teamId, authorName, canEdit }: {
     <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
       <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b" style={{ borderColor: '#0C1D34' }}>
         <div className="flex items-center gap-2">
-          <span style={{ color: '#EC4899', fontSize: 13 }}>📖</span>
+          <BookOpen size={13} style={{ color: '#EC4899' }} />
           <span className="text-xs font-bold tracking-widest" style={{ color: '#EC4899' }}>LUDO PROMPT OF THE DAY</span>
         </div>
         {canEdit && (
@@ -162,7 +169,7 @@ function LudoPromptCard({ teamId, authorName, canEdit }: {
         </div>
       ) : (
         <div className="flex flex-col items-center py-8 gap-3">
-          <span className="text-3xl" style={{ color: '#132340' }}>📖</span>
+          <BookOpen size={28} strokeWidth={1.25} style={{ color: '#132340' }} />
           <p className="text-sm font-semibold" style={{ color: 'var(--text-dim)' }}>No prompt set for today</p>
           {canEdit && (
             <button onClick={() => setShowSet(true)}
@@ -181,11 +188,20 @@ function LudoPromptCard({ teamId, authorName, canEdit }: {
 }
 
 // ─── Next Event Card ──────────────────────────────────────────────────────────
+const EVENT_ICON: Record<string, LucideIcon> = {
+  practice: ClipboardList,
+  game:     Trophy,
+  workout:  Dumbbell,
+  film:     Film,
+  meeting:  Users,
+  travel:   PlaneTakeoff,
+  other:    MapPin,
+}
+
 function NextEventCard({ teamId, onClick }: { teamId: string; onClick: () => void }) {
   const { event, isLoading } = useNextEvent(teamId)
   if (isLoading) return null
 
-  const meta      = event ? EVENT_TYPE_META[event.type] : null
   const daysUntil = event
     ? Math.ceil((new Date(event.date).getTime() - Date.now()) / 86400000)
     : null
@@ -194,9 +210,9 @@ function NextEventCard({ teamId, onClick }: { teamId: string; onClick: () => voi
     <button onClick={onClick}
             className="w-full text-left rounded-2xl p-4 flex items-center gap-4"
             style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
-      <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-2xl"
+      <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
            style={{ background: '#3B82F622' }}>
-        {meta?.icon ?? '📌'}
+        {(() => { const I = event ? (EVENT_ICON[event.type] ?? MapPin) : CalendarDays; return <I size={22} strokeWidth={1.5} style={{ color: '#3B82F6' }} /> })()}
       </div>
       <div className="flex-1 min-w-0">
         <span className="text-xs font-bold tracking-widest block mb-0.5" style={{ color: 'var(--text-dim)' }}>NEXT EVENT</span>
@@ -411,8 +427,10 @@ function PracticePulseCard({
             className="flex-1 flex flex-col rounded-2xl overflow-hidden text-left"
             style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
       <div className="flex items-center gap-2 px-3 pt-3 pb-2">
-        <div className="w-7 h-7 rounded-lg flex items-center justify-center text-sm"
-             style={{ background: '#B2000022' }}>🏀</div>
+        <div className="w-7 h-7 rounded-lg flex items-center justify-center"
+             style={{ background: '#B2000022' }}>
+          <ClipboardList size={14} strokeWidth={1.75} style={{ color: '#B20000' }} />
+        </div>
         <span className="text-xs font-bold tracking-wider" style={{ color: '#B20000' }}>PRACTICE</span>
       </div>
       {isLoading ? (
@@ -461,8 +479,10 @@ function ShootingPulseCard({
             className="flex-1 flex flex-col rounded-2xl overflow-hidden text-left"
             style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
       <div className="flex items-center gap-2 px-3 pt-3 pb-2">
-        <div className="w-7 h-7 rounded-lg flex items-center justify-center text-sm"
-             style={{ background: '#8B5CF622' }}>🎯</div>
+        <div className="w-7 h-7 rounded-lg flex items-center justify-center"
+             style={{ background: '#8B5CF622' }}>
+          <Target size={14} strokeWidth={1.75} style={{ color: '#8B5CF6' }} />
+        </div>
         <span className="text-xs font-bold tracking-wider" style={{ color: '#8B5CF6' }}>SHOOTING</span>
       </div>
       {isLoading ? (
@@ -635,7 +655,7 @@ function TeamGradesCard({ teamId }: { teamId: string }) {
           {stats.notEligible > 0 && (
             <div className="flex items-center gap-2 px-4 py-2.5 border-b"
                  style={{ borderColor: '#0C1D34', background: '#EF444410' }}>
-              <span style={{ color: '#EF4444' }}>⛔</span>
+              <XCircle size={14} strokeWidth={1.75} style={{ color: '#EF4444', flexShrink: 0 }} />
               <span className="text-xs font-semibold" style={{ color: '#EF4444' }}>
                 {stats.notEligible} player{stats.notEligible > 1 ? 's' : ''} NOT ELIGIBLE — below 70%
               </span>
@@ -644,7 +664,7 @@ function TeamGradesCard({ teamId }: { teamId: string }) {
           {stats.cantStart - stats.notEligible > 0 && (
             <div className="flex items-center gap-2 px-4 py-2.5 border-b"
                  style={{ borderColor: '#0C1D34', background: '#F59E0B10' }}>
-              <span style={{ color: '#F59E0B' }}>⚠️</span>
+              <AlertTriangle size={14} strokeWidth={1.75} style={{ color: '#F59E0B', flexShrink: 0 }} />
               <span className="text-xs font-semibold" style={{ color: '#F59E0B' }}>
                 {stats.cantStart - stats.notEligible} player{stats.cantStart - stats.notEligible > 1 ? 's' : ''} cannot start — below 75%
               </span>
@@ -652,7 +672,7 @@ function TeamGradesCard({ teamId }: { teamId: string }) {
           )}
           {stats.notEligible === 0 && stats.cantStart === 0 && (
             <div className="flex items-center gap-2 px-4 py-2.5" style={{ background: '#34D39910' }}>
-              <span style={{ color: '#34D399' }}>✓</span>
+              <CheckCircle2 size={14} strokeWidth={1.75} style={{ color: '#34D399', flexShrink: 0 }} />
               <span className="text-xs font-semibold" style={{ color: '#34D399' }}>All players academically eligible</span>
             </div>
           )}
@@ -664,7 +684,7 @@ function TeamGradesCard({ teamId }: { teamId: string }) {
         </div>
       ) : (
         <div className="flex flex-col items-center py-8 gap-2">
-          <span className="text-3xl" style={{ color: '#132340' }}>📋</span>
+          <ListChecks size={28} strokeWidth={1.25} style={{ color: '#132340' }} />
           <p className="text-sm font-semibold" style={{ color: 'var(--text-dim)' }}>No grade data yet</p>
           <button onClick={() => setShowImport(true)}
                   className="mt-1 px-4 py-2 rounded-full text-sm font-semibold text-white"
@@ -695,7 +715,7 @@ function TodoRow({
                 borderColor: todo.isCompleted ? '#34D399' : priorityMeta.color,
                 background:  todo.isCompleted ? '#34D39920' : 'transparent',
               }}>
-        {todo.isCompleted && <span style={{ color: '#34D399', fontSize: 10, lineHeight: '1' }}>✓</span>}
+        {todo.isCompleted && <Check size={9} strokeWidth={2.5} style={{ color: '#34D399' }} />}
       </button>
       <div className="flex-1 min-w-0">
         <span className="text-sm text-white"
@@ -704,12 +724,15 @@ function TodoRow({
         </span>
         <div className="flex gap-2 mt-1 flex-wrap">
           {todo.dueDate && (
-            <span className="text-xs" style={{ color: isOverdue ? '#EF4444' : 'var(--text-dim)' }}>
-              📅 {new Date(todo.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+            <span className="flex items-center gap-1 text-xs" style={{ color: isOverdue ? '#EF4444' : 'var(--text-dim)' }}>
+              <CalendarDays size={10} strokeWidth={1.75} />
+              {new Date(todo.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
             </span>
           )}
-          <span className="text-xs" style={{ color: 'var(--text-dim)' }}>
-            {todo.isPersonal ? '🔒 Just me' : '👥 Team'}
+          <span className="flex items-center gap-1 text-xs" style={{ color: 'var(--text-dim)' }}>
+            {todo.isPersonal
+              ? <><Lock size={10} strokeWidth={1.75} /> Just me</>
+              : <><Users size={10} strokeWidth={1.75} /> Team</>}
           </span>
         </div>
       </div>
@@ -800,7 +823,9 @@ function CoachTodoCard({
                       color:      isPersonal ? '#fff' : 'var(--text-dim)',
                       border:     `1px solid ${isPersonal ? '#132340' : '#0C1D34'}`,
                     }}>
-              {isPersonal ? '🔒 Just me' : '👥 Team'}
+              {isPersonal
+                ? <span className="flex items-center gap-1"><Lock size={11} strokeWidth={1.75} /> Just me</span>
+                : <span className="flex items-center gap-1"><Users size={11} strokeWidth={1.75} /> Team</span>}
             </button>
           </div>
           <div className="flex items-center gap-2">
@@ -822,7 +847,7 @@ function CoachTodoCard({
         </div>
       ) : myTodos.length === 0 ? (
         <div className="flex flex-col items-center py-8 gap-2">
-          <span className="text-3xl" style={{ color: '#132340' }}>✓</span>
+          <ListChecks size={28} strokeWidth={1.25} style={{ color: '#132340' }} />
           <p className="text-sm font-semibold" style={{ color: 'var(--text-dim)' }}>All clear — no tasks yet</p>
         </div>
       ) : (
@@ -904,7 +929,7 @@ function WeeklyReportCard({
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center"
                style={{ background: '#B2000022' }}>
-            <span style={{ fontSize: 20 }}>📄</span>
+            <FileText size={20} strokeWidth={1.5} style={{ color: '#B20000' }} />
           </div>
           <div className="text-left">
             <div className="flex items-center gap-2">
@@ -914,7 +939,9 @@ function WeeklyReportCard({
             <span className="text-sm font-bold text-white">Week Summary</span>
           </div>
         </div>
-        <span className="text-lg" style={{ color: '#132340' }}>{expanded ? '▴' : '›'}</span>
+        {expanded
+          ? <ChevronUp size={18} strokeWidth={1.75} style={{ color: '#132340' }} />
+          : <ChevronRight size={18} strokeWidth={1.75} style={{ color: '#132340' }} />}
       </button>
 
       {expanded && (
@@ -1089,15 +1116,15 @@ function TeamMetricsCard({
   return (
     <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
       <div className="flex items-center gap-2 px-4 py-3 border-b" style={{ borderColor: '#0C1D34' }}>
-        <span style={{ color: '#B20000', fontSize: 11 }}>📊</span>
+        <BarChart2 size={13} strokeWidth={1.75} style={{ color: '#B20000' }} />
         <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>TEAM METRICS</span>
       </div>
 
       {/* PRACTICE row */}
       <button onClick={onPractice} className="w-full text-left border-b" style={{ borderColor: '#0C1D34' }}>
         <div className="flex items-center justify-between px-4 pt-2.5 pb-0.5">
-          <span className="text-xs font-bold tracking-widest" style={{ color: '#B20000', fontSize: 9 }}>
-            🏀 PRACTICE
+          <span className="flex items-center gap-1.5 text-xs font-bold tracking-widest" style={{ color: '#B20000', fontSize: 9 }}>
+            <ClipboardList size={10} strokeWidth={2} /> PRACTICE
           </span>
           <span className="text-xs font-semibold" style={{ color: '#132340' }}>Details ›</span>
         </div>
@@ -1125,8 +1152,8 @@ function TeamMetricsCard({
       {/* SHOOTING row */}
       <button onClick={onShooting} className="w-full text-left border-b" style={{ borderColor: '#0C1D34' }}>
         <div className="flex items-center justify-between px-4 pt-2.5 pb-0.5">
-          <span className="text-xs font-bold tracking-widest" style={{ color: '#8B5CF6', fontSize: 9 }}>
-            🎯 SHOOTING · THIS WEEK
+          <span className="flex items-center gap-1.5 text-xs font-bold tracking-widest" style={{ color: '#8B5CF6', fontSize: 9 }}>
+            <Target size={10} strokeWidth={2} /> SHOOTING · THIS WEEK
           </span>
           <span className="text-xs font-semibold" style={{ color: '#132340' }}>Details ›</span>
         </div>
@@ -1146,8 +1173,8 @@ function TeamMetricsCard({
       {/* GAMES row */}
       <button onClick={onGames} className="w-full text-left">
         <div className="flex items-center justify-between px-4 pt-2.5 pb-0.5">
-          <span className="text-xs font-bold tracking-widest" style={{ color: '#F59E0B', fontSize: 9 }}>
-            🏆 GAMES · {currentSeason}
+          <span className="flex items-center gap-1.5 text-xs font-bold tracking-widest" style={{ color: '#F59E0B', fontSize: 9 }}>
+            <Trophy size={10} strokeWidth={2} /> GAMES · {currentSeason}
           </span>
           <span className="text-xs font-semibold" style={{ color: '#132340' }}>Details ›</span>
         </div>
@@ -1225,22 +1252,22 @@ function RosterSummaryStrip({ players, onClick }: { players: { classYear?: strin
 }
 
 // ─── Action Card ──────────────────────────────────────────────────────────────
-function ActionCard({ icon, title, description, onClick, color = '#B20000' }: {
-  icon: string; title: string; description: string; onClick: () => void; color?: string
+function ActionCard({ icon: Icon, title, description, onClick, color = '#B20000' }: {
+  icon: LucideIcon; title: string; description: string; onClick: () => void; color?: string
 }) {
   return (
     <button onClick={onClick}
             className="w-full text-left rounded-2xl p-4 flex items-start gap-4 hover:bg-white/5"
             style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
-      <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0"
+      <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
            style={{ background: color + '22' }}>
-        {icon}
+        <Icon size={18} strokeWidth={1.75} style={{ color }} />
       </div>
       <div className="flex-1 min-w-0">
         <div className="font-bold text-white text-sm">{title}</div>
         <div className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>{description}</div>
       </div>
-      <span className="text-lg mt-0.5 shrink-0" style={{ color: '#132340' }}>›</span>
+      <ChevronRight size={16} strokeWidth={1.75} className="mt-0.5 shrink-0" style={{ color: '#132340' }} />
     </button>
   )
 }
@@ -1302,31 +1329,31 @@ function QuickActions({ navigate }: { navigate: (to: string) => void }) {
     <>
       <div className="space-y-2">
         <h2 className="text-xs font-bold tracking-widest px-1" style={{ color: 'var(--text-dim)' }}>ROSTER</h2>
-        <ActionCard icon="👤" title="Add Player"  color="#B20000"
+        <ActionCard icon={UserPlus} title="Add Player"  color="#B20000"
                     description="Create a new player profile on the roster"
                     onClick={() => navigate('/roster')} />
-        <ActionCard icon="✏️" title="Edit Roster" color="#8B5CF6"
+        <ActionCard icon={Pencil} title="Edit Roster" color="#8B5CF6"
                     description="Update player info, jersey numbers, and positions"
                     onClick={() => navigate('/roster')} />
       </div>
       <div className="space-y-2">
         <h2 className="text-xs font-bold tracking-widest px-1" style={{ color: 'var(--text-dim)' }}>STATS ENTRY</h2>
-        <ActionCard icon="🏆" title="Enter Game Stats"      color="#F59E0B"
+        <ActionCard icon={Trophy} title="Enter Game Stats"      color="#F59E0B"
                     description="Manually enter per-player box scores for a game"
                     onClick={() => navigate('/games')} />
-        <ActionCard icon="🏀" title="Enter Practice Stats"  color="#B20000"
+        <ActionCard icon={ClipboardList} title="Enter Practice Stats"  color="#B20000"
                     description="Log a practice session for the whole team"
                     onClick={() => navigate('/practice')} />
-        <ActionCard icon="🎯" title="Log Shooting Workout"  color="#8B5CF6"
+        <ActionCard icon={Target} title="Log Shooting Workout"  color="#8B5CF6"
                     description="Record individual shooting workout makes / attempts"
                     onClick={() => navigate('/shooting')} />
       </div>
       <div className="space-y-2">
         <h2 className="text-xs font-bold tracking-widest px-1" style={{ color: 'var(--text-dim)' }}>REPORTS</h2>
-        <ActionCard icon="📊" title="Season Report" color="#6366F1"
+        <ActionCard icon={BarChart2} title="Season Report" color="#6366F1"
                     description="View team-wide stats, trends, and player rankings"
                     onClick={() => navigate('/reports')} />
-        <ActionCard icon="💬" title="Messages"      color="#3B82F6"
+        <ActionCard icon={MessageSquare} title="Messages"      color="#3B82F6"
                     description="Post announcements and updates to the team"
                     onClick={() => navigate('/messages')} />
       </div>
