@@ -30,9 +30,9 @@ function workoutMakesAttempts(w: ShootingWorkout): { makes: number; attempts: nu
 }
 
 // ─── Section wrapper ──────────────────────────────────────────────────────────
-function Section({ icon, title, count, defaultOpen = false, children }: {
+function Section({ icon, title, count, color, defaultOpen = false, children }: {
   icon: string; title: string; count?: number
-  defaultOpen?: boolean; children: React.ReactNode
+  color?: string; defaultOpen?: boolean; children: React.ReactNode
 }) {
   const [open, setOpen] = useState(defaultOpen)
   return (
@@ -41,7 +41,10 @@ function Section({ icon, title, count, defaultOpen = false, children }: {
         onClick={() => setOpen(o => !o)}
         className="w-full flex items-center gap-3 px-4 py-3 text-left"
       >
-        <span className="text-lg">{icon}</span>
+        <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-sm"
+             style={{ background: color ? color + '22' : 'var(--bg-raised)' }}>
+          {icon}
+        </div>
         <span className="font-bold text-white flex-1">{title}</span>
         {count !== undefined && (
           <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
@@ -281,39 +284,55 @@ function PlayerSeasonAveragesCard({ averages }: { averages: SeasonAverages }) {
 // ─── Game Log Row ─────────────────────────────────────────────────────────────
 function GameLogRow({ stat }: { stat: GameStat }) {
   const reb     = stat.oreb + stat.dreb
+  const per     = stat.pts + reb + stat.ast * 1.5 + stat.stl * 2 + stat.blk * 2 - stat.to * 1.5
   const fg3Pct  = stat.fga3 > 0 ? Math.round(stat.fgm3 / stat.fga3 * 100) : null
   const isWin   = stat.result === 'W'
-  const chips: { label: string; value: string; hi: boolean }[] = [
-    { label: 'PTS', value: String(stat.pts),  hi: stat.pts >= 20 },
-    { label: 'REB', value: String(reb),        hi: reb >= 10 },
-    { label: 'AST', value: String(stat.ast),   hi: stat.ast >= 5 },
-    ...(fg3Pct !== null ? [{ label: '3FG%', value: `${fg3Pct}%`, hi: stat.fgm3 >= 3 }] : []),
+
+  const chips: { label: string; value: string; hi: boolean; dim?: boolean }[] = [
+    { label: 'PER', value: per.toFixed(1),   hi: per >= 15 },
+    { label: 'TO',  value: String(stat.to),  hi: false, dim: stat.to >= 3 },
+    ...(fg3Pct !== null
+      ? [{ label: '3FG%', value: `${fg3Pct}%`, hi: stat.fgm3 >= 3 }]
+      : []),
   ]
+
   return (
-    <div className="px-4 py-3">
-      <div className="flex items-center gap-3">
-        <span className="text-xs font-black px-2.5 py-0.5 rounded-full shrink-0"
-              style={{ background: isWin ? '#34D39922' : '#EF444422',
-                       color:      isWin ? '#34D399'   : '#EF4444' }}>
-          {stat.result}
-        </span>
-        <span className="font-bold text-white flex-1 truncate">{stat.opponent}</span>
-        <span className="text-sm font-black shrink-0"
-              style={{ color: isWin ? '#34D399' : '#EF4444' }}>
-          {stat.teamScore}–{stat.oppScore}
-        </span>
+    <div className="px-4 py-3 flex items-center gap-3">
+      {/* W/L badge */}
+      <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-xs font-black"
+           style={{ background: isWin ? '#10B98118' : '#EF444418',
+                    color:      isWin ? '#10B981'   : '#EF4444' }}>
+        {stat.result}
       </div>
-      <div className="flex items-center gap-2 mt-2 flex-wrap">
-        <span className="text-xs" style={{ color: '#6B7280' }}>{fmtDate(stat.date)}</span>
-        <div className="flex gap-1.5 flex-wrap">
-          {chips.map(chip => (
-            <span key={chip.label} className="text-xs font-semibold px-2 py-0.5 rounded-full"
-                  style={{ background: chip.hi ? '#BE123C22' : 'var(--bg-raised)',
-                           color:      chip.hi ? '#BE123C'   : '#9CA3AF' }}>
-              {chip.label} {chip.value}
+
+      {/* Opponent + score + date */}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-bold text-white truncate">vs {stat.opponent}</span>
+          {(stat.teamScore > 0 || stat.oppScore > 0) && (
+            <span className="text-xs font-bold shrink-0" style={{ color: '#374151' }}>
+              {stat.teamScore}–{stat.oppScore}
             </span>
-          ))}
+          )}
         </div>
+        <span className="text-xs" style={{ color: '#6B7280' }}>{fmtDate(stat.date)}</span>
+      </div>
+
+      {/* Stat chips */}
+      <div className="flex gap-1.5 shrink-0">
+        {chips.map(chip => (
+          <div key={chip.label}
+               className="flex flex-col items-center px-1.5 py-1 rounded-lg"
+               style={{ background: 'var(--bg-raised)' }}>
+            <span className="text-xs font-bold leading-tight"
+                  style={{ color: chip.hi ? '#F59E0B' : chip.dim ? '#EF4444' : '#fff' }}>
+              {chip.value}
+            </span>
+            <span className="text-xs leading-tight font-semibold" style={{ color: '#6B7280', fontSize: 9 }}>
+              {chip.label}
+            </span>
+          </div>
+        ))}
       </div>
     </div>
   )
@@ -321,6 +340,8 @@ function GameLogRow({ stat }: { stat: GameStat }) {
 
 // ─── Game Stats Section ───────────────────────────────────────────────────────
 function GameStatsSection({ stats, averages }: { stats: GameStat[]; averages: SeasonAverages | null }) {
+  const [expanded, setExpanded] = useState(false)
+  const shown = expanded ? stats : stats.slice(0, 1)
   return (
     <div>
       {averages && (
@@ -331,9 +352,29 @@ function GameStatsSection({ stats, averages }: { stats: GameStat[]; averages: Se
       {stats.length === 0 ? (
         <p className="px-4 py-4 text-sm text-center" style={{ color: '#6B7280' }}>No game stats this season</p>
       ) : (
-        <div className="divide-y" style={{ borderColor: '#1F2937' }}>
-          {stats.map(s => <GameLogRow key={s.id} stat={s} />)}
-        </div>
+        <>
+          {/* Game log label */}
+          <div className="flex items-center justify-between px-4 py-2 border-t"
+               style={{ borderColor: '#1F2937' }}>
+            <span className="text-xs font-bold tracking-widest" style={{ color: '#6B7280' }}>GAME LOG</span>
+            {averages && (
+              <span className="text-xs font-bold" style={{ color: '#9CA3AF' }}>
+                {averages.wins}W – {averages.losses}L
+              </span>
+            )}
+          </div>
+          <div className="divide-y" style={{ borderColor: '#1F2937' }}>
+            {shown.map(s => <GameLogRow key={s.id} stat={s} />)}
+          </div>
+          {stats.length > 1 && (
+            <button onClick={() => setExpanded(v => !v)}
+                    className="w-full flex items-center gap-2 px-4 py-3 text-sm font-semibold border-t"
+                    style={{ borderColor: '#1F2937', color: '#3B82F6' }}>
+              <span>{expanded ? 'Show Less' : `See All ${stats.length} Games`}</span>
+              <span className="ml-auto text-base">{expanded ? '▴' : '›'}</span>
+            </button>
+          )}
+        </>
       )}
     </div>
   )
@@ -344,7 +385,9 @@ function PracticeStatsSection({ stats }: { stats: PracticeStat[] }) {
   if (stats.length === 0) return (
     <p className="px-4 py-6 text-sm text-center" style={{ color: '#6B7280' }}>No practice stats this season</p>
   )
-  const potdCount = stats.filter(s => s.isPlayerOfDay).length
+  const potdCount   = stats.filter(s => s.isPlayerOfDay).length
+  const totalWins   = stats.reduce((a, s) => a + (s.w ?? 0), 0)
+  const totalLosses = stats.reduce((a, s) => a + (s.l ?? 0), 0)
   const totals = {
     pts:     stats.reduce((a, s) => a + s.pts, 0),
     reb:     stats.reduce((a, s) => a + s.oreb + s.dreb, 0),
@@ -364,7 +407,45 @@ function PracticeStatsSection({ stats }: { stats: PracticeStat[] }) {
     { label: 'Baylor',   value: totals.bay,        color: '#F97316' },
   ]
   return (
-    <div className="p-4">
+    <div className="p-4 space-y-3">
+      {/* POTD banner */}
+      {potdCount > 0 && (
+        <div className="flex items-center gap-3 px-4 py-3 rounded-xl"
+             style={{ background: '#F59E0B10', border: '1px solid #F59E0B25' }}>
+          <div className="flex items-center gap-0.5">
+            {Array.from({ length: Math.min(potdCount, 5) }).map((_, i) => (
+              <span key={i} style={{ color: '#F59E0B', fontSize: 12 }}>★</span>
+            ))}
+            {potdCount > 5 && (
+              <span className="text-xs font-bold ml-0.5" style={{ color: '#F59E0B' }}>+{potdCount - 5}</span>
+            )}
+          </div>
+          <span className="text-sm font-bold text-white flex-1">Practice Player of the Day</span>
+          <span className="text-lg font-black" style={{ color: '#F59E0B' }}>{potdCount}×</span>
+        </div>
+      )}
+
+      {/* Practice W-L record */}
+      {(totalWins > 0 || totalLosses > 0) && (
+        <div className="flex rounded-xl overflow-hidden" style={{ background: 'var(--bg-raised)' }}>
+          <div className="flex-1 flex flex-col items-center py-3">
+            <span className="text-2xl font-black" style={{ color: '#10B981' }}>{totalWins}</span>
+            <span className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>WINS</span>
+          </div>
+          <div className="w-px self-stretch" style={{ background: '#1F2937' }} />
+          <div className="flex-1 flex flex-col items-center py-3">
+            <span className="text-2xl font-black text-white">{totalWins}–{totalLosses}</span>
+            <span className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>PRACTICE W-L</span>
+          </div>
+          <div className="w-px self-stretch" style={{ background: '#1F2937' }} />
+          <div className="flex-1 flex flex-col items-center py-3">
+            <span className="text-2xl font-black" style={{ color: '#EF4444' }}>{totalLosses}</span>
+            <span className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>LOSSES</span>
+          </div>
+        </div>
+      )}
+
+      {/* Stats tiles grid */}
       <div className="grid grid-cols-4 gap-2">
         {tiles.map(t => (
           <div key={t.label} className="rounded-xl p-3 flex flex-col items-center"
@@ -596,28 +677,28 @@ export default function PlayerDashboardPage() {
       )}
 
       {/* Sections — all collapsed by default */}
-      <Section icon="🏀" title="Game Stats" count={gameStats.length} defaultOpen={!viewerIsStaff}>
+      <Section icon="🏆" title="Game Stats" count={gameStats.length} color="#F59E0B" defaultOpen={!viewerIsStaff}>
         <GameStatsSection stats={gameStats} averages={seasonAverages} />
       </Section>
 
-      <Section icon="📋" title="Practice Stats" count={practiceStats.length}>
+      <Section icon="🏀" title="Practice Stats" count={practiceStats.length} color="#BE123C">
         <PracticeStatsSection stats={practiceStats} />
       </Section>
 
-      <Section icon="🎯" title="Shooting Workouts" count={shootingWorkouts.length}>
+      <Section icon="🎯" title="Shooting Workouts" count={shootingWorkouts.length} color="#8B5CF6">
         <ShootingSection workouts={shootingWorkouts} />
       </Section>
 
-      <Section icon="📏" title="Body Composition" count={inBodyTests.length}>
+      <Section icon="📏" title="Body Composition" count={inBodyTests.length} color="#10B981">
         <BodyCompSection tests={inBodyTests} />
       </Section>
 
-      <Section icon="⚡" title="Athletic Testing" count={baselineTests.length}>
+      <Section icon="⚡" title="Athletic Testing" count={baselineTests.length} color="#F97316">
         <AthleticTestingSection tests={baselineTests} />
       </Section>
 
       {player.pursuingCollege && (
-        <Section icon="🎓" title="College Recruiting">
+        <Section icon="🎓" title="College Recruiting" color="#6B7280">
           <CollegeSection player={player} />
         </Section>
       )}
