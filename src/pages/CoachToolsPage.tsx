@@ -111,11 +111,11 @@ function SetPromptModal({ teamId, current, authorName, onClose }: {
          onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-6 space-y-4"
            style={{ background: 'var(--bg-card)' }}>
-        <h2 className="text-lg font-black text-white">Today's Prompt</h2>
+        <h2 className="text-lg font-black" style={{ color: 'var(--text)', fontFamily: 'var(--font-compressed)' }}>TODAY'S PROMPT</h2>
         <textarea value={text} onChange={e => setText(e.target.value)} rows={4}
                   placeholder="Enter a motivational thought, challenge, or reflection for the team…"
-                  className="w-full px-3 py-2.5 rounded-xl text-sm text-white resize-none outline-none"
-                  style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
+                  className="w-full px-3 py-2.5 rounded-xl text-sm resize-none outline-none"
+                  style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text)' }} />
         {error && <p className="text-xs" style={{ color: '#EF4444' }}>{error}</p>}
         <div className="flex gap-3">
           <button onClick={onClose}
@@ -139,8 +139,8 @@ function LudoPromptCard({ teamId, authorName, canEdit }: {
   const [showSet, setShowSet] = useState(false)
 
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
-      <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b" style={{ borderColor: '#0C1D34' }}>
+    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+      <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="flex items-center gap-2">
           <BookOpen size={13} style={{ color: '#EC4899' }} />
           <span className="text-xs font-bold tracking-widest" style={{ color: '#EC4899' }}>LUDO PROMPT OF THE DAY</span>
@@ -158,10 +158,10 @@ function LudoPromptCard({ teamId, authorName, canEdit }: {
         </div>
       ) : prompt ? (
         <div className="px-4 py-4 space-y-3">
-          <p className="text-base font-medium text-white leading-relaxed">{prompt.text}</p>
+          <p className="text-base font-medium leading-relaxed" style={{ color: 'var(--text)' }}>{prompt.text}</p>
           <div className="flex items-center justify-between">
             <span className="text-xs" style={{ color: 'var(--text-dim)' }}>Set by {prompt.author}</span>
-            <span className="text-xs" style={{ color: '#132340' }}>
+            <span className="text-xs" style={{ color: 'var(--text-dim)' }}>
               {new Date(prompt.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
             </span>
           </div>
@@ -208,7 +208,7 @@ function NextEventCard({ teamId, onClick }: { teamId: string; onClick: () => voi
   return (
     <button onClick={onClick}
             className="w-full text-left rounded-2xl p-4 flex items-center gap-4"
-            style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
+            style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
       <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
            style={{ background: '#3B82F622' }}>
         {(() => { const I = event ? (EVENT_ICON[event.type] ?? MapPin) : CalendarDays; return <I size={22} strokeWidth={1.5} style={{ color: '#3B82F6' }} /> })()}
@@ -217,14 +217,14 @@ function NextEventCard({ teamId, onClick }: { teamId: string; onClick: () => voi
         <span className="text-xs font-bold tracking-widest block mb-0.5" style={{ color: 'var(--text-dim)' }}>NEXT EVENT</span>
         {event ? (
           <>
-            <p className="font-bold text-white text-sm truncate">{event.title}</p>
+            <p className="font-bold text-sm truncate" style={{ color: 'var(--text)' }}>{event.title}</p>
             <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
               {new Date(event.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
               {event.location ? ` · ${event.location}` : ''}
             </p>
           </>
         ) : (
-          <p className="font-bold text-white text-sm">No upcoming events</p>
+          <p className="font-bold text-sm" style={{ color: 'var(--text)' }}>No upcoming events</p>
         )}
       </div>
       {daysUntil !== null && (
@@ -317,36 +317,36 @@ function SeasonRecordCard({
 
   return (
     <button onClick={onClick} className="w-full text-left rounded-2xl overflow-hidden"
-            style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
+            style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
       <div className="flex items-center justify-between px-4 pt-4 pb-3">
         <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>
           SEASON RECORD · {currentSeason}
         </span>
-        <span className="text-xs font-semibold" style={{ color: '#132340' }}>Full Stats ›</span>
+        <span className="text-xs font-semibold" style={{ color: 'var(--text-dim)' }}>Full Stats ›</span>
       </div>
-      <div className="flex border-t border-b" style={{ borderColor: '#0C1D34' }}>
+      <div className="flex border-t border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="flex-1 flex flex-col items-center py-4">
           <span className="text-xs font-bold tracking-widest mb-1" style={{ color: 'var(--text-dim)' }}>OVERALL</span>
           <div className="flex items-baseline gap-1">
-            <span className="text-3xl font-black text-white">{wins}</span>
-            <span className="text-xl font-bold" style={{ color: '#132340' }}>–</span>
-            <span className="text-3xl font-black text-white">{losses}</span>
+            <span className="text-3xl font-black" style={{ color: 'var(--text)' }}>{wins}</span>
+            <span className="text-xl font-bold" style={{ color: 'var(--text-dim)' }}>–</span>
+            <span className="text-3xl font-black" style={{ color: 'var(--text)' }}>{losses}</span>
           </div>
           <span className="text-xs font-semibold mt-1" style={{ color: 'var(--text-dim)' }}>
             {games.length > 0 ? `${Math.round(wins / games.length * 100)}% WIN` : ''}
           </span>
         </div>
-        <div className="w-px self-stretch" style={{ background: '#0C1D34' }} />
+        <div className="w-px self-stretch" style={{ background: 'var(--border)' }} />
         <div className="flex-1 flex flex-col items-center py-4">
           <span className="text-xs font-bold tracking-widest mb-1" style={{ color: 'var(--text-dim)' }}>BRAC</span>
           <div className="flex items-baseline gap-1">
-            <span className="text-3xl font-black text-white">{bracWins}</span>
-            <span className="text-xl font-bold" style={{ color: '#132340' }}>–</span>
-            <span className="text-3xl font-black text-white">{bracLosses}</span>
+            <span className="text-3xl font-black" style={{ color: 'var(--text)' }}>{bracWins}</span>
+            <span className="text-xl font-bold" style={{ color: 'var(--text-dim)' }}>–</span>
+            <span className="text-3xl font-black" style={{ color: 'var(--text)' }}>{bracLosses}</span>
           </div>
           <span className="text-xs font-semibold mt-1" style={{ color: 'var(--text-dim)' }}>CONFERENCE</span>
         </div>
-        <div className="w-px self-stretch" style={{ background: '#0C1D34' }} />
+        <div className="w-px self-stretch" style={{ background: 'var(--border)' }} />
         <div className="flex-1 flex flex-col items-center py-4">
           <span className="text-xs font-bold tracking-widest mb-1" style={{ color: 'var(--text-dim)' }}>PPP</span>
           <span className="text-3xl font-black" style={{ color: pppColor }}>
@@ -354,7 +354,7 @@ function SeasonRecordCard({
           </span>
           <span className="text-xs font-semibold mt-1" style={{ color: 'var(--text-dim)' }}>PTS/POSS</span>
         </div>
-        <div className="w-px self-stretch" style={{ background: '#0C1D34' }} />
+        <div className="w-px self-stretch" style={{ background: 'var(--border)' }} />
         {/* State Rank */}
         <div className="flex-1 flex flex-col items-center py-4">
           <span className="text-xs font-bold tracking-widest mb-1" style={{ color: 'var(--text-dim)' }}>STATE</span>
@@ -362,8 +362,8 @@ function SeasonRecordCard({
             <div className="flex flex-col items-center gap-1 px-1">
               <input autoFocus value={rankDraft} onChange={e => setRankDraft(e.target.value)}
                      onKeyDown={e => e.key === 'Enter' && saveRank()}
-                     placeholder="#5" className="w-full text-center text-sm font-bold text-white rounded-lg px-2 py-1 outline-none"
-                     style={{ background: 'var(--bg-raised)', border: '1px solid #B20000' }} />
+                     placeholder="#5" className="w-full text-center text-sm font-bold rounded-lg px-2 py-1 outline-none"
+                     style={{ background: 'var(--bg-raised)', border: '1px solid #B20000', color: 'var(--text)' }} />
               <div className="flex gap-1">
                 <button onClick={() => setEditRank(false)}
                         className="text-xs px-2 py-0.5 rounded" style={{ color: 'var(--text-dim)' }}>✕</button>
@@ -375,11 +375,11 @@ function SeasonRecordCard({
           ) : (
             <button onClick={() => { if (canAdmin) { setRankDraft(stateRank); setEditRank(true) } }}
                     className="flex flex-col items-center">
-              <span className="text-3xl font-black" style={{ color: stateRank ? '#fff' : '#132340' }}>
+              <span className="text-3xl font-black" style={{ color: stateRank ? 'var(--text)' : 'var(--text-dim)' }}>
                 {stateRank || '—'}
               </span>
               {canAdmin && (
-                <span className="text-xs font-semibold mt-1" style={{ color: '#132340' }}>tap to edit</span>
+                <span className="text-xs font-semibold mt-1" style={{ color: 'var(--text-dim)' }}>tap to edit</span>
               )}
             </button>
           )}
@@ -392,7 +392,7 @@ function SeasonRecordCard({
           { label: 'FT%',  value: pct(ftPct),  color: ftColor  },
         ].map((item, i) => (
           <div key={item.label} className="flex-1 flex flex-col items-center py-3 relative">
-            {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: '#0C1D34' }} />}
+            {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: 'var(--border)' }} />}
             <span className="text-xl font-black" style={{ color: item.color }}>{item.value}</span>
             <span className="text-xs font-bold tracking-wider mt-0.5" style={{ color: 'var(--text-dim)' }}>{item.label}</span>
           </div>
@@ -420,7 +420,7 @@ function PracticePulseCard({
   return (
     <button onClick={onClick}
             className="flex-1 flex flex-col rounded-2xl overflow-hidden text-left"
-            style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
+            style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
       <div className="flex items-center gap-2 px-3 pt-3 pb-2">
         <div className="w-7 h-7 rounded-lg flex items-center justify-center"
              style={{ background: '#B2000022' }}>
@@ -436,7 +436,7 @@ function PracticePulseCard({
       ) : (
         <div className="px-3 pb-3 space-y-2 flex-1">
           <div className="flex items-baseline gap-1.5">
-            <span className="text-3xl font-black text-white">{total}</span>
+            <span className="text-3xl font-black" style={{ color: 'var(--text)' }}>{total}</span>
             <span className="text-xs font-semibold" style={{ color: 'var(--text-dim)' }}>sessions</span>
           </div>
           <div className="text-xs font-semibold" style={{ color: 'var(--text-dim)' }}>{last30} in last 30 days</div>
@@ -449,7 +449,7 @@ function PracticePulseCard({
         </div>
       )}
       <div className="px-3 py-2 border-t text-xs font-semibold text-right"
-           style={{ borderColor: '#0C1D34', color: '#132340' }}>View →</div>
+           style={{ borderColor: 'var(--border)', color: 'var(--text-dim)' }}>View →</div>
     </button>
   )
 }
@@ -472,7 +472,7 @@ function ShootingPulseCard({
   return (
     <button onClick={onClick}
             className="flex-1 flex flex-col rounded-2xl overflow-hidden text-left"
-            style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
+            style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
       <div className="flex items-center gap-2 px-3 pt-3 pb-2">
         <div className="w-7 h-7 rounded-lg flex items-center justify-center"
              style={{ background: '#8B5CF622' }}>
@@ -488,7 +488,7 @@ function ShootingPulseCard({
       ) : (
         <div className="px-3 pb-3 space-y-2 flex-1">
           <div className="flex items-baseline gap-1.5">
-            <span className="text-3xl font-black text-white">{total}</span>
+            <span className="text-3xl font-black" style={{ color: 'var(--text)' }}>{total}</span>
             <span className="text-xs font-semibold" style={{ color: 'var(--text-dim)' }}>workouts</span>
           </div>
           <div className="text-xs font-semibold" style={{ color: 'var(--text-dim)' }}>{last30} in last 30 days</div>
@@ -501,7 +501,7 @@ function ShootingPulseCard({
         </div>
       )}
       <div className="px-3 py-2 border-t text-xs font-semibold text-right"
-           style={{ borderColor: '#0C1D34', color: '#132340' }}>View →</div>
+           style={{ borderColor: 'var(--border)', color: 'var(--text-dim)' }}>View →</div>
     </button>
   )
 }
@@ -560,25 +560,25 @@ function GradeImportModal({ teamId, onClose }: { teamId: string; onClose: () => 
       <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto"
            style={{ background: 'var(--bg-card)' }}>
         <div>
-          <h2 className="text-lg font-black text-white">Import Grades</h2>
+          <h2 className="text-lg font-black" style={{ color: 'var(--text)', fontFamily: 'var(--font-compressed)' }}>IMPORT GRADES</h2>
           <p className="text-xs mt-1" style={{ color: 'var(--text-dim)' }}>
             Paste CSV: <span className="font-mono" style={{ color: 'var(--text-muted)' }}>Name, Grade%, GPA</span> — one player per line.
           </p>
         </div>
         <textarea value={csv} onChange={e => handleChange(e.target.value)} rows={8}
                   placeholder={"John Smith, 88.5, 3.2\nJane Doe, 72.1, 2.8"}
-                  className="w-full px-3 py-2.5 rounded-xl text-sm text-white font-mono resize-none outline-none"
-                  style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
+                  className="w-full px-3 py-2.5 rounded-xl text-sm font-mono resize-none outline-none"
+                  style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text)' }} />
         {preview.length > 0 && (
-          <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #0C1D34' }}>
+          <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--border)' }}>
             <div className="px-3 py-1.5 text-xs font-bold tracking-widest"
-                 style={{ color: 'var(--text-dim)', background: '#0D1117' }}>
+                 style={{ color: 'var(--text-dim)', background: 'var(--bg-raised)' }}>
               PREVIEW — {preview.length} players
             </div>
             {preview.slice(0, 5).map((r, i) => (
               <div key={i} className="flex justify-between px-3 py-2 border-t text-xs"
-                   style={{ borderColor: '#0C1D34' }}>
-                <span className="text-white font-semibold">{r.name}</span>
+                   style={{ borderColor: 'var(--border)' }}>
+                <span className="font-semibold" style={{ color: 'var(--text)' }}>{r.name}</span>
                 <span style={{ color: r.pct >= 80 ? '#34D399' : r.pct >= 70 ? '#F59E0B' : '#EF4444' }}>
                   {r.pct}% · {r.gpa.toFixed(2)} GPA
                 </span>
