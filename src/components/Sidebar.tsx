@@ -6,6 +6,7 @@ interface NavItem { to: string; label: string; icon: string }
 
 function staffNav(): NavItem[] {
   return [
+    { to: '/coach',     label: 'Dashboard', icon: '🏠' },
     { to: '/roster',    label: 'Roster',    icon: '👥' },
     { to: '/games',     label: 'Games',     icon: '🏀' },
     { to: '/practice',  label: 'Practice',  icon: '📋' },

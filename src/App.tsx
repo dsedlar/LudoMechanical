@@ -16,6 +16,7 @@ import DocumentsPage from './pages/DocumentsPage'
 import CalendarPage from './pages/CalendarPage'
 import MessagesPage from './pages/MessagesPage'
 import PlaceholderPage from './pages/PlaceholderPage'
+import CoachToolsPage from './pages/CoachToolsPage'
 
 function Router() {
   const { currentUser, isLoading } = useAuth()
@@ -26,7 +27,7 @@ function Router() {
 
   const role = currentUser.role
   const defaultRoute = role === 'admin' || role === 'coach' || role === 'manager'
-    ? '/roster'
+    ? '/coach'
     : role === 'player' || role === 'alumni'
     ? '/dashboard'
     : '/schedule'
@@ -37,6 +38,7 @@ function Router() {
         <Route index element={<Navigate to={defaultRoute} replace />} />
 
         {/* Staff routes */}
+        <Route path="/coach"     element={<CoachToolsPage />} />
         <Route path="/roster"    element={<RosterPage />} />
         <Route path="/games"     element={<GamesPage />} />
         <Route path="/practice"  element={<PracticeStatsPage />} />

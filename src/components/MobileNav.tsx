@@ -10,10 +10,10 @@ export default function MobileNav() {
 
   const items = isStaff(role)
     ? [
+        { to: '/coach',    icon: '🏠', label: 'Home' },
         { to: '/roster',   icon: '👥', label: 'Roster' },
         { to: '/games',    icon: '🏀', label: 'Games' },
         { to: '/messages', icon: '💬', label: 'Messages' },
-        { to: '/calendar', icon: '📅', label: 'Calendar' },
         { to: '/settings', icon: '⚙️', label: 'Settings' },
       ]
     : role === 'player' || role === 'alumni'
