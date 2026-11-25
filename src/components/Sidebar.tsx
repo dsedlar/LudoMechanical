@@ -1,7 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
-import VESShield from './VESShield'
 import {
   LayoutDashboard, Users, Trophy, ClipboardList, BarChart2,
   MessageSquare, Calendar, FolderOpen, Settings,
@@ -63,7 +62,7 @@ export default function Sidebar() {
 
       {/* Logo */}
       <div className="px-5 py-4 border-b flex items-center gap-3" style={{ borderColor: 'var(--border)' }}>
-        <VESShield size={28} />
+        <img src="/ves-shield.png" alt="VES" style={{ height: 32, width: 'auto' }} />
         <div>
           <p className="font-black text-white text-sm leading-tight tracking-tight"
              style={{ fontFamily: 'var(--font-compressed)', letterSpacing: '0.05em' }}>
