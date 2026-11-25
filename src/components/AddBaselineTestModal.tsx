@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { collection, doc, setDoc } from 'firebase/firestore'
-import { db } from '../firebase'
+import { supabase } from '../lib/supabase'
 import type { BaselineTest, Player } from '../types'
 
 function todayISO() { return new Date().toISOString().slice(0, 10) }
@@ -28,18 +27,18 @@ export default function AddBaselineTestModal({ teamId, players, onSaved, onClose
     if (!playerId) { setError('Select a player'); return }
     setError(''); setIsSaving(true)
     try {
-      const ref = doc(collection(db, 'baselineTests'))
-      const test: Omit<BaselineTest, 'id'> = {
-        playerId, teamId,
-        date: new Date(date + 'T12:00:00').toISOString(),
+      const { error: sbErr } = await supabase.from('baseline_tests').insert({
+        player_id: playerId,
+        team_id:   teamId,
+        date,
         season,
-        vertical:  vertical  ? parseFloat(vertical)  : undefined,
-        maxBench:  maxBench  ? parseFloat(maxBench)  : undefined,
-        static10:  static10  ? parseFloat(static10)  : undefined,
-        fly10:     fly10     ? parseFloat(fly10)     : undefined,
-        notes:     notes.trim() || undefined,
-      }
-      await setDoc(ref, test)
+        vertical:  vertical  ? parseFloat(vertical)  : null,
+        max_bench: maxBench  ? parseFloat(maxBench)  : null,
+        static_10: static10  ? parseFloat(static10)  : null,
+        fly_10:    fly10     ? parseFloat(fly10)     : null,
+        notes:     notes.trim() || null,
+      })
+      if (sbErr) throw sbErr
       onSaved()
     } catch (e: any) {
       setError(e.message ?? 'Save failed')

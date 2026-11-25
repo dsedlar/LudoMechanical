@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { collection, addDoc } from 'firebase/firestore'
-import { db } from '../firebase'
+import { supabase } from '../lib/supabase'
 import type { Player } from '../types'
 
 interface Props {
@@ -111,27 +110,38 @@ export default function AddGameModal({ teamId, players, onSaved, onClose }: Prop
     setIsSaving(true)
     setError(null)
     try {
-      const dateIso = new Date(gameDate + 'T12:00:00').toISOString()
       const rows = sorted.filter(p => inputs[p.id]?.included)
-      await Promise.all(rows.map(p => {
+      const gameRows = rows.map(p => {
         const inp = inputs[p.id]
-        return addDoc(collection(db, 'gameStats'), {
-          playerId: p.id, teamId, season, opponent: opponent.trim(),
-          date: dateIso, result, teamScore: n(teamScore), oppScore: n(oppScore),
-          location, gameType,
-          minutes: n(inp.minutes),
-          pts: n(inp.pts),
-          fgm: n(inp.fgm), fga: n(inp.fga),
-          fgm2: n(inp.fgm2), fga2: n(inp.fga2),
-          fgm3: n(inp.fgm3), fga3: n(inp.fga3),
-          ftm: n(inp.ftm), fta: n(inp.fta),
-          oreb: n(inp.oreb), dreb: n(inp.dreb),
-          ast: n(inp.ast), stl: n(inp.stl), blk: n(inp.blk), to: n(inp.to),
-          fouls: n(inp.fouls), charges: n(inp.charges),
-          deflections: n(inp.deflections), plusMinus: n(inp.plusMinus),
-          casperAward: inp.casperAward, lockAward: inp.lockAward,
-        })
-      }))
+        return {
+          player_id:    p.id,
+          team_id:      teamId,
+          season,
+          opponent:     opponent.trim(),
+          date:         gameDate,
+          result,
+          team_score:   n(teamScore),
+          opp_score:    n(oppScore),
+          location,
+          game_type:    gameType,
+          minutes:      n(inp.minutes),
+          pts:          n(inp.pts),
+          fgm:          n(inp.fgm),  fga:  n(inp.fga),
+          fgm2:         n(inp.fgm2), fga2: n(inp.fga2),
+          fgm3:         n(inp.fgm3), fga3: n(inp.fga3),
+          ftm:          n(inp.ftm),  fta:  n(inp.fta),
+          oreb:         n(inp.oreb), dreb: n(inp.dreb),
+          ast:          n(inp.ast),  stl:  n(inp.stl),
+          blk:          n(inp.blk),  to:   n(inp.to),
+          fouls:        n(inp.fouls), charges: n(inp.charges),
+          deflections:  n(inp.deflections),
+          plus_minus:   n(inp.plusMinus),
+          casper_award: inp.casperAward,
+          lock_award:   inp.lockAward,
+        }
+      })
+      const { error: sbErr } = await supabase.from('game_stats').insert(gameRows)
+      if (sbErr) throw sbErr
       onSaved()
     } catch (e: any) {
       setError(e.message ?? 'Failed to save game')

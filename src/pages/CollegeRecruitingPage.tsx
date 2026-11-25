@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { doc, updateDoc } from 'firebase/firestore'
-import { db } from '../firebase'
+import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
 import type { CollegeTarget, CollegeDivision, CollegeInterestType, Player } from '../types'
@@ -39,11 +38,18 @@ function StatusChip({ label, active, color, onClick }: {
 function CollegeCard({ target, canEdit }: { target: CollegeTarget; canEdit: boolean }) {
   const divColor = DIVISION_COLOR[target.division]
 
+  const FIELD_COL: Record<string, string> = {
+    offerReceived: 'offer_received',
+    officialVisit: 'official_visit',
+    contacted:     'contacted',
+    responded:     'responded',
+  }
+
   async function toggle(field: 'offerReceived' | 'officialVisit' | 'contacted' | 'responded') {
     if (!canEdit) return
-    await updateDoc(doc(db, 'collegeTargets', target.id), {
-      [field]: !target[field],
-    })
+    await supabase.from('college_targets')
+      .update({ [FIELD_COL[field]]: !target[field] })
+      .eq('id', target.id)
   }
 
   return (

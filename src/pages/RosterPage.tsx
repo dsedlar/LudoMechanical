@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { collection, query, where, getDocs } from 'firebase/firestore'
 import { useNavigate } from 'react-router-dom'
-import { db } from '../firebase'
+import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
 import AddPlayerModal from '../components/AddPlayerModal'
@@ -209,15 +208,34 @@ export default function RosterPage() {
 
   async function load() {
     setLoading(true)
-    const q = query(
-      collection(db, 'players'),
-      where('teamId', '==', teamId),
-      where('isActive', '==', true)
-    )
-    const snap = await getDocs(q)
-    const list = snap.docs.map(d => ({ id: d.id, ...d.data() }) as Player)
-      .sort((a, b) => Number(a.number) - Number(b.number) || a.name.localeCompare(b.name))
-    setPlayers(list)
+    const { data, error } = await supabase
+      .from('players')
+      .select('*')
+      .eq('team_id', teamId)
+      .eq('is_active', true)
+    if (!error && data) {
+      const list: Player[] = data
+        .map(row => ({
+          id:                 row.id,
+          teamId:             row.team_id ?? '',
+          name:               row.name ?? '',
+          number:             row.number ?? '',
+          position:           row.position ?? '',
+          classYear:          row.class_year ?? '',
+          height:             row.height ?? '',
+          weight:             row.weight ?? '',
+          linkedUserId:       row.linked_user_id ?? undefined,
+          parentUserIds:      row.parent_user_ids ?? [],
+          profilePhotoURL:    row.profile_photo_url ?? undefined,
+          isActive:           row.is_active ?? true,
+          isAlumni:           row.is_alumni ?? false,
+          activeSeasons:      row.active_seasons ?? [],
+          collegeDestination: row.college_destination ?? undefined,
+          pursuingCollege:    row.pursuing_college ?? false,
+        }))
+        .sort((a, b) => Number(a.number) - Number(b.number) || a.name.localeCompare(b.name))
+      setPlayers(list)
+    }
     setLoading(false)
   }
 

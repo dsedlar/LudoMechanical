@@ -7,11 +7,7 @@ import {
   UserPlus, Pencil, MessageSquare, Film, Dumbbell, PlaneTakeoff, MapPin,
   type LucideIcon,
 } from 'lucide-react'
-import {
-  doc, getDoc, updateDoc, setDoc,
-  addDoc, collection,
-} from 'firebase/firestore'
-import { db } from '../firebase'
+import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { isStaff, EVENT_TYPE_META, TODO_PRIORITY_META } from '../types'
 import type {
@@ -93,11 +89,13 @@ function SetPromptModal({ teamId, current, authorName, onClose }: {
     try {
       const today = new Date().toISOString().slice(0, 10)
       if (current) {
-        await updateDoc(doc(db, 'ludoPrompts', current.id), { text: text.trim() })
+        const { error: sbErr } = await supabase.from('ludo_prompts').update({ text: text.trim() }).eq('id', current.id)
+        if (sbErr) throw sbErr
       } else {
-        await addDoc(collection(db, 'ludoPrompts'), {
-          teamId, text: text.trim(), author: authorName, date: today, pinned: false,
+        const { error: sbErr } = await supabase.from('ludo_prompts').insert({
+          team_id: teamId, text: text.trim(), author: authorName, date: today, pinned: false,
         })
+        if (sbErr) throw sbErr
       }
       onClose()
     } catch (e: any) {
@@ -255,18 +253,14 @@ function SeasonRecordCard({
   const [savingRank, setSavingRank] = useState(false)
 
   useEffect(() => {
-    getDoc(doc(db, 'teamSettings', teamId)).then(snap => {
-      if (snap.exists()) setStateRank((snap.data() as any).stateRank ?? '')
-    })
+    supabase.from('teams').select('state_rank').eq('id', teamId).maybeSingle()
+      .then(({ data }) => { if (data) setStateRank(data.state_rank ?? '') })
   }, [teamId])
 
   async function saveRank() {
     setSavingRank(true)
     try {
-      const ref  = doc(db, 'teamSettings', teamId)
-      const snap = await getDoc(ref)
-      if (snap.exists()) await updateDoc(ref, { stateRank: rankDraft.trim() })
-      else await setDoc(ref, { teamId, stateRank: rankDraft.trim() })
+      await supabase.from('teams').update({ state_rank: rankDraft.trim() }).eq('id', teamId)
       setStateRank(rankDraft.trim())
       setEditRank(false)
     } finally { setSavingRank(false) }
@@ -539,14 +533,18 @@ function GradeImportModal({ teamId, onClose }: { teamId: string; onClose: () => 
       const today  = new Date().toISOString().slice(0, 10)
       const yr     = new Date().getFullYear()
       const season = new Date().getMonth() >= 10 ? `${yr}-${yr + 1}` : `${yr - 1}-${yr}`
-      await Promise.all(rows.map(r =>
-        addDoc(collection(db, 'teamGrades'), {
-          teamId,
-          playerId: r.name.toLowerCase().replace(/\s+/g, '-'),
-          playerName: r.name, gradePct: r.pct, gpa: r.gpa,
-          importDate: today, season,
-        })
-      ))
+      const { error: sbErr } = await supabase.from('team_grades').insert(
+        rows.map(r => ({
+          team_id:     teamId,
+          player_id:   r.name.toLowerCase().replace(/\s+/g, '-'),
+          player_name: r.name,
+          grade_pct:   r.pct,
+          gpa:         r.gpa,
+          import_date: today,
+          season,
+        }))
+      )
+      if (sbErr) throw sbErr
       onClose()
     } catch (e: any) {
       setError(e.message ?? 'Failed to save')
@@ -1284,13 +1282,11 @@ function TeamSettingsCard({ teamId }: { teamId: string }) {
     if (!teamId) return
     setIsSaving(true)
     try {
-      const ref  = doc(db, 'teamSettings', teamId)
-      const snap = await getDoc(ref)
-      if (snap.exists()) {
-        await updateDoc(ref, { currentSeason: season, teamName, stateRank: stateRank || null })
-      } else {
-        await setDoc(ref, { teamId, currentSeason: season, teamName, stateRank: stateRank || null, schoolName: 'VES', sportLabel: 'Basketball' })
-      }
+      await supabase.from('teams').update({
+        current_season: season,
+        name:           teamName,
+        state_rank:     stateRank || null,
+      }).eq('id', teamId)
       setSaved(true); setTimeout(() => setSaved(false), 2000)
     } finally { setIsSaving(false) }
   }

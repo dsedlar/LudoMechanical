@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { collection, doc, setDoc } from 'firebase/firestore'
-import { db } from '../firebase'
+import { supabase } from '../lib/supabase'
 import { WORKOUT_TYPE_COLOR, WORKOUT_TYPE_ICON, baylorTarget } from '../hooks/useTeamShooting'
 import type { WorkoutType, BaylorDuration, ShootingWorkout, Player } from '../types'
 
@@ -44,30 +43,29 @@ export default function LogShootingModal({ teamId, players, defaultPlayerId, onS
     if (!playerId) { setError('Select a player'); return }
     setError(''); setIsSaving(true)
     try {
-      const ref = doc(collection(db, 'shootingWorkouts'))
-      const workout: Omit<ShootingWorkout, 'id'> = {
-        playerId,
-        teamId,
-        date: new Date(date + 'T12:00:00').toISOString(),
-        workoutType,
+      const { error: sbErr } = await supabase.from('shooting_workouts').insert({
+        player_id:    playerId,
+        team_id:      teamId,
+        date,
+        workout_type: workoutType,
         ...(workoutType === 'Baylor' ? {
-          baylorMakes:    n(bayMakes),
-          baylorAttempts: bayAtts ? n(bayAtts) : undefined,
-          baylorDuration: bayDur,
+          baylor_makes:    n(bayMakes),
+          baylor_attempts: bayAtts ? n(bayAtts) : null,
+          baylor_duration: bayDur,
         } : {}),
         ...(workoutType === 'Free Throws' ? {
-          ftMakes:    n(ftMakes),
-          ftAttempts: n(ftAtts),
+          ft_makes:    n(ftMakes),
+          ft_attempts: n(ftAtts),
         } : {}),
         ...(workoutType === 'HomeCourt+' ? {
-          hcFg2Made: hc2Att ? n(hc2Made) : undefined,
-          hcFg2Att:  hc2Att ? n(hc2Att)  : undefined,
-          hcFg3Made: hc3Att ? n(hc3Made) : undefined,
-          hcFg3Att:  hc3Att ? n(hc3Att)  : undefined,
-          releaseSec: relSec ? f(relSec) : undefined,
+          hc_fg2_made: hc2Att ? n(hc2Made) : null,
+          hc_fg2_att:  hc2Att ? n(hc2Att)  : null,
+          hc_fg3_made: hc3Att ? n(hc3Made) : null,
+          hc_fg3_att:  hc3Att ? n(hc3Att)  : null,
+          release_sec: relSec ? f(relSec) : null,
         } : {}),
-      }
-      await setDoc(ref, workout)
+      })
+      if (sbErr) throw sbErr
       onSaved()
     } catch (e: any) {
       setError(e.message ?? 'Save failed')

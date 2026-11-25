@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { collection, doc, writeBatch } from 'firebase/firestore'
-import { db } from '../firebase'
+import { supabase } from '../lib/supabase'
 import type { PracticeStat, PracticeType, Player } from '../types'
 
 const PRACTICE_TYPES: PracticeType[] = ['Full Contact', 'Some Contact', 'Non-Contact']
@@ -77,36 +76,32 @@ export default function AddPracticeSessionModal({ teamId, players, onSaved, onCl
     setError('')
     setIsSaving(true)
     try {
-      const batch = writeBatch(db)
       const included = rows.filter(r => r.included)
-      for (const row of included) {
-        const ref = doc(collection(db, 'practiceStats'))
-        const stat: Omit<PracticeStat, 'id'> = {
-          playerId: row.playerId,
-          teamId,
-          date: new Date(date + 'T12:00:00').toISOString(),
-          season,
-          sessionName: sessionName.trim(),
-          practiceType,
-          fgm: n(row.fgm), fga: n(row.fga),
-          fgm3: n(row.fgm3), fga3: n(row.fga3),
-          ftm: n(row.ftm), fta: n(row.fta),
-          layupsMade: n(row.layupsMade), layupsAtt: n(row.layupsAtt),
-          t3fgm: 0, t3fga: 0,
-          pts: n(row.pts),
-          oreb: n(row.oreb), dreb: n(row.dreb),
-          ast: n(row.ast), stl: n(row.stl), blk: n(row.blk), to: n(row.to),
-          charges: n(row.charges),
-          w: n(row.w), l: n(row.l),
-          bay: n(row.bay), nftm: n(row.nftm), ninetyS: n(row.ninetyS),
-          practiceLevel: practiceLevel ? parseInt(practiceLevel) : undefined,
-          effortRating: row.effortRating ? parseInt(row.effortRating) : undefined,
-          coachNotes: row.coachNotes.trim() || undefined,
-          isPlayerOfDay: row.isPlayerOfDay,
-        }
-        batch.set(ref, stat)
-      }
-      await batch.commit()
+      const insertRows = included.map(row => ({
+        player_id:        row.playerId,
+        team_id:          teamId,
+        date,
+        season,
+        session_name:     sessionName.trim(),
+        practice_type:    practiceType,
+        fgm: n(row.fgm), fga: n(row.fga),
+        fgm3: n(row.fgm3), fga3: n(row.fga3),
+        ftm: n(row.ftm), fta: n(row.fta),
+        layups_made: n(row.layupsMade), layups_att: n(row.layupsAtt),
+        t3fgm: 0, t3fga: 0,
+        pts: n(row.pts),
+        oreb: n(row.oreb), dreb: n(row.dreb),
+        ast: n(row.ast), stl: n(row.stl), blk: n(row.blk), to: n(row.to),
+        charges: n(row.charges),
+        w: n(row.w), l: n(row.l),
+        bay: n(row.bay), nftm: n(row.nftm), ninety_s: n(row.ninetyS),
+        practice_level:   practiceLevel ? parseInt(practiceLevel) : null,
+        effort_rating:    row.effortRating ? parseInt(row.effortRating) : null,
+        coach_notes:      row.coachNotes.trim() || null,
+        is_player_of_day: row.isPlayerOfDay,
+      }))
+      const { error: sbErr } = await supabase.from('practice_stats').insert(insertRows)
+      if (sbErr) throw sbErr
       onSaved()
     } catch (e: any) {
       setError(e.message ?? 'Save failed')

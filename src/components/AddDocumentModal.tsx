@@ -1,7 +1,5 @@
 import { useState, useRef } from 'react'
-import { collection, doc, setDoc } from 'firebase/firestore'
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'
-import { db, storage } from '../firebase'
+import { supabase } from '../lib/supabase'
 import type { TeamDocument, DocType } from '../types'
 import { DEFAULT_CATEGORIES } from '../hooks/useTeamDocuments'
 
@@ -53,29 +51,33 @@ export default function AddDocumentModal({ teamId, existingCategories, onSaved, 
     if (!canSave) return
     setError(''); setIsSaving(true); setUploadPct(0)
     try {
-      const docId = doc(collection(db, 'teamDocuments')).id
+      const docId = crypto.randomUUID()
       let url = linkURL.trim()
 
       if (docType === 'pdf' && pdfFile) {
-        const storageRef = ref(storage, `documents/${teamId}/${docId}.pdf`)
-        const snap = await uploadBytes(storageRef, pdfFile)
-        url = await getDownloadURL(snap.ref)
+        const path = `${teamId}/${docId}.pdf`
+        const { error: uploadErr } = await supabase.storage
+          .from('documents')
+          .upload(path, pdfFile, { contentType: 'application/pdf' })
+        if (uploadErr) throw uploadErr
+        const { data: { publicUrl } } = supabase.storage.from('documents').getPublicUrl(path)
+        url = publicUrl
         setUploadPct(100)
       }
 
       const fullAudience = ['admin', 'coach', ...Array.from(audience)]
-      const record: Omit<TeamDocument, 'id'> = {
-        teamId,
-        title: title.trim(),
+      const { error: sbErr } = await supabase.from('team_documents').insert({
+        id:          docId,
+        team_id:     teamId,
+        title:       title.trim(),
         description: description.trim(),
-        category: finalCategory,
-        type: docType,
+        category:    finalCategory,
+        type:        docType,
         url,
-        audience: fullAudience,
-        uploadedAt: todayISO(),
-        fileSize: pdfFile?.size,
-      }
-      await setDoc(doc(db, 'teamDocuments', docId), record)
+        audience:    fullAudience,
+        file_size:   pdfFile?.size ?? null,
+      })
+      if (sbErr) throw sbErr
       onSaved()
     } catch (e: any) {
       setError(e.message ?? 'Save failed')

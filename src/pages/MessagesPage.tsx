@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
-import { collection, doc, setDoc, updateDoc, deleteDoc, addDoc } from 'firebase/firestore'
-import { db } from '../firebase'
+import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { isStaff, roleColor } from '../types'
 import type { TeamMessage, MessageReply, UserRole } from '../types'
@@ -202,11 +201,17 @@ function ThreadSheet({ msg, currentUser, onClose }: {
         body,
         createdAt: new Date().toISOString(),
       }
-      await addDoc(collection(db, 'teamMessageReplies'), reply)
-      // Increment replyCount on message
-      await updateDoc(doc(db, 'teamMessages', msg.id), {
-        replyCount: (msg.replyCount ?? 0) + 1,
+      await supabase.from('message_replies').insert({
+        message_id:  reply.messageId,
+        team_id:     reply.teamId,
+        author_id:   reply.authorId,
+        author_name: reply.authorName,
+        author_role: reply.authorRole,
+        body:        reply.body,
       })
+      await supabase.from('team_messages').update({
+        reply_count: (msg.replyCount ?? 0) + 1,
+      }).eq('id', msg.id)
     } catch {
       setReplyText(body)
     } finally {
@@ -312,19 +317,17 @@ function ComposeModal({ teamId, currentUser, onSaved, onClose }: {
     if (!body.trim()) return
     setError(''); setIsSaving(true)
     try {
-      const id = doc(collection(db, 'teamMessages')).id
-      const record: Omit<TeamMessage, 'id'> = {
-        teamId,
-        authorId:   currentUser.id,
-        authorName: currentUser.displayName,
-        authorRole: currentUser.role,
-        body:       body.trim(),
-        createdAt:  new Date().toISOString(),
-        audience:   ['admin', 'coach', ...Array.from(audience)],
+      const { error: sbErr } = await supabase.from('team_messages').insert({
+        team_id:     teamId,
+        author_id:   currentUser.id,
+        author_name: currentUser.displayName,
+        author_role: currentUser.role,
+        body:        body.trim(),
+        audience:    ['admin', 'coach', ...Array.from(audience)],
         pinned,
-        replyCount: 0,
-      }
-      await setDoc(doc(db, 'teamMessages', id), record)
+        reply_count: 0,
+      })
+      if (sbErr) throw sbErr
       onSaved()
     } catch (e: any) {
       setError(e.message ?? 'Failed to post')
@@ -447,7 +450,7 @@ function EditMessageModal({ msg, onSaved, onClose }: {
     if (!body.trim() || isSaving) return
     setIsSaving(true); setError('')
     try {
-      await updateDoc(doc(db, 'teamMessages', msg.id), { body: body.trim() })
+      await supabase.from('team_messages').update({ body: body.trim() }).eq('id', msg.id)
       onSaved()
     } catch (e: any) {
       setError(e.message ?? 'Failed to save')
@@ -555,14 +558,14 @@ export default function MessagesPage() {
   }, [messages, filter])
 
   async function handlePin(msg: TeamMessage) {
-    await updateDoc(doc(db, 'teamMessages', msg.id), { pinned: !msg.pinned })
+    await supabase.from('team_messages').update({ pinned: !msg.pinned }).eq('id', msg.id)
   }
 
   async function handleDelete() {
     if (!toDelete) return
     setIsDeleting(true); setDeleteError('')
     try {
-      await deleteDoc(doc(db, 'teamMessages', toDelete.id))
+      await supabase.from('team_messages').delete().eq('id', toDelete.id)
       setToDelete(null)
     } catch (e: any) {
       setDeleteError(e.message ?? 'Delete failed')

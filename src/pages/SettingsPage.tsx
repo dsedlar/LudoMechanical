@@ -1,11 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  doc, getDoc, updateDoc, setDoc, getDocs,
-  collection, query, where,
-} from 'firebase/firestore'
-import { sendPasswordResetEmail } from 'firebase/auth'
-import { db, auth } from '../firebase'
+import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { isStaff, roleColor, canEditCalendar } from '../types'
 import type { AppUser, UserRole } from '../types'
@@ -101,24 +96,25 @@ function TeamSettingsSection({ teamId }: { teamId: string }) {
   const [loaded,    setLoaded]   = useState(false)
 
   useEffect(() => {
-    getDoc(doc(db, 'teamSettings', teamId)).then(snap => {
-      if (snap.exists()) {
-        const d = snap.data() as any
-        if (d.currentSeason) setSeason(d.currentSeason)
-        if (d.teamName)      setTeamName(d.teamName)
-        if (d.stateRank)     setRank(d.stateRank)
-      }
-      setLoaded(true)
-    })
+    supabase.from('teams').select('current_season,name,state_rank').eq('id', teamId).maybeSingle()
+      .then(({ data }) => {
+        if (data) {
+          if (data.current_season) setSeason(data.current_season)
+          if (data.name)           setTeamName(data.name)
+          if (data.state_rank)     setRank(data.state_rank)
+        }
+        setLoaded(true)
+      })
   }, [teamId])
 
   async function handleSave() {
     setIsSaving(true)
     try {
-      const ref = doc(db, 'teamSettings', teamId)
-      const snap = await getDoc(ref)
-      const data = { teamId, currentSeason: season, teamName, stateRank: stateRank || null }
-      snap.exists() ? await updateDoc(ref, data) : await setDoc(ref, { ...data, schoolName: 'VES', sportLabel: 'Basketball' })
+      await supabase.from('teams').update({
+        current_season: season,
+        name:           teamName,
+        state_rank:     stateRank || null,
+      }).eq('id', teamId)
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
     } finally {
@@ -167,10 +163,11 @@ function CollegeRecruitingRow({ playerId }: { playerId: string }) {
   const [loaded,     setLoaded]     = useState(false)
 
   useEffect(() => {
-    getDoc(doc(db, 'players', playerId)).then(snap => {
-      if (snap.exists()) setPursuing((snap.data() as any).pursuingCollege ?? true)
-      setLoaded(true)
-    })
+    supabase.from('players').select('pursuing_college').eq('id', playerId).maybeSingle()
+      .then(({ data }) => {
+        if (data) setPursuing(data.pursuing_college ?? true)
+        setLoaded(true)
+      })
   }, [playerId])
 
   async function toggle() {
@@ -178,7 +175,7 @@ function CollegeRecruitingRow({ playerId }: { playerId: string }) {
     setPursuing(next)
     setIsSaving(true)
     try {
-      await updateDoc(doc(db, 'players', playerId), { pursuingCollege: next })
+      await supabase.from('players').update({ pursuing_college: next }).eq('id', playerId)
     } catch {
       setPursuing(!next)
     } finally {
@@ -232,18 +229,27 @@ function ManageAccountsSection({ teamId, currentUserId }: { teamId: string; curr
   const [expanded,  setExpanded]  = useState(false)
 
   useEffect(() => {
-    getDocs(query(collection(db, 'users'), where('teamId', '==', teamId))).then(snap => {
-      const all = snap.docs.map(d => ({ id: d.id, ...d.data() })) as AppUser[]
-      all.sort((a, b) => a.displayName.localeCompare(b.displayName))
-      setUsers(all)
-      setIsLoading(false)
-    }).catch(() => setIsLoading(false))
+    supabase.from('profiles').select('*').eq('team_id', teamId)
+      .then(({ data }) => {
+        const all: AppUser[] = (data ?? []).map(row => ({
+          id:              row.id,
+          email:           row.email ?? '',
+          displayName:     row.display_name ?? '',
+          role:            row.role,
+          teamId:          row.team_id ?? '',
+          linkedPlayerId:  row.linked_player_id ?? undefined,
+          profilePhotoURL: row.profile_photo_url ?? undefined,
+        }))
+        all.sort((a, b) => a.displayName.localeCompare(b.displayName))
+        setUsers(all)
+        setIsLoading(false)
+      }).catch(() => setIsLoading(false))
   }, [teamId])
 
   async function changeRole(userId: string, newRole: UserRole) {
     setSavingId(userId)
     try {
-      await updateDoc(doc(db, 'users', userId), { role: newRole })
+      await supabase.from('profiles').update({ role: newRole }).eq('id', userId)
       setUsers(prev => prev.map(u => u.id === userId ? { ...u, role: newRole } : u))
     } finally {
       setSavingId(null)
@@ -353,7 +359,8 @@ function PasswordResetRow({ email }: { email: string }) {
   async function sendReset() {
     setState('sending')
     try {
-      await sendPasswordResetEmail(auth, email)
+      const { error } = await supabase.auth.resetPasswordForEmail(email)
+      if (error) throw error
       setState('sent')
     } catch (e: any) {
       setErrMsg(e.message ?? 'Failed to send')

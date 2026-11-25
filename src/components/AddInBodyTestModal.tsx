@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { collection, doc, setDoc } from 'firebase/firestore'
-import { db } from '../firebase'
+import { supabase } from '../lib/supabase'
 import type { InBodyTest, SegmentalData, Player } from '../types'
 
 function todayISO() { return new Date().toISOString().slice(0, 10) }
@@ -52,30 +51,32 @@ export default function AddInBodyTestModal({ teamId, players, onSaved, onClose }
     if (!weight)   { setError('Weight is required'); return }
     setError(''); setIsSaving(true)
     try {
-      const ref = doc(collection(db, 'inbodyTests'))
-      const test: Omit<InBodyTest, 'id'> = {
-        playerId, teamId,
-        date: new Date(date + 'T12:00:00').toISOString(),
-        weight:              f(weight),
-        skeletalMuscleMass:  f(smm),
-        bodyFatMass:         f(bodyFatMass),
-        pbf:                 f(pbf),
-        leanBodyMass:        f(leanBodyMass),
-        dryLeanMass:         f(dryLeanMass),
-        totalBodyWater:      f(totalBodyWater),
-        intracellularWater:  f(icw),
-        extracellularWater:  f(ecw),
-        bmi:                 f(bmi),
-        ecwTbwRatio:         f(ecwTbw),
-        basalMetabolicRate:  i(bmr),
-        visceralFatLevel:    i(visceralFat),
-        smi:                 f(smi),
-        rightArm: seg(rArm), leftArm: seg(lArm),
-        trunk: seg(trunk),
-        rightLeg: seg(rLeg), leftLeg: seg(lLeg),
-        notes: notes.trim() || undefined,
-      }
-      await setDoc(ref, test)
+      const { error: sbErr } = await supabase.from('inbody_tests').insert({
+        player_id:            playerId,
+        team_id:              teamId,
+        date,
+        weight:               f(weight),
+        skeletal_muscle_mass: f(smm),
+        body_fat_mass:        f(bodyFatMass),
+        pbf:                  f(pbf),
+        lean_body_mass:       f(leanBodyMass),
+        dry_lean_mass:        f(dryLeanMass),
+        total_body_water:     f(totalBodyWater),
+        intracellular_water:  f(icw),
+        extracellular_water:  f(ecw),
+        bmi:                  f(bmi),
+        ecw_tbw_ratio:        f(ecwTbw),
+        basal_metabolic_rate: i(bmr),
+        visceral_fat_level:   i(visceralFat),
+        smi:                  f(smi),
+        right_arm_mass:       f(rArm.mass), right_arm_pct: f(rArm.pct),
+        left_arm_mass:        f(lArm.mass), left_arm_pct:  f(lArm.pct),
+        trunk_mass:           f(trunk.mass), trunk_pct:    f(trunk.pct),
+        right_leg_mass:       f(rLeg.mass), right_leg_pct: f(rLeg.pct),
+        left_leg_mass:        f(lLeg.mass), left_leg_pct:  f(lLeg.pct),
+        notes:                notes.trim() || null,
+      })
+      if (sbErr) throw sbErr
       onSaved()
     } catch (e: any) {
       setError(e.message ?? 'Save failed')

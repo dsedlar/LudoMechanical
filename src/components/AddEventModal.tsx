@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { collection, doc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore'
-import { db } from '../firebase'
+import { supabase } from '../lib/supabase'
 import type { CalendarEvent, EventType, EventIntensity } from '../types'
 import { EVENT_TYPE_META, INTENSITY_META } from '../types'
 
@@ -78,25 +77,29 @@ export default function AddEventModal({ teamId, initialDate, event, onSaved, onC
     if (!title.trim()) return
     setError(''); setIsSaving(true)
     try {
-      const id = event?.id ?? doc(collection(db, 'calendarEvents')).id
       const dateISO    = localDatetimeToISO(startVal)
-      const endDateISO = hasEnd && endVal ? localDatetimeToISO(endVal) : undefined
+      const endDateISO = hasEnd && endVal ? localDatetimeToISO(endVal) : null
 
-      const record: CalendarEvent = {
-        id,
-        teamId,
-        title: title.trim(),
-        date: dateISO,
-        endDate: endDateISO,
-        isAllDay,
+      const payload = {
+        team_id:     teamId,
+        title:       title.trim(),
+        date:        dateISO,
+        end_date:    endDateISO,
+        is_all_day:  isAllDay,
         type,
         intensity,
-        description: notes.trim() || undefined,
-        location: location.trim() || undefined,
-        streamURL: (type === 'game' && streamURL.trim()) ? streamURL.trim() : undefined,
+        description: notes.trim() || null,
+        location:    location.trim() || null,
+        stream_url:  (type === 'game' && streamURL.trim()) ? streamURL.trim() : null,
       }
 
-      await setDoc(doc(db, 'calendarEvents', id), record)
+      if (event?.id) {
+        const { error: sbErr } = await supabase.from('calendar_events').update(payload).eq('id', event.id)
+        if (sbErr) throw sbErr
+      } else {
+        const { error: sbErr } = await supabase.from('calendar_events').insert(payload)
+        if (sbErr) throw sbErr
+      }
       onSaved()
     } catch (e: any) {
       setError(e.message ?? 'Save failed')
@@ -108,7 +111,8 @@ export default function AddEventModal({ teamId, initialDate, event, onSaved, onC
     if (!event?.id) return
     setIsDeleting(true)
     try {
-      await deleteDoc(doc(db, 'calendarEvents', event.id))
+      const { error: sbErr } = await supabase.from('calendar_events').delete().eq('id', event.id)
+      if (sbErr) throw sbErr
       onDelete?.()
       onClose()
     } catch (e: any) {

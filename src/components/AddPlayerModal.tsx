@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { collection, addDoc } from 'firebase/firestore'
-import { db } from '../firebase'
+import { supabase } from '../lib/supabase'
 
 interface Props {
   teamId: string
@@ -42,22 +41,23 @@ export default function AddPlayerModal({ teamId, onSaved, onClose }: Props) {
     setIsSaving(true)
     setError(null)
     try {
-      await addDoc(collection(db, 'players'), {
-        teamId,
-        name: name.trim(),
-        number: number.trim(),
+      const { error: sbErr } = await supabase.from('players').insert({
+        team_id:             teamId,
+        name:                name.trim(),
+        number:              number.trim(),
         position,
-        classYear,
-        height: height.trim(),
-        weight: weight.trim(),
-        collegeDestination: college.trim() || null,
-        isActive: !isAlumni,
-        isAlumni,
-        pursuingCollege: false,
-        parentUserIds: [],
-        activeSeasons: [currentSeason()],
-        profilePhotoURL: '',
+        class_year:          classYear,
+        height:              height.trim(),
+        weight:              weight.trim(),
+        college_destination: college.trim() || null,
+        is_active:           !isAlumni,
+        is_alumni:           isAlumni,
+        pursuing_college:    false,
+        parent_user_ids:     [],
+        active_seasons:      [currentSeason()],
+        profile_photo_url:   '',
       })
+      if (sbErr) throw sbErr
       onSaved()
     } catch (e: any) {
       setError(e.message ?? 'Failed to save player')

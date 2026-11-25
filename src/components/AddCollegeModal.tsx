@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { collection, doc, setDoc } from 'firebase/firestore'
-import { db } from '../firebase'
+import { supabase } from '../lib/supabase'
 import type { CollegeTarget, CollegeDivision, CollegeInterestType, Player } from '../types'
 import { DIVISION_COLOR } from '../types'
 
@@ -110,28 +109,27 @@ export default function AddCollegeModal({ teamId, playerId, players, onSaved, on
     if (!school.trim()) { setError('School name is required'); return }
     setError(''); setIsSaving(true)
     try {
-      const ref = doc(collection(db, 'collegeTargets'))
-      const target: Omit<CollegeTarget, 'id'> = {
-        playerId: selectedPlayerId,
-        teamId,
-        addedDate: new Date(todayISO() + 'T12:00:00').toISOString(),
-        school: school.trim(),
-        city: city.trim() || undefined,
-        state: state.trim() || undefined,
+      const { error: sbErr } = await supabase.from('college_targets').insert({
+        player_id:       selectedPlayerId,
+        team_id:         teamId,
+        added_date:      todayISO(),
+        school:          school.trim(),
+        city:            city.trim() || null,
+        state:           state.trim() || null,
         division,
-        scorecardId: selected?.id,
-        interestType,
-        acceptanceRate: selected?.admRate ?? undefined,
-        avgSAT: selected?.avgSAT ?? undefined,
-        avgACT: selected?.avgACT ?? undefined,
-        offerReceived,
-        officialVisit,
+        scorecard_id:    selected?.id ?? null,
+        interest_type:   interestType,
+        acceptance_rate: selected?.admRate ?? null,
+        avg_sat:         selected?.avgSAT ?? null,
+        avg_act:         selected?.avgACT ?? null,
+        offer_received:  offerReceived,
+        official_visit:  officialVisit,
         contacted,
         responded,
-        coachName: coachName.trim() || undefined,
-        notes: notes.trim(),
-      }
-      await setDoc(ref, target)
+        coach_name:      coachName.trim() || null,
+        notes:           notes.trim(),
+      })
+      if (sbErr) throw sbErr
       onSaved()
     } catch (e: any) {
       setError(e.message ?? 'Save failed')
