@@ -9,8 +9,11 @@ const TEAM_ID = 'ves-basketball'
 const PRIVACY_URL = 'https://sites.google.com/ves.org/ludoappprivacypolicy/home'
 
 function currentSeason() {
-  const y = new Date().getFullYear()
-  return new Date().getMonth() >= 10 ? `${y}-${y + 1}` : `${y - 1}-${y}`
+  const now = new Date()
+  const y = now.getFullYear()
+  const m = now.getMonth() // 0-indexed
+  // Aug (7) or later → current year is first year; before Aug → prior year
+  return m >= 7 ? `${y}-${String(y + 1).slice(2)}` : `${y - 1}-${String(y).slice(2)}`
 }
 
 function initials(name: string) {
@@ -88,20 +91,18 @@ function AccountCard({ user }: { user: AppUser }) {
 
 // ─── Team Settings ────────────────────────────────────────────────────────────
 function TeamSettingsSection({ teamId }: { teamId: string }) {
-  const [season,   setSeason]   = useState(currentSeason())
-  const [teamName, setTeamName] = useState('VES Boys Basketball')
-  const [stateRank, setRank]    = useState('')
-  const [isSaving,  setIsSaving] = useState(false)
-  const [saved,     setSaved]    = useState(false)
-  const [loaded,    setLoaded]   = useState(false)
+  const [teamName,  setTeamName]  = useState('VES Boys Basketball')
+  const [stateRank, setRank]      = useState('')
+  const [isSaving,  setIsSaving]  = useState(false)
+  const [saved,     setSaved]     = useState(false)
+  const [loaded,    setLoaded]    = useState(false)
 
   useEffect(() => {
-    supabase.from('teams').select('current_season,name,state_rank').eq('id', teamId).maybeSingle()
+    supabase.from('teams').select('name,state_rank').eq('id', teamId).maybeSingle()
       .then(({ data }) => {
         if (data) {
-          if (data.current_season) setSeason(data.current_season)
-          if (data.name)           setTeamName(data.name)
-          if (data.state_rank)     setRank(data.state_rank)
+          if (data.name)       setTeamName(data.name)
+          if (data.state_rank) setRank(data.state_rank)
         }
         setLoaded(true)
       })
@@ -110,11 +111,7 @@ function TeamSettingsSection({ teamId }: { teamId: string }) {
   async function handleSave() {
     setIsSaving(true)
     try {
-      await supabase.from('teams').update({
-        current_season: season,
-        name:           teamName,
-        state_rank:     stateRank || null,
-      }).eq('id', teamId)
+      await supabase.from('teams').update({ name: teamName, state_rank: stateRank || null }).eq('id', teamId)
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
     } finally {
@@ -127,13 +124,12 @@ function TeamSettingsSection({ teamId }: { teamId: string }) {
   return (
     <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
       <div className="px-4 pt-4 pb-3 border-b" style={{ borderColor: 'var(--border)' }}>
-        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>TEAM SETTINGS</span>
+        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>TEAM INFO</span>
       </div>
       <div className="p-4 space-y-4">
         {([
-          { label: 'CURRENT SEASON', value: season, onChange: setSeason, placeholder: '2025-26' },
-          { label: 'TEAM NAME',      value: teamName, onChange: setTeamName, placeholder: 'VES Boys Basketball' },
-          { label: 'STATE RANK',     value: stateRank, onChange: setRank, placeholder: 'e.g. #3 in VAIS' },
+          { label: 'TEAM NAME',  value: teamName,  onChange: setTeamName,  placeholder: 'VES Boys Basketball' },
+          { label: 'STATE RANK', value: stateRank, onChange: setRank,      placeholder: 'e.g. #3 in VAIS' },
         ] as const).map(({ label, value, onChange, placeholder }) => (
           <div key={label} className="space-y-1.5">
             <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>{label}</label>
@@ -149,9 +145,229 @@ function TeamSettingsSection({ teamId }: { teamId: string }) {
         <button onClick={handleSave} disabled={isSaving}
                 className="w-full py-3 rounded-xl font-bold text-sm text-white transition-colors"
                 style={{ background: saved ? '#10B981' : '#B20000', opacity: isSaving ? 0.5 : 1 }}>
-          {saved ? '✓ Saved' : isSaving ? 'Saving…' : 'Save Settings'}
+          {saved ? '✓ Saved' : isSaving ? 'Saving…' : 'Save'}
         </button>
       </div>
+    </div>
+  )
+}
+
+// ─── Seasons Section ──────────────────────────────────────────────────────────
+interface PlayerRow { id: string; name: string; jersey: string; activeSeasons: string[] }
+
+function SeasonsSection({ teamId }: { teamId: string }) {
+  const [currentSeason, setCurrentSeasonState] = useState('')
+  const [players,       setPlayers]      = useState<PlayerRow[]>([])
+  const [expandedSeason, setExpanded]    = useState<string | null>(null)
+  const [addingNew,     setAddingNew]    = useState(false)
+  const [newSeason,     setNewSeason]    = useState('')
+  const [savingPlayer,  setSavingPlayer] = useState<string | null>(null)
+  const [settingCurrent, setSettingCurrent] = useState<string | null>(null)
+  const [loaded,        setLoaded]       = useState(false)
+
+  useEffect(() => {
+    Promise.all([
+      supabase.from('teams').select('current_season').eq('id', teamId).maybeSingle(),
+      supabase.from('players').select('id,name,jersey,active_seasons').eq('team_id', teamId).order('name'),
+    ]).then(([teamRes, playerRes]) => {
+      setCurrentSeasonState(teamRes.data?.current_season ?? currentSeason())
+      setPlayers((playerRes.data ?? []).map(p => ({
+        id:            p.id,
+        name:          p.name,
+        jersey:        p.jersey ?? '',
+        activeSeasons: p.active_seasons ?? [],
+      })))
+      setLoaded(true)
+    })
+  }, [teamId])
+
+  // Collect all seasons from player active_seasons + current
+  const allSeasons = Array.from(new Set([
+    currentSeason,
+    ...players.flatMap(p => p.activeSeasons),
+  ].filter(Boolean))).sort((a, b) => b.localeCompare(a))
+
+  async function togglePlayer(season: string, player: PlayerRow) {
+    setSavingPlayer(player.id)
+    const has = player.activeSeasons.includes(season)
+    const next = has
+      ? player.activeSeasons.filter(s => s !== season)
+      : [...player.activeSeasons, season]
+    try {
+      await supabase.from('players').update({ active_seasons: next }).eq('id', player.id)
+      setPlayers(prev => prev.map(p => p.id === player.id ? { ...p, activeSeasons: next } : p))
+    } finally {
+      setSavingPlayer(null)
+    }
+  }
+
+  async function setAsCurrent(season: string) {
+    setSettingCurrent(season)
+    try {
+      await supabase.from('teams').update({ current_season: season }).eq('id', teamId)
+      setCurrentSeasonState(season)
+    } finally {
+      setSettingCurrent(null)
+    }
+  }
+
+  async function addSeason() {
+    const s = newSeason.trim()
+    if (!s || allSeasons.includes(s)) { setAddingNew(false); setNewSeason(''); return }
+    // Add this season to any existing active player's list
+    setAddingNew(false)
+    setNewSeason('')
+    setExpanded(s)
+    // Season is now part of the UI — no extra DB record needed (derived from player data)
+    // Auto-set as current if no current season set
+    if (!currentSeason) await setAsCurrent(s)
+  }
+
+  if (!loaded) return (
+    <div className="rounded-2xl p-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+      <div className="flex justify-center py-4">
+        <div className="w-5 h-5 border-2 rounded-full animate-spin" style={{ borderColor: '#B20000', borderTopColor: 'transparent' }} />
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+      {/* Header */}
+      <div className="px-4 pt-4 pb-3 border-b flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
+        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>SEASONS</span>
+        <button
+          onClick={() => { setAddingNew(v => !v); setNewSeason('') }}
+          className="text-xs font-bold px-3 py-1 rounded-lg"
+          style={{ background: '#B2000022', color: '#B20000' }}>
+          + Add Season
+        </button>
+      </div>
+
+      {/* Add season input */}
+      {addingNew && (
+        <div className="px-4 py-3 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)', background: 'var(--bg-raised)' }}>
+          <input
+            autoFocus
+            value={newSeason}
+            onChange={e => setNewSeason(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') addSeason(); if (e.key === 'Escape') { setAddingNew(false); setNewSeason('') } }}
+            placeholder="e.g. 2024-25"
+            className="flex-1 px-3 py-2 rounded-xl text-sm outline-none"
+            style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', color: 'var(--text)' }}
+          />
+          <button onClick={addSeason}
+                  className="px-3 py-2 rounded-xl text-sm font-bold text-white"
+                  style={{ background: '#B20000' }}>Add</button>
+          <button onClick={() => { setAddingNew(false); setNewSeason('') }}
+                  className="px-3 py-2 rounded-xl text-sm font-bold"
+                  style={{ background: 'var(--bg-accent)', color: 'var(--text-muted)' }}>✕</button>
+        </div>
+      )}
+
+      {/* Season rows */}
+      {allSeasons.length === 0 ? (
+        <p className="text-sm text-center py-6" style={{ color: 'var(--text-dim)' }}>No seasons yet. Add one above.</p>
+      ) : (
+        allSeasons.map((season, idx) => {
+          const isCurrent  = season === currentSeason
+          const inSeason   = players.filter(p => p.activeSeasons.includes(season))
+          const isExpanded = expandedSeason === season
+          const isLast     = idx === allSeasons.length - 1
+
+          return (
+            <div key={season} className={isLast ? '' : 'border-b'} style={{ borderColor: 'var(--border)' }}>
+              {/* Season header row */}
+              <button
+                onClick={() => setExpanded(isExpanded ? null : season)}
+                className="w-full flex items-center gap-3 px-4 py-3.5 text-left hover:opacity-80 transition-opacity"
+              >
+                {/* Chevron */}
+                <span className="text-xs flex-shrink-0 transition-transform"
+                      style={{ color: 'var(--text-dim)', transform: isExpanded ? 'rotate(90deg)' : 'none' }}>▶</span>
+
+                {/* Season label */}
+                <span className="font-black text-sm flex-1" style={{ color: 'var(--text)', fontFamily: 'var(--font-compressed)', fontSize: '1rem', letterSpacing: '0.02em' }}>
+                  {season}
+                </span>
+
+                {/* Current badge */}
+                {isCurrent && (
+                  <span className="text-xs font-bold px-2 py-0.5 rounded-full flex-shrink-0"
+                        style={{ background: '#B2000022', color: '#B20000' }}>CURRENT</span>
+                )}
+
+                {/* Player count */}
+                <span className="text-xs flex-shrink-0" style={{ color: 'var(--text-dim)' }}>
+                  {inSeason.length} player{inSeason.length !== 1 ? 's' : ''}
+                </span>
+              </button>
+
+              {/* Expanded content */}
+              {isExpanded && (
+                <div className="border-t" style={{ borderColor: 'var(--border)', background: 'var(--bg-raised)' }}>
+                  {/* Set as current */}
+                  {!isCurrent && (
+                    <div className="px-4 py-2.5 border-b" style={{ borderColor: 'var(--border)' }}>
+                      <button
+                        onClick={() => setAsCurrent(season)}
+                        disabled={settingCurrent === season}
+                        className="text-xs font-bold px-3 py-1.5 rounded-lg"
+                        style={{ background: '#B20000', color: 'white', opacity: settingCurrent === season ? 0.5 : 1 }}>
+                        {settingCurrent === season ? 'Setting…' : 'Set as Current Season'}
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Player roster for this season */}
+                  <div className="px-4 py-3">
+                    <p className="text-xs font-bold tracking-widest mb-2.5" style={{ color: 'var(--text-dim)' }}>ROSTER — toggle players active this season</p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {players.map(player => {
+                        const active  = player.activeSeasons.includes(season)
+                        const saving  = savingPlayer === player.id
+                        return (
+                          <button
+                            key={player.id}
+                            onClick={() => togglePlayer(season, player)}
+                            disabled={saving}
+                            className="flex items-center gap-2 px-3 py-2 rounded-xl text-left transition-all"
+                            style={{
+                              background: active ? '#B2000018' : 'var(--bg-card)',
+                              border: `1px solid ${active ? '#B2000055' : 'var(--border)'}`,
+                              opacity: saving ? 0.5 : 1,
+                            }}>
+                            {/* Checkbox */}
+                            <div className="w-4 h-4 rounded flex items-center justify-center flex-shrink-0 text-xs font-black"
+                                 style={{ background: active ? '#B20000' : 'var(--bg-accent)', color: 'white' }}>
+                              {active ? '✓' : ''}
+                            </div>
+                            {/* Jersey */}
+                            <span className="text-xs font-black flex-shrink-0 w-5 text-center"
+                                  style={{ color: active ? '#B20000' : 'var(--text-dim)' }}>
+                              #{player.jersey || '—'}
+                            </span>
+                            {/* Name */}
+                            <span className="text-xs font-semibold truncate"
+                                  style={{ color: active ? 'var(--text)' : 'var(--text-dim)' }}>
+                              {player.name.split(' ').pop()}
+                            </span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                    {players.length === 0 && (
+                      <p className="text-xs text-center py-3" style={{ color: 'var(--text-dim)' }}>
+                        No players on roster yet. Add players in the Roster page first.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )
+        })
+      )}
     </div>
   )
 }
@@ -458,6 +674,7 @@ export default function SettingsPage() {
         <div className="space-y-2">
           <SectionLabel label="TEAM" />
           <TeamSettingsSection teamId={teamId} />
+          <SeasonsSection teamId={teamId} />
         </div>
       )}
 
