@@ -122,11 +122,12 @@ export function usePlayerDashboard(playerId: string): DashboardData {
 
         const sortBy = <T extends { date: any }>(arr: T[]) =>
           arr.map(x => normDate(x)).sort((a, b) => b.date.localeCompare(a.date))
-        const gs  = sortBy(gsSnap.docs.map(d => ({ id: d.id, ...d.data() } as GameStat)))
-        const ps  = sortBy(psSnap.docs.map(d => ({ id: d.id, ...d.data() } as PracticeStat)))
-        const sw  = sortBy(swSnap.docs.map(d => ({ id: d.id, ...d.data() } as ShootingWorkout)))
-        const ib  = sortBy(ibSnap.docs.map(d => ({ id: d.id, ...d.data() } as InBodyTest)))
-        const bl  = sortBy(blSnap.docs.map(d => ({ id: d.id, ...d.data() } as BaselineTest)))
+        const docs = (snap: typeof gsSnap | null) => snap ? snap.docs : []
+        const gs  = sortBy(docs(gsSnap).map(d => ({ id: d.id, ...d.data() } as GameStat)))
+        const ps  = sortBy(docs(psSnap).map(d => ({ id: d.id, ...d.data() } as PracticeStat)))
+        const sw  = sortBy(docs(swSnap).map(d => ({ id: d.id, ...d.data() } as ShootingWorkout)))
+        const ib  = sortBy(docs(ibSnap).map(d => ({ id: d.id, ...d.data() } as InBodyTest)))
+        const bl  = sortBy(docs(blSnap).map(d => ({ id: d.id, ...d.data() } as BaselineTest)))
 
         setAllGameStats(gs)
         setAllPractice(ps)
@@ -134,9 +135,9 @@ export function usePlayerDashboard(playerId: string): DashboardData {
         setInBody(ib)
         setBaseline(bl)
 
-        if (stSnap && !stSnap.empty) {
-          setSettings({ ...stSnap.docs[0].data() } as TeamSettings)
-          const cur = (stSnap.docs[0].data() as TeamSettings).currentSeason
+        if (stSnap && docs(stSnap).length > 0) {
+          setSettings({ ...docs(stSnap)[0].data() } as TeamSettings)
+          const cur = (docs(stSnap)[0].data() as TeamSettings).currentSeason
           if (cur) setSelectedSeason(cur)
         }
 
