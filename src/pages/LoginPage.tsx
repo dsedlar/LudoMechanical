@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
+import LMLogo from '../components/LMLogo'
 
 export default function LoginPage() {
   const { signIn, error, isLoading } = useAuth()
@@ -17,13 +18,7 @@ export default function LoginPage() {
       {/* Top header bar */}
       <header className="flex items-center px-6 py-4"
               style={{ background: '#3C0019', borderBottom: '1px solid #5a0028' }}>
-        {/* VES Shield */}
-        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" className="shrink-0 mr-3">
-          <path d="M14 2L3 7v8c0 6 4.8 10.5 11 12 6.2-1.5 11-6 11-12V7L14 2z"
-                fill="#B20000" stroke="#fff" strokeWidth="1.2"/>
-          <text x="14" y="18" textAnchor="middle" fill="white"
-                fontSize="9" fontWeight="bold" fontFamily="Arial">VES</text>
-        </svg>
+        <LMLogo size={26} color="white" className="shrink-0 mr-3 opacity-90" />
         <span className="text-white font-bold text-sm tracking-wider"
               style={{ fontFamily: 'var(--font-compressed, "Arial Narrow", Arial)' }}>
           VES BASKETBALL
@@ -43,16 +38,10 @@ export default function LoginPage() {
           {/* Card header */}
           <div className="px-10 pt-10 pb-6 text-center border-b" style={{ borderColor: '#F0EDE8' }}>
             {/* Wordmark */}
-            <div className="flex items-center justify-center gap-2 mb-4">
-              <div className="w-9 h-9 rounded flex items-center justify-center shrink-0"
-                   style={{ background: '#B20000' }}>
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                  <path d="M10 1L2 5v6c0 4.5 3.4 7.5 8 9 4.6-1.5 8-4.5 8-9V5L10 1z"
-                        fill="white"/>
-                </svg>
-              </div>
-              <span className="text-2xl font-black tracking-tight"
-                    style={{ color: '#3C0019', fontFamily: 'var(--font-compressed, "Arial Narrow", Arial)', letterSpacing: '0.04em' }}>
+            <div className="flex flex-col items-center gap-3 mb-4">
+              <LMLogo size={56} color="#B20000" />
+              <span className="text-xl font-black tracking-widest"
+                    style={{ color: '#3C0019', fontFamily: 'var(--font-compressed, "Arial Narrow", Arial)', letterSpacing: '0.08em' }}>
                 LUDO MECHANICAL
               </span>
             </div>

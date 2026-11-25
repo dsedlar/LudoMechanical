@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
+import LMLogo from './LMLogo'
 import {
   LayoutDashboard, Users, Trophy, ClipboardList, BarChart2,
   MessageSquare, Calendar, FolderOpen, Settings,
@@ -61,15 +62,18 @@ export default function Sidebar() {
            style={{ background: 'var(--bg-card)', borderColor: 'var(--border)' }}>
 
       {/* Logo */}
-      <div className="px-5 py-5 border-b" style={{ borderColor: 'var(--border)' }}>
-        <p className="font-black text-white text-lg leading-tight tracking-tight"
-           style={{ fontFamily: 'var(--font-compressed)', letterSpacing: '0.03em' }}>
-          LUDO MECHANICAL
-        </p>
-        <p className="text-xs mt-0.5 font-medium tracking-widest uppercase"
-           style={{ color: 'var(--text-dim)', fontFamily: 'var(--font-gothic)', fontSize: 9 }}>
-          VES Boys Basketball
-        </p>
+      <div className="px-5 py-4 border-b flex items-center gap-3" style={{ borderColor: 'var(--border)' }}>
+        <LMLogo size={28} color="white" />
+        <div>
+          <p className="font-black text-white text-sm leading-tight tracking-tight"
+             style={{ fontFamily: 'var(--font-compressed)', letterSpacing: '0.05em' }}>
+            LUDO MECHANICAL
+          </p>
+          <p className="font-medium tracking-widest uppercase"
+             style={{ color: 'var(--text-dim)', fontFamily: 'var(--font-gothic)', fontSize: 8 }}>
+            VES Boys Basketball
+          </p>
+        </div>
       </div>
 
       {/* Nav */}
