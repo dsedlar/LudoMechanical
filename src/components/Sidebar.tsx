@@ -1,43 +1,49 @@
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
+import {
+  LayoutDashboard, Users, Trophy, ClipboardList, BarChart2,
+  MessageSquare, Calendar, FolderOpen, Settings,
+  Target, Dumbbell, Activity, GraduationCap, Home,
+  type LucideIcon,
+} from 'lucide-react'
 
-interface NavItem { to: string; label: string; icon: string }
+interface NavItem { to: string; label: string; Icon: LucideIcon }
 
 function staffNav(): NavItem[] {
   return [
-    { to: '/coach',     label: 'Dashboard', icon: '🏠' },
-    { to: '/roster',    label: 'Roster',    icon: '👥' },
-    { to: '/games',     label: 'Games',     icon: '🏀' },
-    { to: '/practice',  label: 'Practice',  icon: '📋' },
-    { to: '/reports',   label: 'Reports',   icon: '📊' },
-    { to: '/messages',  label: 'Messages',  icon: '💬' },
-    { to: '/calendar',  label: 'Calendar',  icon: '📅' },
-    { to: '/documents', label: 'Documents', icon: '📁' },
-    { to: '/settings',  label: 'Settings',  icon: '⚙️' },
+    { to: '/coach',     label: 'Dashboard', Icon: LayoutDashboard },
+    { to: '/roster',    label: 'Roster',    Icon: Users           },
+    { to: '/games',     label: 'Games',     Icon: Trophy          },
+    { to: '/practice',  label: 'Practice',  Icon: ClipboardList   },
+    { to: '/reports',   label: 'Reports',   Icon: BarChart2       },
+    { to: '/messages',  label: 'Messages',  Icon: MessageSquare   },
+    { to: '/calendar',  label: 'Calendar',  Icon: Calendar        },
+    { to: '/documents', label: 'Documents', Icon: FolderOpen      },
+    { to: '/settings',  label: 'Settings',  Icon: Settings        },
   ]
 }
 
 function playerNav(): NavItem[] {
   return [
-    { to: '/dashboard',  label: 'Dashboard',  icon: '🏠' },
-    { to: '/games',      label: 'Game Stats', icon: '🏀' },
-    { to: '/shooting',   label: 'Shooting',   icon: '🎯' },
-    { to: '/strength',   label: 'Strength',   icon: '💪' },
-    { to: '/body',       label: 'Body Comp',  icon: '📏' },
-    { to: '/college',    label: 'Recruiting', icon: '🎓' },
-    { to: '/messages',   label: 'Messages',   icon: '💬' },
-    { to: '/calendar',   label: 'Calendar',   icon: '📅' },
-    { to: '/settings',   label: 'Settings',   icon: '⚙️' },
+    { to: '/dashboard', label: 'Home',       Icon: Home           },
+    { to: '/games',     label: 'Game Stats', Icon: Trophy         },
+    { to: '/shooting',  label: 'Shooting',   Icon: Target         },
+    { to: '/strength',  label: 'Strength',   Icon: Dumbbell       },
+    { to: '/body',      label: 'Body Comp',  Icon: Activity       },
+    { to: '/college',   label: 'Recruiting', Icon: GraduationCap  },
+    { to: '/messages',  label: 'Messages',   Icon: MessageSquare  },
+    { to: '/calendar',  label: 'Calendar',   Icon: Calendar       },
+    { to: '/settings',  label: 'Settings',   Icon: Settings       },
   ]
 }
 
 function parentNav(): NavItem[] {
   return [
-    { to: '/schedule',  label: 'Schedule',  icon: '📅' },
-    { to: '/messages',  label: 'Messages',  icon: '💬' },
-    { to: '/documents', label: 'Documents', icon: '📁' },
-    { to: '/settings',  label: 'Settings',  icon: '⚙️' },
+    { to: '/schedule',  label: 'Schedule',  Icon: Calendar       },
+    { to: '/messages',  label: 'Messages',  Icon: MessageSquare  },
+    { to: '/documents', label: 'Documents', Icon: FolderOpen     },
+    { to: '/settings',  label: 'Settings',  Icon: Settings       },
   ]
 }
 
@@ -56,31 +62,33 @@ export default function Sidebar() {
 
       {/* Logo */}
       <div className="px-5 py-5 border-b" style={{ borderColor: 'var(--border)' }}>
-        <p className="font-black text-white text-lg leading-tight">Ludo Mechanical</p>
-        <p className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>
+        <p className="font-black text-white text-lg leading-tight tracking-tight"
+           style={{ fontFamily: 'var(--font-compressed)', letterSpacing: '0.03em' }}>
+          LUDO MECHANICAL
+        </p>
+        <p className="text-xs mt-0.5 font-medium tracking-widest uppercase"
+           style={{ color: 'var(--text-dim)', fontFamily: 'var(--font-gothic)', fontSize: 9 }}>
           VES Boys Basketball
         </p>
       </div>
 
       {/* Nav */}
       <nav className="flex-1 py-3 px-2 space-y-0.5">
-        {items.map(({ to, label, icon }) => (
+        {items.map(({ to, label, Icon }) => (
           <NavLink
             key={to}
             to={to}
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                isActive
-                  ? 'text-white'
-                  : 'hover:text-white'
+                isActive ? 'text-white' : 'hover:text-white'
               }`
             }
             style={({ isActive }) => ({
-              background: isActive ? '#B20000' : 'transparent',
+              background: isActive ? 'var(--brand)' : 'transparent',
               color:      isActive ? '#fff' : 'var(--text-muted)',
             })}
           >
-            <span className="text-base">{icon}</span>
+            <Icon size={16} strokeWidth={1.75} />
             {label}
           </NavLink>
         ))}
@@ -89,7 +97,7 @@ export default function Sidebar() {
       {/* User */}
       <div className="px-4 py-4 border-t" style={{ borderColor: 'var(--border)' }}>
         <p className="text-sm font-semibold text-white truncate">{currentUser.displayName}</p>
-        <p className="text-xs capitalize" style={{ color: 'var(--text-dim)' }}>{currentUser.role}</p>
+        <p className="text-xs capitalize mt-0.5" style={{ color: 'var(--text-dim)' }}>{currentUser.role}</p>
         <button
           onClick={signOut}
           className="mt-3 text-xs font-medium hover:text-white transition-colors"

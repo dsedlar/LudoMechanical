@@ -1,6 +1,13 @@
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
+import {
+  LayoutDashboard, Users, Trophy, MessageSquare, Settings,
+  Home, Target, GraduationCap, Calendar,
+  type LucideIcon,
+} from 'lucide-react'
+
+interface MobileNavItem { to: string; label: string; Icon: LucideIcon }
 
 export default function MobileNav() {
   const { currentUser } = useAuth()
@@ -8,42 +15,46 @@ export default function MobileNav() {
 
   const role = currentUser.role
 
-  const items = isStaff(role)
+  const items: MobileNavItem[] = isStaff(role)
     ? [
-        { to: '/coach',    icon: '🏠', label: 'Home' },
-        { to: '/roster',   icon: '👥', label: 'Roster' },
-        { to: '/games',    icon: '🏀', label: 'Games' },
-        { to: '/messages', icon: '💬', label: 'Messages' },
-        { to: '/settings', icon: '⚙️', label: 'Settings' },
+        { to: '/coach',    label: 'Home',     Icon: LayoutDashboard },
+        { to: '/roster',   label: 'Roster',   Icon: Users           },
+        { to: '/games',    label: 'Games',    Icon: Trophy          },
+        { to: '/messages', label: 'Messages', Icon: MessageSquare   },
+        { to: '/settings', label: 'Settings', Icon: Settings        },
       ]
     : role === 'player' || role === 'alumni'
     ? [
-        { to: '/dashboard', icon: '🏠', label: 'Home' },
-        { to: '/games',     icon: '🏀', label: 'Stats' },
-        { to: '/shooting',  icon: '🎯', label: 'Shooting' },
-        { to: '/college',   icon: '🎓', label: 'College' },
-        { to: '/settings',  icon: '⚙️', label: 'Settings' },
+        { to: '/dashboard', label: 'Home',     Icon: Home          },
+        { to: '/games',     label: 'Stats',    Icon: Trophy        },
+        { to: '/shooting',  label: 'Shooting', Icon: Target        },
+        { to: '/college',   label: 'College',  Icon: GraduationCap },
+        { to: '/settings',  label: 'Settings', Icon: Settings      },
       ]
     : [
-        { to: '/schedule',  icon: '📅', label: 'Schedule' },
-        { to: '/messages',  icon: '💬', label: 'Messages' },
-        { to: '/settings',  icon: '⚙️', label: 'Settings' },
+        { to: '/schedule',  label: 'Schedule', Icon: Calendar     },
+        { to: '/messages',  label: 'Messages', Icon: MessageSquare },
+        { to: '/settings',  label: 'Settings', Icon: Settings     },
       ]
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 border-t flex md:hidden z-50"
          style={{ background: 'var(--bg-card)', borderColor: 'var(--border)' }}>
-      {items.map(({ to, icon, label }) => (
+      {items.map(({ to, label, Icon }) => (
         <NavLink
           key={to}
           to={to}
-          className="flex-1 flex flex-col items-center py-2 gap-0.5 text-xs font-medium transition-colors"
+          className="flex-1 flex flex-col items-center py-2.5 gap-1 text-xs font-medium transition-colors"
           style={({ isActive }) => ({
-            color: isActive ? '#B20000' : 'var(--text-dim)',
+            color: isActive ? 'var(--brand)' : 'var(--text-dim)',
           })}
         >
-          <span className="text-lg">{icon}</span>
-          {label}
+          {({ isActive }) => (
+            <>
+              <Icon size={20} strokeWidth={isActive ? 2 : 1.5} />
+              <span>{label}</span>
+            </>
+          )}
         </NavLink>
       ))}
     </nav>
