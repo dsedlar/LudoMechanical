@@ -214,14 +214,23 @@ function SeasonsSection({ teamId }: { teamId: string }) {
   async function addSeason() {
     const s = newSeason.trim()
     if (!s || allSeasons.includes(s)) { setAddingNew(false); setNewSeason(''); return }
-    // Add this season to any existing active player's list
     setAddingNew(false)
     setNewSeason('')
     setExpanded(s)
-    // Season is now part of the UI — no extra DB record needed (derived from player data)
-    // Auto-set as current if no current season set
     if (!currentSeason) await setAsCurrent(s)
   }
+
+  // Build a list of selectable seasons (last 8 years) not already in the list
+  const seasonOptions = (() => {
+    const opts: string[] = []
+    const now = new Date()
+    const curYear = now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1
+    for (let y = curYear + 1; y >= curYear - 7; y--) {
+      const label = `${y}-${String(y + 1).slice(2)}`
+      if (!allSeasons.includes(label)) opts.push(label)
+    }
+    return opts
+  })()
 
   if (!loaded) return (
     <div className="rounded-2xl p-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
@@ -244,23 +253,23 @@ function SeasonsSection({ teamId }: { teamId: string }) {
         </button>
       </div>
 
-      {/* Add season input */}
+      {/* Add season dropdown */}
       {addingNew && (
         <div className="px-4 py-3 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)', background: 'var(--bg-raised)' }}>
-          <input
+          <select
             autoFocus
             value={newSeason}
             onChange={e => setNewSeason(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter') addSeason(); if (e.key === 'Escape') { setAddingNew(false); setNewSeason('') } }}
-            placeholder="e.g. 2024-25"
-            className="flex-1 px-3 py-2 rounded-xl text-sm outline-none"
-            style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', color: 'var(--text)' }}
-          />
-          <button onClick={addSeason}
-                  className="px-3 py-2 rounded-xl text-sm font-bold text-white"
-                  style={{ background: '#B20000' }}>Add</button>
+            className="flex-1 px-3 py-2.5 rounded-xl text-sm outline-none appearance-none"
+            style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', color: newSeason ? 'var(--text)' : 'var(--text-dim)' }}>
+            <option value="">Select a season…</option>
+            {seasonOptions.map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
+          <button onClick={addSeason} disabled={!newSeason}
+                  className="px-4 py-2.5 rounded-xl text-sm font-bold text-white flex-shrink-0"
+                  style={{ background: '#B20000', opacity: newSeason ? 1 : 0.4 }}>Add</button>
           <button onClick={() => { setAddingNew(false); setNewSeason('') }}
-                  className="px-3 py-2 rounded-xl text-sm font-bold"
+                  className="px-3 py-2.5 rounded-xl text-sm font-bold flex-shrink-0"
                   style={{ background: 'var(--bg-accent)', color: 'var(--text-muted)' }}>✕</button>
         </div>
       )}
