@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useTeamGames, statsForGame } from '../hooks/useTeamGames'
 import { isStaff } from '../types'
@@ -403,6 +403,265 @@ function GameDetailModal({ game, stats, players, onClose }: {
   )
 }
 
+// ─── One representative stat row per game ─────────────────────────────────────
+function repRowsFor(stats: GameStat[]): GameStat[] {
+  const seen = new Map<string, GameStat>()
+  for (const s of stats) {
+    const key = `${s.date.split('T')[0]}-${s.opponent.toLowerCase().trim()}`
+    if (!seen.has(key)) seen.set(key, s)
+  }
+  return Array.from(seen.values()).sort((a, b) => a.date.localeCompare(b.date))
+}
+
+function perScore(s: GameStat): number {
+  if (s.minutes === 0) return 0
+  const gp = 1
+  return (
+    s.pts + (s.oreb + s.dreb) + s.ast * 1.5 + s.stl * 2 + s.blk * 2 - s.to * 1.5
+  ) / gp
+}
+
+// ─── Team Shooting Card ───────────────────────────────────────────────────────
+function TeamShootingCard({ stats }: { stats: GameStat[] }) {
+  if (stats.length === 0) return null
+  const sum = (fn: (s: GameStat) => number) => stats.reduce((a, s) => a + fn(s), 0)
+  const fgm = sum(s => s.fgm),  fga = sum(s => s.fga)
+  const fgm2 = sum(s => s.fgm2), fga2 = sum(s => s.fga2)
+  const fgm3 = sum(s => s.fgm3), fga3 = sum(s => s.fga3)
+  const ftm  = sum(s => s.ftm),  fta  = sum(s => s.fta)
+
+  const cells = [
+    { label: 'FG%',  made: fgm,  att: fga,  t1: 0.45, t2: 0.38 },
+    { label: '2PT%', made: fgm2, att: fga2, t1: 0.48, t2: 0.40 },
+    { label: '3PT%', made: fgm3, att: fga3, t1: 0.33, t2: 0.27 },
+    { label: 'FT%',  made: ftm,  att: fta,  t1: 0.70, t2: 0.55 },
+  ]
+
+  return (
+    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)' }}>
+      <div className="px-4 py-3 border-b flex items-center gap-2" style={{ borderColor: '#1F2937' }}>
+        <span className="text-base">🎯</span>
+        <span className="text-xs font-bold tracking-widest text-white">TEAM SHOOTING</span>
+      </div>
+      <div className="flex border-b" style={{ borderColor: '#1F2937' }}>
+        {cells.map((c, i) => {
+          const val = c.att > 0 ? c.made / c.att : null
+          const color = val != null ? effColor(val, c.t1, c.t2) : '#374151'
+          return (
+            <div key={c.label} className="flex-1 text-center py-4 relative">
+              {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: '#1F2937' }} />}
+              <div className="text-xl font-black" style={{ color: val != null ? color : '#374151' }}>
+                {val != null ? pct(val) : '—'}
+              </div>
+              <div className="text-xs font-bold tracking-wider mt-0.5" style={{ color: '#6B7280' }}>{c.label}</div>
+              <div className="text-xs mt-1 font-mono" style={{ color: '#374151' }}>
+                {c.att > 0 ? `${c.made}/${c.att}` : '—'}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+// ─── Quarter Averages Card ────────────────────────────────────────────────────
+function QuarterAvgsCard({ stats }: { stats: GameStat[] }) {
+  const reps = repRowsFor(stats).filter(s =>
+    (s.q1Team ?? 0) + (s.q2Team ?? 0) + (s.q3Team ?? 0) + (s.q4Team ?? 0) > 0
+  )
+  if (reps.length < 2) return null
+
+  const g = reps.length
+  const avg = (fn: (s: GameStat) => number) => reps.reduce((a, s) => a + fn(s), 0) / g
+
+  const quarters = [
+    { label: 'Q1', team: avg(s => s.q1Team ?? 0), opp: avg(s => s.q1Opp ?? 0) },
+    { label: 'Q2', team: avg(s => s.q2Team ?? 0), opp: avg(s => s.q2Opp ?? 0) },
+    { label: 'Q3', team: avg(s => s.q3Team ?? 0), opp: avg(s => s.q3Opp ?? 0) },
+    { label: 'Q4', team: avg(s => s.q4Team ?? 0), opp: avg(s => s.q4Opp ?? 0) },
+  ]
+
+  return (
+    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)' }}>
+      <div className="px-4 py-3 border-b flex items-center justify-between" style={{ borderColor: '#1F2937' }}>
+        <div className="flex items-center gap-2">
+          <span className="text-base">📈</span>
+          <span className="text-xs font-bold tracking-widest text-white">QUARTER AVERAGES</span>
+        </div>
+        <span className="text-xs" style={{ color: '#6B7280' }}>{g} games</span>
+      </div>
+      <div className="flex">
+        <div className="w-12 py-3 pl-4 flex flex-col justify-around gap-3">
+          <div className="text-xs font-black" style={{ color: '#BE123C' }}>VES</div>
+          <div className="text-xs font-black" style={{ color: '#6B7280' }}>OPP</div>
+        </div>
+        {quarters.map((q, i) => {
+          const ahead = q.team > q.opp
+          return (
+            <div key={q.label} className="flex-1 text-center py-3 relative">
+              {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: '#1F2937' }} />}
+              <div className="text-xs font-bold tracking-wider mb-2" style={{ color: '#374151' }}>{q.label}</div>
+              <div className="text-lg font-black"
+                   style={{ color: ahead ? '#34D399' : q.team === q.opp ? '#9CA3AF' : '#fff' }}>
+                {fmt1(q.team)}
+              </div>
+              <div className="text-lg font-black mt-1"
+                   style={{ color: !ahead ? '#EF4444' : '#9CA3AF' }}>
+                {fmt1(q.opp)}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+// ─── Offensive Breakdown Card ─────────────────────────────────────────────────
+function OffensiveBreakdownCard({ stats }: { stats: GameStat[] }) {
+  const reps = repRowsFor(stats)
+  if (reps.length === 0) return null
+
+  const g = reps.length
+  const transPPG  = reps.reduce((a, s) => a + (s.transitionPts   ?? 0), 0) / g
+  const paintPPG  = reps.reduce((a, s) => a + (s.paintPts        ?? 0), 0) / g
+  const scPPG     = reps.reduce((a, s) => a + (s.secondChancePts ?? 0), 0) / g
+  const pppRows   = reps.filter(s => (s.teamPPP ?? 0) > 0)
+  const pppAvg    = pppRows.length > 0 ? pppRows.reduce((a, s) => a + (s.teamPPP ?? 0), 0) / pppRows.length : 0
+
+  if (transPPG === 0 && paintPPG === 0 && scPPG === 0 && pppAvg === 0) return null
+
+  const tiles = [
+    pppAvg    > 0 && { label: 'AVG PPP',    value: pppAvg.toFixed(2),    color: pppAvg >= 1.00 ? '#34D399' : pppAvg >= 0.90 ? '#F59E0B' : '#EF4444' },
+    transPPG  > 0 && { label: 'TRANS/G',    value: fmt1(transPPG),        color: '#9CA3AF' },
+    paintPPG  > 0 && { label: 'PAINT/G',    value: fmt1(paintPPG),        color: '#9CA3AF' },
+    scPPG     > 0 && { label: '2ND CH/G',   value: fmt1(scPPG),           color: '#9CA3AF' },
+  ].filter(Boolean) as { label: string; value: string; color: string }[]
+
+  return (
+    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)' }}>
+      <div className="px-4 py-3 border-b flex items-center gap-2" style={{ borderColor: '#1F2937' }}>
+        <span className="text-base">⚡</span>
+        <span className="text-xs font-bold tracking-widest text-white">OFFENSIVE BREAKDOWN</span>
+      </div>
+      <div className="flex">
+        {tiles.map((t, i) => (
+          <div key={t.label} className="flex-1 text-center py-4 relative">
+            {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: '#1F2937' }} />}
+            <div className="text-xl font-black" style={{ color: t.color }}>{t.value}</div>
+            <div className="text-xs font-bold tracking-wider mt-1" style={{ color: '#6B7280' }}>{t.label}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// ─── Player Efficiency Rankings ───────────────────────────────────────────────
+interface PlayerEff {
+  playerId: string
+  gp: number
+  ppg: number
+  rpg: number
+  apg: number
+  efg: number
+  per: number
+  avgPlusMinus: number
+}
+
+function PlayerEfficiencyCard({ stats, players }: { stats: GameStat[]; players: Player[] }) {
+  const rankings = useMemo<PlayerEff[]>(() => {
+    const byPlayer = new Map<string, GameStat[]>()
+    for (const s of stats) {
+      const arr = byPlayer.get(s.playerId) ?? []
+      arr.push(s)
+      byPlayer.set(s.playerId, arr)
+    }
+
+    const result: PlayerEff[] = []
+    byPlayer.forEach((pStats, playerId) => {
+      const gp  = pStats.length
+      if (gp === 0) return
+      const sum = (fn: (s: GameStat) => number) => pStats.reduce((a, s) => a + fn(s), 0)
+      const fgm  = sum(s => s.fgm),  fga  = sum(s => s.fga)
+      const fgm3 = sum(s => s.fgm3)
+      const efg  = fga > 0 ? (fgm + 0.5 * fgm3) / fga : 0
+      const perTotal = pStats.reduce((a, s) => a + perScore(s), 0)
+      result.push({
+        playerId,
+        gp,
+        ppg:          sum(s => s.pts) / gp,
+        rpg:          sum(s => s.oreb + s.dreb) / gp,
+        apg:          sum(s => s.ast) / gp,
+        efg,
+        per:          perTotal / gp,
+        avgPlusMinus: sum(s => s.plusMinus) / gp,
+      })
+    })
+
+    return result.sort((a, b) => b.per - a.per)
+  }, [stats])
+
+  if (rankings.length === 0) return null
+
+  const playerMap = new Map(players.map(p => [p.id, p]))
+
+  return (
+    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)' }}>
+      <div className="px-4 py-3 border-b" style={{ borderColor: '#1F2937' }}>
+        <span className="text-xs font-bold tracking-widest text-white">PLAYER EFFICIENCY</span>
+      </div>
+
+      {/* Column headers */}
+      <div className="grid px-4 py-2 text-xs font-bold tracking-wider border-b"
+           style={{ gridTemplateColumns: '1fr 2rem 2.5rem 2.5rem 2.5rem 3rem 3rem 3rem', borderColor: '#1F2937', color: '#6B7280' }}>
+        <span>PLAYER</span>
+        <span className="text-center">GP</span>
+        <span className="text-center">PPG</span>
+        <span className="text-center">RPG</span>
+        <span className="text-center">APG</span>
+        <span className="text-center">EFG%</span>
+        <span className="text-center">PER</span>
+        <span className="text-center">+/-</span>
+      </div>
+
+      {rankings.map((r, i) => {
+        const p = playerMap.get(r.playerId)
+        const name = p ? p.name.split(' ').slice(-1)[0] : r.playerId.slice(0, 6)
+        const num  = p?.number ?? ''
+        return (
+          <div key={r.playerId}
+               className="grid items-center px-4 py-2.5 border-b last:border-0 hover:bg-white/5"
+               style={{ gridTemplateColumns: '1fr 2rem 2.5rem 2.5rem 2.5rem 3rem 3rem 3rem', borderColor: '#1F2937' }}>
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-xs w-4 font-bold" style={{ color: '#6B7280' }}>{i + 1}</span>
+              {num && <span className="text-xs font-black shrink-0" style={{ color: '#BE123C' }}>#{num}</span>}
+              <span className="text-sm font-semibold text-white truncate">{name}</span>
+            </div>
+            <span className="text-center text-sm" style={{ color: '#9CA3AF' }}>{r.gp}</span>
+            <span className="text-center text-sm font-bold text-white">{fmt1(r.ppg)}</span>
+            <span className="text-center text-sm" style={{ color: '#D1D5DB' }}>{fmt1(r.rpg)}</span>
+            <span className="text-center text-sm" style={{ color: '#D1D5DB' }}>{fmt1(r.apg)}</span>
+            <span className="text-center text-sm font-semibold"
+                  style={{ color: effColor(r.efg, 0.52, 0.40) }}>
+              {r.efg > 0 ? pct(r.efg) : '—'}
+            </span>
+            <span className="text-center text-sm font-bold"
+                  style={{ color: r.per >= 15 ? '#34D399' : r.per >= 10 ? '#F59E0B' : '#9CA3AF' }}>
+              {fmt1(r.per)}
+            </span>
+            <span className="text-center text-sm font-semibold"
+                  style={{ color: r.avgPlusMinus > 0 ? '#34D399' : r.avgPlusMinus < 0 ? '#EF4444' : '#6B7280' }}>
+              {r.avgPlusMinus > 0 ? `+${fmt1(r.avgPlusMinus)}` : fmt1(r.avgPlusMinus)}
+            </span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function GamesPage() {
   const { currentUser } = useAuth()
@@ -483,6 +742,16 @@ export default function GamesPage() {
             </p>
           )}
         </div>
+      )}
+
+      {/* Additional season cards */}
+      {seasonStats.length > 0 && (
+        <>
+          <TeamShootingCard stats={seasonStats} />
+          <QuarterAvgsCard stats={seasonStats} />
+          <OffensiveBreakdownCard stats={seasonStats} />
+          <PlayerEfficiencyCard stats={seasonStats} players={players} />
+        </>
       )}
 
       {/* Game Log */}
