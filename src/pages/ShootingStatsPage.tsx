@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
 import {
@@ -27,31 +27,89 @@ function TypeBadge({ type }: { type: WorkoutType }) {
   )
 }
 
-// ─── Team summary strip ───────────────────────────────────────────────────────
-function TeamSummary({ workouts }: { workouts: ShootingWorkout[] }) {
-  const ftW   = workouts.filter(w => w.workoutType === 'Free Throws')
-  const ftM   = ftW.reduce((n, w) => n + (w.ftMakes ?? 0), 0)
-  const ftA   = ftW.reduce((n, w) => n + (w.ftAttempts ?? 0), 0)
+// ─── Team Overview Card ───────────────────────────────────────────────────────
+function TeamOverviewCard({ workouts, summaries }: {
+  workouts: ShootingWorkout[]
+  summaries: PlayerShootingSummary[]
+}) {
+  const bayW = workouts.filter(w => w.workoutType === 'Baylor')
+  const ftW  = workouts.filter(w => w.workoutType === 'Free Throws')
+  const hcW  = workouts.filter(w => w.workoutType === 'HomeCourt+')
 
-  let fg3M = 0, fg3A = 0
+  const ftM = ftW.reduce((n, w) => n + (w.ftMakes ?? 0), 0)
+  const ftA = ftW.reduce((n, w) => n + (w.ftAttempts ?? 0), 0)
+
+  let fg3M = 0, fg3A = 0, totalMade = 0, totalAtt = 0
   for (const w of workouts) {
     if (w.workoutType === 'Baylor' && w.baylorMakes != null) {
       fg3M += w.baylorMakes; fg3A += baylorTarget(w)
+      totalMade += w.baylorMakes; totalAtt += baylorTarget(w)
+    } else if (w.workoutType === 'Free Throws') {
+      totalMade += w.ftMakes ?? 0; totalAtt += w.ftAttempts ?? 0
     } else if (w.workoutType === 'HomeCourt+') {
       fg3M += w.hcFg3Made ?? 0; fg3A += w.hcFg3Att ?? 0
+      totalMade += (w.hcFg2Made ?? 0) + (w.hcFg3Made ?? 0)
+      totalAtt  += (w.hcFg2Att  ?? 0) + (w.hcFg3Att  ?? 0)
     }
   }
 
-  const bayW = workouts.filter(w => w.workoutType === 'Baylor' && w.baylorMakes != null)
-  const avgBaylor = bayW.length > 0
-    ? bayW.reduce((n, w) => n + (w.baylorMakes ?? 0), 0) / bayW.length
+  const avgBaylor = bayW.filter(w => w.baylorMakes != null).length > 0
+    ? bayW.reduce((n, w) => n + (w.baylorMakes ?? 0), 0) / bayW.filter(w => w.baylorMakes != null).length
     : null
 
+  const topStreak = summaries.reduce((m, s) => Math.max(m, s.currentStreak), 0)
+  const topStreakPlayer = summaries.find(s => s.currentStreak === topStreak && topStreak > 0)
+
   return (
-    <div className="grid grid-cols-3 gap-3 mb-4">
-      <Tile label="TEAM FT%" value={ftA > 0 ? pct(ftM / ftA) : '—'} sub={`${ftM}/${ftA}`} />
-      <Tile label="TEAM 3FG%" value={fg3A > 0 ? pct(fg3M / fg3A) : '—'} sub={`${fg3M}/${fg3A}`} />
-      <Tile label="AVG BAYLOR" value={avgBaylor != null ? avgBaylor.toFixed(1) : '—'} sub="makes/session" />
+    <div className="rounded-2xl overflow-hidden mb-4"
+         style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+      {/* Header */}
+      <div className="px-4 py-3 border-b flex items-center justify-between" style={{ borderColor: '#1F2937' }}>
+        <span className="text-xs font-bold tracking-widest text-white">TEAM OVERVIEW</span>
+        <span className="text-xs" style={{ color: '#6B7280' }}>{workouts.length} sessions · {totalMade} makes</span>
+      </div>
+
+      {/* Row 1: FT% · 3FG% · Overall% · Avg Baylor */}
+      <div className="grid grid-cols-4 gap-0 border-b" style={{ borderColor: '#1F2937' }}>
+        {[
+          { label: 'FT%',      value: ftA  > 0 ? pct(ftM  / ftA)  : '—', sub: `${ftM}/${ftA}`,     color: ftA  > 0 ? (ftM/ftA  >= 0.75 ? '#34D399' : ftM/ftA  >= 0.65 ? '#F59E0B' : '#EF4444') : '#374151' },
+          { label: '3FG%',     value: fg3A > 0 ? pct(fg3M / fg3A) : '—', sub: `${fg3M}/${fg3A}`,   color: fg3A > 0 ? (fg3M/fg3A >= 0.35 ? '#34D399' : fg3M/fg3A >= 0.27 ? '#F59E0B' : '#EF4444') : '#374151' },
+          { label: 'OVERALL%', value: totalAtt > 0 ? pct(totalMade / totalAtt) : '—', sub: `${totalMade}/${totalAtt}`, color: '#9CA3AF' },
+          { label: 'AVG BAY',  value: avgBaylor != null ? avgBaylor.toFixed(1) : '—', sub: 'makes/sess', color: avgBaylor != null ? (avgBaylor >= 60 ? '#34D399' : avgBaylor >= 45 ? '#F59E0B' : '#EF4444') : '#374151' },
+        ].map((t, i) => (
+          <div key={t.label} className="relative text-center py-3 px-1">
+            {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: '#1F2937' }} />}
+            <div className="text-base font-black" style={{ color: t.color }}>{t.value}</div>
+            <div className="text-xs font-bold tracking-wider mt-0.5" style={{ color: '#6B7280' }}>{t.label}</div>
+            <div className="text-xs mt-0.5 font-mono" style={{ color: '#374151' }}>{t.sub}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Row 2: Session type counts + top streak */}
+      <div className="flex gap-0">
+        {[
+          { label: '🔥 Baylor',    value: bayW.length, color: WORKOUT_TYPE_COLOR['Baylor'] },
+          { label: '🏆 Free Throw', value: ftW.length,  color: WORKOUT_TYPE_COLOR['Free Throws'] },
+          { label: '🎯 HC+',       value: hcW.length,  color: WORKOUT_TYPE_COLOR['HomeCourt+'] },
+          { label: '🔁 Top Streak', value: topStreak > 0 ? `${topStreak}d` : '—', color: topStreak >= 7 ? '#34D399' : topStreak >= 3 ? '#F59E0B' : '#9CA3AF' },
+        ].map((t, i) => (
+          <div key={t.label} className="flex-1 text-center py-3 relative">
+            {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: '#1F2937' }} />}
+            <div className="text-lg font-black" style={{ color: t.color }}>{t.value}</div>
+            <div className="text-xs mt-0.5" style={{ color: '#6B7280' }}>{t.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Top streak callout */}
+      {topStreakPlayer && (
+        <div className="border-t px-4 py-2 flex items-center gap-2" style={{ borderColor: '#1F2937' }}>
+          <span className="text-sm">🔥</span>
+          <span className="text-xs" style={{ color: '#6B7280' }}>Longest active streak:</span>
+          <span className="text-xs font-bold" style={{ color: '#F97316' }}>{topStreak} days</span>
+        </div>
+      )}
     </div>
   )
 }
@@ -240,42 +298,94 @@ function DetailRow({ label, value, color, big }: { label: string; value: string;
   )
 }
 
-// ─── Player Leaderboard ───────────────────────────────────────────────────────
-function Leaderboard({ summaries, players }: {
+// ─── Tabbed Player Leaderboard ────────────────────────────────────────────────
+function TabbedLeaderboard({ summaries, players }: {
   summaries: PlayerShootingSummary[]
   players: Map<string, Player>
 }) {
-  const getName = (id: string) => players.get(id)?.name ?? id.slice(0, 8)
+  const [tab, setTab] = useState<'active' | 'rankings'>('active')
+  const getName = (id: string) => {
+    const p = players.get(id)
+    return p ? p.name : id.slice(0, 8)
+  }
+  const getNum = (id: string) => players.get(id)?.number ?? ''
+
+  const mostActive = useMemo(() =>
+    [...summaries].sort((a, b) => {
+      if (b.totalWorkouts !== a.totalWorkouts) return b.totalWorkouts - a.totalWorkouts
+      return b.currentStreak - a.currentStreak
+    }), [summaries])
+
+  const byMakes = useMemo(() =>
+    [...summaries].sort((a, b) => {
+      if (b.totalMade !== a.totalMade) return b.totalMade - a.totalMade
+      const aFg3 = a.fg3Att > 0 ? a.fg3Made / a.fg3Att : 0
+      const bFg3 = b.fg3Att > 0 ? b.fg3Made / b.fg3Att : 0
+      return bFg3 - aFg3
+    }), [summaries])
+
+  const rows = tab === 'active' ? mostActive : byMakes
 
   return (
     <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
-      <div className="px-4 py-3 border-b" style={{ borderColor: '#1F2937' }}>
-        <span className="text-xs font-bold tracking-widest" style={{ color: '#6B7280' }}>PLAYER LEADERBOARD</span>
+      {/* Tab header */}
+      <div className="flex border-b" style={{ borderColor: '#1F2937' }}>
+        {([
+          { key: 'active',   label: '🔥 Most Active' },
+          { key: 'rankings', label: '🏆 Rankings' },
+        ] as const).map(t => (
+          <button key={t.key} onClick={() => setTab(t.key)}
+                  className="flex-1 py-3 text-xs font-bold tracking-wider transition-colors"
+                  style={{
+                    color: tab === t.key ? '#8B5CF6' : '#6B7280',
+                    borderBottom: tab === t.key ? '2px solid #8B5CF6' : '2px solid transparent',
+                  }}>
+            {t.label}
+          </button>
+        ))}
       </div>
-      {summaries.map((s, i) => {
-        const ftPctVal = s.ftAttempts > 0 ? s.ftMakes / s.ftAttempts : null
-        const fg3PctVal = s.fg3Att > 0 ? s.fg3Made / s.fg3Att : null
+
+      {/* Column headers */}
+      <div className="grid px-4 py-2 text-xs font-bold tracking-wider border-b"
+           style={{ gridTemplateColumns: '1fr 3rem 3rem 3rem', borderColor: '#1F2937', color: '#6B7280' }}>
+        <span>PLAYER</span>
+        <span className="text-center">{tab === 'active' ? 'SESS' : 'MAKES'}</span>
+        <span className="text-center">FT%</span>
+        <span className="text-center">3FG%</span>
+      </div>
+
+      {rows.map((s, i) => {
+        const ftPctVal  = s.ftAttempts > 0 ? s.ftMakes  / s.ftAttempts : null
+        const fg3PctVal = s.fg3Att     > 0 ? s.fg3Made  / s.fg3Att    : null
+        const primary   = tab === 'active' ? s.totalWorkouts : s.totalMade
         return (
-          <div key={s.playerId} className="flex items-center gap-3 px-4 py-3 border-b last:border-b-0"
-               style={{ borderColor: '#1F2937' }}>
-            <span className="text-sm font-black w-5 text-center" style={{ color: i < 3 ? '#BE123C' : '#374151' }}>
-              {i + 1}
-            </span>
-            <div className="flex-1 min-w-0">
-              <div className="text-sm font-semibold text-white truncate">{getName(s.playerId)}</div>
-              <div className="text-xs mt-0.5" style={{ color: '#6B7280' }}>
-                {s.totalWorkouts} workouts · {s.currentStreak > 0 ? `🔥 ${s.currentStreak}-day streak` : `${s.daysThisMonth} days this month`}
+          <div key={s.playerId}
+               className="grid items-center px-4 py-2.5 border-b last:border-b-0 hover:bg-white/5"
+               style={{ gridTemplateColumns: '1fr 3rem 3rem 3rem', borderColor: '#1F2937' }}>
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-xs w-4 font-black" style={{ color: i < 3 ? '#BE123C' : '#374151' }}>{i + 1}</span>
+              {getNum(s.playerId) && (
+                <span className="text-xs font-black shrink-0" style={{ color: '#6B7280' }}>#{getNum(s.playerId)}</span>
+              )}
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-white truncate">{getName(s.playerId)}</div>
+                {tab === 'active' && s.currentStreak > 0 && (
+                  <div className="text-xs" style={{ color: '#F97316' }}>🔥 {s.currentStreak}-day streak</div>
+                )}
+                {tab === 'active' && s.currentStreak === 0 && (
+                  <div className="text-xs" style={{ color: '#374151' }}>{s.daysThisMonth}d this month</div>
+                )}
               </div>
             </div>
-            <div className="text-right shrink-0">
-              {ftPctVal != null && (
-                <div className="text-xs text-white">FT {pct(ftPctVal, 0)}</div>
-              )}
-              {fg3PctVal != null && (
-                <div className="text-xs text-white">3FG {pct(fg3PctVal, 0)}</div>
-              )}
-              <div className="text-xs" style={{ color: '#6B7280' }}>{s.totalMade} makes</div>
-            </div>
+            <span className="text-center text-sm font-black text-white">{primary}</span>
+            <span className="text-center text-xs font-semibold"
+                  style={{ color: ftPctVal != null ? (ftPctVal >= 0.75 ? '#34D399' : ftPctVal >= 0.65 ? '#F59E0B' : '#EF4444') : '#374151' }}>
+              {ftPctVal != null ? pct(ftPctVal, 0) : '—'}
+            </span>
+            <span className="text-center text-xs font-semibold"
+                  style={{ color: fg3PctVal != null ? (fg3PctVal >= 0.35 ? '#34D399' : fg3PctVal >= 0.27 ? '#F59E0B' : '#EF4444') : '#374151' }}>
+              {fg3PctVal != null ? pct(fg3PctVal, 0) : '—'}
+            </span>
           </div>
         )
       })}
@@ -333,7 +443,7 @@ export default function ShootingStatsPage() {
         <EmptyState onLog={() => setShowLog(true)} />
       ) : (
         <>
-          {canStaff && <TeamSummary workouts={workouts} />}
+          {canStaff && <TeamOverviewCard workouts={workouts} summaries={summaries} />}
 
           {/* Type filter pills */}
           <div className="flex gap-2 mb-4 flex-wrap">
@@ -370,7 +480,7 @@ export default function ShootingStatsPage() {
 
           {/* Staff leaderboard */}
           {canStaff && summaries.length > 0 && (
-            <Leaderboard summaries={summaries} players={players} />
+            <TabbedLeaderboard summaries={summaries} players={players} />
           )}
         </>
       )}
