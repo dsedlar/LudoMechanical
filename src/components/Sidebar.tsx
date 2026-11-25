@@ -69,7 +69,7 @@ export default function Sidebar() {
             LUDO MECHANICAL
           </p>
           <p className="font-medium tracking-widest uppercase"
-             style={{ color: 'var(--text-dim)', fontFamily: 'var(--font-gothic)', fontSize: 8 }}>
+             style={{ color: '#64748B', fontFamily: 'var(--font-gothic)', fontSize: 8 }}>
             VES Boys Basketball
           </p>
         </div>
@@ -88,7 +88,7 @@ export default function Sidebar() {
             }
             style={({ isActive }) => ({
               background: isActive ? 'var(--brand)' : 'transparent',
-              color:      isActive ? '#fff' : 'var(--text-muted)',
+              color:      isActive ? '#fff' : '#94A3B8',
             })}
           >
             <Icon size={16} strokeWidth={1.75} />
@@ -100,11 +100,11 @@ export default function Sidebar() {
       {/* User */}
       <div className="px-4 py-4 border-t" style={{ borderColor: '#1E2D3D' }}>
         <p className="text-sm font-semibold text-white truncate">{currentUser.displayName}</p>
-        <p className="text-xs capitalize mt-0.5" style={{ color: 'var(--text-dim)' }}>{currentUser.role}</p>
+        <p className="text-xs capitalize mt-0.5" style={{ color: '#64748B' }}>{currentUser.role}</p>
         <button
           onClick={signOut}
           className="mt-3 text-xs font-medium hover:text-white transition-colors"
-          style={{ color: 'var(--text-dim)' }}
+          style={{ color: '#64748B' }}
         >
           Sign out →
         </button>
