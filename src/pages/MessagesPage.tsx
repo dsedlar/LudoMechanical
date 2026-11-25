@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect } from 'react'
-import { collection, doc, setDoc, updateDoc, deleteDoc, addDoc, serverTimestamp } from 'firebase/firestore'
+import { useState, useRef, useEffect, useMemo } from 'react'
+import { collection, doc, setDoc, updateDoc, deleteDoc, addDoc } from 'firebase/firestore'
 import { db } from '../firebase'
 import { useAuth } from '../context/AuthContext'
 import { isStaff, roleColor } from '../types'
@@ -62,16 +62,18 @@ function Avatar({ name, role, size = 8 }: { name: string; role: UserRole; size?:
 }
 
 // ─── Message Card ─────────────────────────────────────────────────────────────
-function MessageCard({ msg, currentUserId, canManage, onOpenThread, onPin, onDelete }: {
+function MessageCard({ msg, currentUserId, canManage, onOpenThread, onPin, onDelete, onEdit }: {
   msg: TeamMessage
   currentUserId: string
   canManage: boolean
   onOpenThread: () => void
   onPin: () => void
   onDelete: () => void
+  onEdit: () => void
 }) {
   const [showMenu, setShowMenu] = useState(false)
-  const mine = msg.authorId === currentUserId
+  const mine  = msg.authorId === currentUserId
+  const isNew = Date.now() - new Date(msg.createdAt).getTime() < 86400000
 
   return (
     <div className="rounded-2xl overflow-hidden relative"
@@ -95,6 +97,10 @@ function MessageCard({ msg, currentUserId, canManage, onOpenThread, onPin, onDel
               <span className="text-sm font-bold text-white">{msg.authorName}</span>
               <RoleBadge role={msg.authorRole} />
               <span className="text-xs" style={{ color: '#6B7280' }}>{timeAgo(msg.createdAt)}</span>
+              {isNew && (
+                <span className="text-xs font-bold px-1.5 py-0.5 rounded-full"
+                      style={{ background: '#34D39922', color: '#34D399' }}>NEW</span>
+              )}
             </div>
             <span className="text-xs" style={{ color: '#4B5563' }}>
               To: {audienceSummary(msg.audience ?? [])}
@@ -112,6 +118,13 @@ function MessageCard({ msg, currentUserId, canManage, onOpenThread, onPin, onDel
               {showMenu && (
                 <div className="absolute right-0 top-8 z-20 rounded-xl overflow-hidden shadow-xl min-w-[140px]"
                      style={{ background: 'var(--bg-raised)', border: '1px solid #374151' }}>
+                  {(canManage || mine) && (
+                    <button onClick={() => { onEdit(); setShowMenu(false) }}
+                            className="w-full text-left px-4 py-2.5 text-sm font-semibold hover:opacity-80"
+                            style={{ color: '#D1D5DB' }}>
+                      ✏️ Edit
+                    </button>
+                  )}
                   {canManage && (
                     <button onClick={() => { onPin(); setShowMenu(false) }}
                             className="w-full text-left px-4 py-2.5 text-sm font-semibold hover:opacity-80"
@@ -420,6 +433,63 @@ function ComposeModal({ teamId, currentUser, onSaved, onClose }: {
   )
 }
 
+// ─── Edit Message Modal ───────────────────────────────────────────────────────
+function EditMessageModal({ msg, onSaved, onClose }: {
+  msg: TeamMessage
+  onSaved: () => void
+  onClose: () => void
+}) {
+  const [body, setBody]       = useState(msg.body)
+  const [isSaving, setIsSaving] = useState(false)
+  const [error, setError]     = useState('')
+
+  async function handleSave() {
+    if (!body.trim() || isSaving) return
+    setIsSaving(true); setError('')
+    try {
+      await updateDoc(doc(db, 'teamMessages', msg.id), { body: body.trim() })
+      onSaved()
+    } catch (e: any) {
+      setError(e.message ?? 'Failed to save')
+      setIsSaving(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+         style={{ background: 'rgba(0,0,0,0.80)' }}
+         onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="w-full sm:max-w-lg flex flex-col rounded-t-3xl sm:rounded-2xl overflow-hidden"
+           style={{ background: 'var(--bg-card)' }}>
+        <div className="px-5 pt-5 pb-4 border-b flex items-center justify-between"
+             style={{ borderColor: '#1F2937' }}>
+          <h2 className="text-lg font-black text-white">Edit Message</h2>
+          <button onClick={onClose} className="text-2xl leading-none" style={{ color: '#6B7280' }}>×</button>
+        </div>
+        <div className="px-5 py-4">
+          <textarea
+            value={body}
+            onChange={e => setBody(e.target.value)}
+            rows={5}
+            className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none resize-none"
+            style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }}
+          />
+          {error && <p className="text-sm mt-2" style={{ color: '#EF4444' }}>{error}</p>}
+        </div>
+        <div className="px-5 pb-5 flex gap-3">
+          <button onClick={onClose} className="flex-1 py-3 rounded-xl text-sm font-bold"
+                  style={{ background: 'var(--bg-raised)', color: '#9CA3AF' }}>Cancel</button>
+          <button onClick={handleSave} disabled={!body.trim() || isSaving}
+                  className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
+                  style={{ background: body.trim() ? '#BE123C' : '#374151' }}>
+            {isSaving ? 'Saving…' : 'Save Changes'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ─── Delete Confirm ───────────────────────────────────────────────────────────
 function DeleteConfirm({ onConfirm, onCancel, isDeleting }: {
   onConfirm: () => void; onCancel: () => void; isDeleting: boolean
@@ -464,8 +534,25 @@ export default function MessagesPage() {
   const [showCompose, setShowCompose]   = useState(false)
   const [threadMsg,   setThreadMsg]     = useState<TeamMessage | null>(null)
   const [toDelete,    setToDelete]      = useState<TeamMessage | null>(null)
+  const [toEdit,      setToEdit]        = useState<TeamMessage | null>(null)
   const [isDeleting,  setIsDeleting]    = useState(false)
   const [deleteError, setDeleteError]   = useState('')
+  const [filter,      setFilter]        = useState('all')
+
+  const FILTER_CHIPS = [
+    { key: 'all',     label: 'All',      icon: '💬' },
+    { key: 'pinned',  label: 'Pinned',   icon: '📌' },
+    { key: 'player',  label: 'Players',  icon: '🏀' },
+    { key: 'parent',  label: 'Parents',  icon: '👨‍👩‍👦' },
+    { key: 'alumni',  label: 'Alumni',   icon: '🏆' },
+    { key: 'manager', label: 'Managers', icon: '📋' },
+  ]
+
+  const filtered = useMemo(() => {
+    if (filter === 'all')    return messages
+    if (filter === 'pinned') return messages.filter(m => m.pinned)
+    return messages.filter(m => m.audience?.includes(filter))
+  }, [messages, filter])
 
   async function handlePin(msg: TeamMessage) {
     await updateDoc(doc(db, 'teamMessages', msg.id), { pinned: !msg.pinned })
@@ -504,6 +591,27 @@ export default function MessagesPage() {
         )}
       </div>
 
+      {/* Filter bar (staff only — they see all messages) */}
+      {canManage && messages.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+          {FILTER_CHIPS.map(({ key, label, icon }) => {
+            const active = filter === key
+            return (
+              <button key={key} onClick={() => setFilter(key)}
+                      className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-colors"
+                      style={{
+                        background: active ? '#BE123C' : 'var(--bg-card)',
+                        color:      active ? '#fff' : '#9CA3AF',
+                        border:     `1px solid ${active ? '#BE123C' : '#1F2937'}`,
+                      }}>
+                <span>{icon}</span>
+                <span>{label}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+
       {/* Loading */}
       {isLoading && (
         <div className="flex justify-center py-16">
@@ -538,7 +646,17 @@ export default function MessagesPage() {
       )}
 
       {/* Feed */}
-      {!isLoading && messages.map(msg => (
+      {!isLoading && filtered.length === 0 && messages.length > 0 && (
+        <div className="flex flex-col items-center justify-center py-12 gap-3">
+          <span className="text-3xl" style={{ color: '#374151' }}>🔍</span>
+          <p className="font-bold text-white">No messages in this filter</p>
+          <button onClick={() => setFilter('all')} className="text-sm" style={{ color: '#BE123C' }}>
+            Clear filter
+          </button>
+        </div>
+      )}
+
+      {!isLoading && filtered.map(msg => (
         <MessageCard
           key={msg.id}
           msg={msg}
@@ -547,6 +665,7 @@ export default function MessagesPage() {
           onOpenThread={() => setThreadMsg(msg)}
           onPin={() => handlePin(msg)}
           onDelete={() => setToDelete(msg)}
+          onEdit={() => setToEdit(msg)}
         />
       ))}
 
@@ -579,6 +698,15 @@ export default function MessagesPage() {
           onConfirm={handleDelete}
           onCancel={() => setToDelete(null)}
           isDeleting={isDeleting}
+        />
+      )}
+
+      {/* Edit modal */}
+      {toEdit && (
+        <EditMessageModal
+          msg={toEdit}
+          onSaved={() => setToEdit(null)}
+          onClose={() => setToEdit(null)}
         />
       )}
     </div>
