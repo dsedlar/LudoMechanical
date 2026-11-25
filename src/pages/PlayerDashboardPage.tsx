@@ -604,6 +604,26 @@ function CollegeSection({ player }: { player: NonNullable<ReturnType<typeof useP
 export default function PlayerDashboardPage() {
   const { currentUser } = useAuth()
   const { id: paramId } = useParams<{ id: string }>()
+  const viewerIsStaff = currentUser ? isStaff(currentUser.role) : false
+
+  // Staff on /dashboard without a :id param — they need to pick a player
+  if (viewerIsStaff && !paramId) return (
+    <div className="flex items-center justify-center min-h-96">
+      <div className="text-center space-y-3">
+        <p className="text-5xl">👤</p>
+        <p className="font-bold text-white">Select a Player</p>
+        <p className="text-sm" style={{ color: '#6B7280' }}>
+          Open a player's profile from the Roster page.
+        </p>
+        <a href="/roster"
+           className="inline-block mt-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white"
+           style={{ background: '#BE123C' }}>
+          Go to Roster →
+        </a>
+      </div>
+    </div>
+  )
+
   const playerId = paramId ?? currentUser?.linkedPlayerId ?? currentUser?.id ?? ''
 
   const {
@@ -613,8 +633,6 @@ export default function PlayerDashboardPage() {
     potdCount, casperCount, lockCount, latestInBody,
     isLoading, error,
   } = usePlayerDashboard(playerId)
-
-  const viewerIsStaff = currentUser ? isStaff(currentUser.role) : false
 
   if (isLoading) return (
     <div className="flex items-center justify-center min-h-96">
