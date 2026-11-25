@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { collection, query, where, getDocs } from 'firebase/firestore'
+import { useNavigate } from 'react-router-dom'
 import { db } from '../firebase'
 import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
@@ -8,13 +9,202 @@ import type { Player } from '../types'
 
 const TEAM_ID = 'ves-basketball'
 
+// ─── Position color helper ────────────────────────────────────────────────────
+function posColor(pos: string): string {
+  const p = pos.toUpperCase()
+  if (p.includes('G'))  return '#3B82F6'
+  if (p.includes('F'))  return '#10B981'
+  if (p.includes('C'))  return '#8B5CF6'
+  return '#6B7280'
+}
+
+// ─── Class year → grade label ─────────────────────────────────────────────────
+function gradeLabel(classYear: string): string {
+  if (!classYear) return ''
+  const yr = classYear.replace(/\D/g, '')
+  if (!yr) return classYear
+  const labels: Record<string, string> = {
+    '9': 'Fr', '10': 'So', '11': 'Jr', '12': 'Sr'
+  }
+  return labels[yr] ?? classYear
+}
+
+// ─── Player Card ──────────────────────────────────────────────────────────────
+function PlayerCard({ player, onClick }: { player: Player; onClick: () => void }) {
+  const initials = player.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()
+  const hasCollege = !!player.collegeDestination
+
+  return (
+    <button onClick={onClick}
+            className="w-full text-left rounded-2xl overflow-hidden hover:scale-[1.01] transition-transform"
+            style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+      {/* Jersey hero strip */}
+      <div className="flex items-center px-4 pt-4 pb-3 gap-3">
+        {/* Jersey number */}
+        <div className="shrink-0 w-14 text-center">
+          <div className="text-3xl font-black leading-none" style={{ color: '#BE123C' }}>
+            {player.number ? `#${player.number}` : '—'}
+          </div>
+        </div>
+
+        {/* Avatar */}
+        <div className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 overflow-hidden"
+             style={{ background: 'var(--bg-raised)' }}>
+          {player.profilePhotoURL
+            ? <img src={player.profilePhotoURL} alt={player.name} className="w-full h-full object-cover" />
+            : <span className="text-sm font-bold" style={{ color: '#BE123C' }}>{initials}</span>
+          }
+        </div>
+
+        {/* Name + position */}
+        <div className="flex-1 min-w-0">
+          <p className="font-black text-white text-sm truncate">{player.name}</p>
+          <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+            {player.position && (
+              <span className="text-xs font-bold px-1.5 py-0.5 rounded-full"
+                    style={{ background: posColor(player.position) + '22', color: posColor(player.position) }}>
+                {player.position}
+              </span>
+            )}
+            {player.classYear && (
+              <span className="text-xs font-semibold" style={{ color: '#6B7280' }}>
+                {gradeLabel(player.classYear)}
+              </span>
+            )}
+            {player.height && (
+              <span className="text-xs" style={{ color: '#374151' }}>{player.height}</span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* College destination */}
+      {hasCollege && (
+        <div className="mx-3 mb-3 px-3 py-1.5 rounded-xl flex items-center gap-2"
+             style={{ background: '#10B98112', border: '1px solid #10B98130' }}>
+          <span className="text-xs">🎓</span>
+          <span className="text-xs font-semibold truncate" style={{ color: '#34D399' }}>
+            {player.collegeDestination}
+          </span>
+        </div>
+      )}
+    </button>
+  )
+}
+
+// ─── Player Profile Modal ─────────────────────────────────────────────────────
+function PlayerProfileModal({ player, canEdit, onClose }: {
+  player: Player
+  canEdit: boolean
+  onClose: () => void
+}) {
+  const navigate   = useNavigate()
+  const initials   = player.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()
+
+  const bio: { label: string; value: string }[] = [
+    player.position     && { label: 'Position',   value: player.position },
+    player.height       && { label: 'Height',      value: player.height },
+    player.weight       && { label: 'Weight',      value: `${player.weight} lbs` },
+    player.classYear    && { label: 'Class',        value: player.classYear },
+    player.graduationYear && { label: 'Grad Year',  value: String(player.graduationYear) },
+    player.dob          && { label: 'Birthday',    value: new Date(player.dob).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) },
+    player.activeSeasons?.length > 0 && { label: 'Seasons', value: player.activeSeasons.join(', ') },
+  ].filter(Boolean) as { label: string; value: string }[]
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+         style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}
+         onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="w-full sm:max-w-sm max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl"
+           style={{ background: 'var(--bg-card)' }}>
+
+        {/* Handle */}
+        <div className="flex justify-center pt-3 pb-1 sm:hidden">
+          <div className="w-10 h-1 rounded-full" style={{ background: '#374151' }} />
+        </div>
+
+        <div className="px-5 pb-6 pt-4 space-y-4">
+          {/* Header */}
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 overflow-hidden"
+                 style={{ background: 'var(--bg-raised)' }}>
+              {player.profilePhotoURL
+                ? <img src={player.profilePhotoURL} alt={player.name} className="w-full h-full object-cover" />
+                : <span className="text-xl font-black" style={{ color: '#BE123C' }}>{initials}</span>
+              }
+            </div>
+            <div className="flex-1 min-w-0">
+              <h2 className="text-lg font-black text-white leading-tight">{player.name}</h2>
+              <div className="text-3xl font-black leading-tight" style={{ color: '#BE123C' }}>
+                {player.number ? `#${player.number}` : '—'}
+              </div>
+            </div>
+            <button onClick={onClose} className="text-2xl leading-none shrink-0" style={{ color: '#6B7280' }}>×</button>
+          </div>
+
+          {/* College destination */}
+          {player.collegeDestination && (
+            <div className="rounded-xl px-4 py-3 flex items-center gap-3"
+                 style={{ background: '#10B98112', border: '1px solid #10B98130' }}>
+              <span className="text-2xl">🎓</span>
+              <div>
+                <div className="text-xs font-bold tracking-widest" style={{ color: '#10B981' }}>COLLEGE DESTINATION</div>
+                <div className="text-sm font-black text-white mt-0.5">{player.collegeDestination}</div>
+              </div>
+            </div>
+          )}
+
+          {player.pursuingCollege && !player.collegeDestination && (
+            <div className="rounded-xl px-4 py-2.5 flex items-center gap-2"
+                 style={{ background: '#3B82F612', border: '1px solid #3B82F630' }}>
+              <span className="text-sm">🏀</span>
+              <span className="text-xs font-semibold" style={{ color: '#60A5FA' }}>Pursuing college basketball</span>
+            </div>
+          )}
+
+          {/* Bio grid */}
+          {bio.length > 0 && (
+            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #1F2937' }}>
+              {bio.map((item, i) => (
+                <div key={item.label}
+                     className="flex items-center justify-between px-4 py-2.5"
+                     style={{ borderTop: i > 0 ? '1px solid #1F2937' : undefined }}>
+                  <span className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>{item.label.toUpperCase()}</span>
+                  <span className="text-sm font-semibold text-white">{item.value}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* View stats button (staff only or self) */}
+          {canEdit && (
+            <button onClick={() => { onClose(); navigate(`/player/${player.id}`) }}
+                    className="w-full py-3 rounded-xl text-sm font-bold text-white"
+                    style={{ background: '#BE123C' }}>
+              View Full Dashboard →
+            </button>
+          )}
+
+          <button onClick={onClose}
+                  className="w-full py-2.5 rounded-xl text-sm font-semibold"
+                  style={{ background: 'var(--bg-raised)', color: '#6B7280' }}>
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─── Main Page ────────────────────────────────────────────────────────────────
 export default function RosterPage() {
   const { currentUser } = useAuth()
-  const [players, setPlayers]     = useState<Player[]>([])
-  const [isLoading, setLoading]   = useState(true)
-  const [search, setSearch]       = useState('')
-  const [showAdd, setShowAdd]     = useState(false)
-  const teamId = currentUser?.teamId ?? TEAM_ID
+  const [players, setPlayers]       = useState<Player[]>([])
+  const [isLoading, setLoading]     = useState(true)
+  const [search, setSearch]         = useState('')
+  const [selectedPlayer, setSelected] = useState<Player | null>(null)
+  const [showAdd, setShowAdd]       = useState(false)
+  const teamId  = currentUser?.teamId ?? TEAM_ID
   const canEdit = currentUser ? isStaff(currentUser.role) : false
 
   async function load() {
@@ -36,14 +226,19 @@ export default function RosterPage() {
   const filtered = players.filter(p =>
     p.name.toLowerCase().includes(search.toLowerCase()) ||
     p.number.includes(search) ||
-    (p.position ?? '').toLowerCase().includes(search.toLowerCase())
+    (p.position ?? '').toLowerCase().includes(search.toLowerCase()) ||
+    (p.classYear ?? '').toLowerCase().includes(search.toLowerCase())
   )
+
+  // Group by position for display
+  const hasPositions = filtered.some(p => p.position)
 
   if (isLoading) return <PageLoading />
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
+    <div className="p-4 max-w-4xl mx-auto">
+      {/* Page header */}
+      <div className="flex items-center justify-between mb-5">
         <div>
           <h1 className="text-2xl font-black text-white">Roster</h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--text-dim)' }}>
@@ -60,28 +255,65 @@ export default function RosterPage() {
       </div>
 
       {/* Search */}
-      <input
-        type="search"
-        placeholder="Search by name, number, position…"
-        value={search}
-        onChange={e => setSearch(e.target.value)}
-        className="w-full px-4 py-2.5 rounded-xl text-white text-sm mb-4 outline-none"
-        style={{ background: 'var(--bg-raised)' }}
-      />
-
-      {/* Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {filtered.map(player => (
-          <PlayerCard key={player.id} player={player} />
-        ))}
+      <div className="relative mb-4">
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm" style={{ color: '#6B7280' }}>🔍</span>
+        <input
+          type="search"
+          placeholder="Search by name, number, position…"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          className="w-full pl-9 pr-4 py-2.5 rounded-xl text-white text-sm outline-none"
+          style={{ background: 'var(--bg-raised)' }}
+        />
       </div>
 
-      {filtered.length === 0 && (
-        <p className="text-center py-16" style={{ color: 'var(--text-dim)' }}>
-          No players found
-        </p>
+      {/* Stats strip */}
+      {players.length > 0 && (
+        <div className="flex gap-3 mb-4 overflow-x-auto pb-1">
+          {[
+            { label: 'Players', value: String(players.length) },
+            { label: 'Guards',  value: String(players.filter(p => p.position?.toUpperCase().includes('G')).length) },
+            { label: 'Forwards', value: String(players.filter(p => p.position?.toUpperCase().includes('F')).length) },
+            { label: 'Centers', value: String(players.filter(p => p.position?.toUpperCase().includes('C')).length) },
+            { label: 'College', value: String(players.filter(p => p.collegeDestination).length) },
+          ].filter(t => t.label === 'Players' || Number(t.value) > 0).map(t => (
+            <div key={t.label} className="shrink-0 rounded-xl px-3 py-2 text-center"
+                 style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+              <div className="text-lg font-black text-white">{t.value}</div>
+              <div className="text-xs font-semibold tracking-wide" style={{ color: '#6B7280' }}>{t.label}</div>
+            </div>
+          ))}
+        </div>
       )}
 
+      {/* Grid */}
+      {filtered.length > 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {filtered.map(player => (
+            <PlayerCard key={player.id} player={player} onClick={() => setSelected(player)} />
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-col items-center justify-center py-20 gap-3">
+          <span className="text-4xl" style={{ color: '#374151' }}>🔍</span>
+          <p className="font-bold text-white">No players found</p>
+          {search && (
+            <button onClick={() => setSearch('')} className="text-sm"
+                    style={{ color: '#BE123C' }}>Clear search</button>
+          )}
+        </div>
+      )}
+
+      {/* Profile modal */}
+      {selectedPlayer && (
+        <PlayerProfileModal
+          player={selectedPlayer}
+          canEdit={canEdit}
+          onClose={() => setSelected(null)}
+        />
+      )}
+
+      {/* Add player modal */}
       {showAdd && (
         <AddPlayerModal
           teamId={teamId}
@@ -89,36 +321,6 @@ export default function RosterPage() {
           onClose={() => setShowAdd(false)}
         />
       )}
-    </div>
-  )
-}
-
-function PlayerCard({ player }: { player: Player }) {
-  const initials = player.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()
-
-  return (
-    <div className="rounded-xl p-4 flex items-center gap-4 cursor-pointer
-                    hover:border-[#BE123C] border border-transparent transition-colors"
-         style={{ background: 'var(--bg-card)' }}>
-      {/* Avatar */}
-      <div className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 overflow-hidden"
-           style={{ background: 'var(--bg-raised)' }}>
-        {player.profilePhotoURL
-          ? <img src={player.profilePhotoURL} alt={player.name}
-                 className="w-full h-full object-cover" />
-          : <span className="text-sm font-bold" style={{ color: '#BE123C' }}>{initials}</span>
-        }
-      </div>
-
-      {/* Info */}
-      <div className="flex-1 min-w-0">
-        <p className="font-semibold text-white text-sm truncate">{player.name}</p>
-        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          #{player.number}
-          {player.position ? ` · ${player.position}` : ''}
-          {player.classYear ? ` · ${player.classYear}` : ''}
-        </p>
-      </div>
     </div>
   )
 }
