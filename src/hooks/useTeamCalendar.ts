@@ -1,14 +1,21 @@
 import { useEffect, useState } from 'react'
-import { collection, query, where, onSnapshot } from 'firebase/firestore'
-import { db } from '../firebase'
+import { supabase } from '../lib/supabase'
 import type { CalendarEvent } from '../types'
 
-function toIso(val: any): string {
-  if (!val) return ''
-  if (typeof val === 'string') return val
-  if (val?.toDate) return val.toDate().toISOString()
-  if (val instanceof Date) return val.toISOString()
-  return String(val)
+function rowToEvent(row: any): CalendarEvent {
+  return {
+    id:          row.id,
+    teamId:      row.team_id,
+    title:       row.title,
+    date:        row.date ?? '',
+    endDate:     row.end_date ?? undefined,
+    isAllDay:    row.is_all_day,
+    type:        row.type,
+    intensity:   row.intensity,
+    description: row.description ?? undefined,
+    location:    row.location ?? undefined,
+    streamURL:   row.stream_url ?? undefined,
+  }
 }
 
 export function useTeamCalendar(teamId: string, year: number, month: number) {
@@ -16,30 +23,35 @@ export function useTeamCalendar(teamId: string, year: number, month: number) {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    const firstOfMonth = new Date(year, month, 1).toISOString()
-    const firstOfNext  = new Date(year, month + 1, 1).toISOString()
+    if (!teamId) { setIsLoading(false); return }
 
-    const q = query(
-      collection(db, 'calendarEvents'),
-      where('teamId', '==', teamId),
-      where('date', '>=', firstOfMonth),
-      where('date', '<',  firstOfNext)
-    )
+    // month is 0-indexed from the caller
+    const firstOfMonth = `${year}-${String(month + 1).padStart(2, '0')}-01`
+    const nextMonth = month === 11 ? 1 : month + 2
+    const nextYear  = month === 11 ? year + 1 : year
+    const firstOfNext = `${nextYear}-${String(nextMonth).padStart(2, '0')}-01`
 
-    const unsub = onSnapshot(q, snap => {
-      const all = snap.docs.map(d => ({
-        id: d.id,
-        ...d.data(),
-        date:    toIso((d.data() as any).date),
-        endDate: toIso((d.data() as any).endDate) || undefined,
-      })) as CalendarEvent[]
-
-      all.sort((a, b) => a.date.localeCompare(b.date))
-      setEvents(all)
+    async function load() {
+      setIsLoading(true)
+      const { data } = await supabase
+        .from('calendar_events')
+        .select('*')
+        .eq('team_id', teamId)
+        .gte('date', firstOfMonth)
+        .lt('date', firstOfNext)
+        .order('date', { ascending: true })
+      setEvents((data ?? []).map(rowToEvent))
       setIsLoading(false)
-    }, () => setIsLoading(false))
+    }
 
-    return unsub
+    load()
+
+    const channel = supabase.channel(`calendar:${teamId}:${year}:${month}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'calendar_events',
+          filter: `team_id=eq.${teamId}` }, () => load())
+      .subscribe()
+
+    return () => { supabase.removeChannel(channel) }
   }, [teamId, year, month])
 
   return { events, isLoading }

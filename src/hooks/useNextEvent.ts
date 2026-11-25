@@ -1,14 +1,21 @@
 import { useEffect, useState } from 'react'
-import { collection, query, where, onSnapshot } from 'firebase/firestore'
-import { db } from '../firebase'
+import { supabase } from '../lib/supabase'
 import type { CalendarEvent } from '../types'
 
-function toIso(val: any): string {
-  if (!val) return ''
-  if (typeof val === 'string') return val
-  if (val?.toDate) return val.toDate().toISOString()
-  if (val instanceof Date) return val.toISOString()
-  return String(val)
+function rowToEvent(row: any): CalendarEvent {
+  return {
+    id:          row.id,
+    teamId:      row.team_id,
+    title:       row.title,
+    date:        row.date ?? '',
+    endDate:     row.end_date ?? undefined,
+    isAllDay:    row.is_all_day,
+    type:        row.type,
+    intensity:   row.intensity,
+    description: row.description ?? undefined,
+    location:    row.location ?? undefined,
+    streamURL:   row.stream_url ?? undefined,
+  }
 }
 
 export function useNextEvent(teamId: string) {
@@ -17,17 +24,28 @@ export function useNextEvent(teamId: string) {
 
   useEffect(() => {
     if (!teamId) { setLoading(false); return }
-    const q = query(collection(db, 'calendarEvents'), where('teamId', '==', teamId))
-    const unsub = onSnapshot(q, snap => {
-      const now = new Date().toISOString()
-      const future = snap.docs
-        .map(d => ({ id: d.id, ...d.data(), date: toIso((d.data() as any).date) }) as CalendarEvent)
-        .filter(e => e.date >= now)
-        .sort((a, b) => a.date.localeCompare(b.date))
-      setEvent(future[0] ?? null)
+
+    async function load() {
+      const today = new Date().toISOString().slice(0, 10)
+      const { data } = await supabase
+        .from('calendar_events')
+        .select('*')
+        .eq('team_id', teamId)
+        .gte('date', today)
+        .order('date', { ascending: true })
+        .limit(1)
+      setEvent(data && data.length > 0 ? rowToEvent(data[0]) : null)
       setLoading(false)
-    }, () => setLoading(false))
-    return unsub
+    }
+
+    load()
+
+    const channel = supabase.channel(`next_event:${teamId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'calendar_events',
+          filter: `team_id=eq.${teamId}` }, () => load())
+      .subscribe()
+
+    return () => { supabase.removeChannel(channel) }
   }, [teamId])
 
   return { event, isLoading }

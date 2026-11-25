@@ -1,18 +1,69 @@
 import { useState, useEffect } from 'react'
-import { collection, query, where, getDocs } from 'firebase/firestore'
-import { db } from '../firebase'
+import { supabase } from '../lib/supabase'
 import type { PracticeStat, PracticeSession, PracticeType, Player } from '../types'
 
-function toIso(val: any): string {
-  if (!val) return ''
-  if (typeof val === 'string') return val
-  if (val?.toDate) return val.toDate().toISOString()
-  if (val instanceof Date) return val.toISOString()
-  return String(val)
+function rowToPlayer(row: any): Player {
+  return {
+    id:                 row.id,
+    teamId:             row.team_id ?? '',
+    name:               row.name,
+    number:             row.jersey ?? '',
+    classYear:          row.class_year ?? '',
+    graduationYear:     row.graduation_year ?? undefined,
+    dob:                row.dob ?? undefined,
+    height:             row.height ?? '',
+    weight:             row.weight ?? undefined,
+    position:           row.position ?? undefined,
+    linkedUserId:       row.linked_user_id ?? undefined,
+    parentUserIds:      row.parent_user_ids ?? [],
+    profilePhotoURL:    row.profile_photo_url ?? undefined,
+    isActive:           row.is_active ?? row.active ?? true,
+    isAlumni:           row.is_alumni ?? false,
+    activeSeasons:      row.active_seasons ?? [],
+    collegeDestination: row.college_destination ?? undefined,
+    pursuingCollege:    row.pursuing_college ?? false,
+  }
 }
 
-function normalizeStat(raw: any): PracticeStat {
-  return { ...raw, date: toIso(raw.date) } as PracticeStat
+function rowToPracticeStat(row: any): PracticeStat {
+  return {
+    id:               row.id,
+    playerId:         row.player_id,
+    teamId:           row.team_id ?? '',
+    date:             row.date ?? '',
+    season:           row.season ?? '',
+    sessionName:      row.session_name ?? '',
+    practiceType:     row.practice_type ?? 'Full Contact',
+    fgm:              row.fgm ?? 0,
+    fga:              row.fga ?? 0,
+    fgm3:             row.fgm3 ?? 0,
+    fga3:             row.fga3 ?? 0,
+    ftm:              row.ftm ?? 0,
+    fta:              row.fta ?? 0,
+    layupsMade:       row.layups_made ?? 0,
+    layupsAtt:        row.layups_att ?? 0,
+    t3fgm:            row.t3fgm ?? 0,
+    t3fga:            row.t3fga ?? 0,
+    pts:              row.pts ?? 0,
+    oreb:             row.oreb ?? 0,
+    dreb:             row.dreb ?? 0,
+    ast:              row.ast ?? 0,
+    stl:              row.stl ?? 0,
+    blk:              row.blk ?? 0,
+    to:               row.to ?? 0,
+    charges:          row.charges ?? 0,
+    w:                row.w ?? 0,
+    l:                row.l ?? 0,
+    bay:              row.bay ?? 0,
+    nftm:             row.nftm ?? 0,
+    ninetyS:          row.ninety_s ?? 0,
+    practiceLevel:    row.practice_level ?? undefined,
+    effortRating:     row.effort_rating ?? undefined,
+    sprintTimeSec:    row.sprint_time_sec ?? undefined,
+    conditioningScore: row.conditioning_score ?? undefined,
+    coachNotes:       row.coach_notes ?? undefined,
+    isPlayerOfDay:    row.is_player_of_day ?? false,
+  }
 }
 
 function startOfDayTs(isoDate: string): number {
@@ -68,15 +119,14 @@ export function useTeamPractice(teamId: string) {
     setIsLoading(true)
     setError(null)
     try {
-      const [statsSnap, playersSnap] = await Promise.all([
-        getDocs(query(collection(db, 'practiceStats'), where('teamId', '==', teamId))),
-        getDocs(query(collection(db, 'players'),       where('teamId', '==', teamId))),
+      const [{ data: statsData }, { data: pData }] = await Promise.all([
+        supabase.from('practice_stats').select('*').eq('team_id', teamId),
+        supabase.from('players').select('*').eq('team_id', teamId),
       ])
-      const stats = statsSnap.docs.map(d => normalizeStat({ id: d.id, ...d.data() }))
+      const stats = (statsData ?? []).map(rowToPracticeStat)
       setSessions(groupIntoSessions(stats))
-
       const pMap = new Map<string, Player>()
-      playersSnap.docs.forEach(d => pMap.set(d.id, { id: d.id, ...d.data() } as Player))
+      ;(pData ?? []).forEach(r => pMap.set(r.id, rowToPlayer(r)))
       setPlayers(pMap)
     } catch (e: any) {
       setError(e.message ?? 'Failed to load practice stats')

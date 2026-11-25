@@ -1,21 +1,5 @@
 import { useEffect, useState } from 'react'
-import {
-  collection, doc, getDoc, getDocs,
-  query, where,
-} from 'firebase/firestore'
-
-function toIso(val: any): string {
-  if (!val) return ''
-  if (typeof val === 'string') return val
-  if (val?.toDate) return val.toDate().toISOString()
-  if (val instanceof Date) return val.toISOString()
-  return String(val)
-}
-
-function normDate<T extends { date: any }>(raw: T): T {
-  return { ...raw, date: toIso(raw.date) }
-}
-import { db } from '../firebase'
+import { supabase } from '../lib/supabase'
 import type {
   Player, GameStat, PracticeStat, ShootingWorkout,
   InBodyTest, BaselineTest, TeamSettings,
@@ -61,6 +45,103 @@ function computeAverages(stats: GameStat[]): SeasonAverages | null {
   return { ppg, rpg, apg, spg, bpg, tpg, ts, efg, fg, fg3, ft, ato, per, gp, wins, losses: gp - wins }
 }
 
+function rowToPlayer(row: any): Player {
+  return {
+    id:                 row.id,
+    teamId:             row.team_id ?? '',
+    name:               row.name,
+    number:             row.jersey ?? '',
+    classYear:          row.class_year ?? '',
+    graduationYear:     row.graduation_year ?? undefined,
+    dob:                row.dob ?? undefined,
+    height:             row.height ?? '',
+    weight:             row.weight ?? undefined,
+    position:           row.position ?? undefined,
+    linkedUserId:       row.linked_user_id ?? undefined,
+    parentUserIds:      row.parent_user_ids ?? [],
+    profilePhotoURL:    row.profile_photo_url ?? undefined,
+    isActive:           row.is_active ?? row.active ?? true,
+    isAlumni:           row.is_alumni ?? false,
+    activeSeasons:      row.active_seasons ?? [],
+    collegeDestination: row.college_destination ?? undefined,
+    pursuingCollege:    row.pursuing_college ?? false,
+  }
+}
+
+function rowToGameStat(row: any): GameStat {
+  return {
+    id: row.id, playerId: row.player_id, teamId: row.team_id ?? '',
+    date: row.date ?? '', opponent: row.opponent, gameType: row.game_type,
+    season: row.season, minutes: row.minutes ?? 0, result: row.result,
+    teamScore: row.team_score ?? 0, oppScore: row.opp_score ?? 0, location: row.location,
+    oreb: row.oreb ?? 0, dreb: row.dreb ?? 0, ast: row.ast ?? 0, stl: row.stl ?? 0,
+    blk: row.blk ?? 0, to: row.to ?? 0, fgm: row.fgm ?? 0, fga: row.fga ?? 0,
+    fgm2: row.fgm2 ?? 0, fga2: row.fga2 ?? 0, fgm3: row.fgm3 ?? 0, fga3: row.fga3 ?? 0,
+    ftm: row.ftm ?? 0, fta: row.fta ?? 0, pts: row.pts ?? 0, fouls: row.fouls ?? 0,
+    deflections: row.deflections ?? 0, charges: row.charges ?? 0, plusMinus: row.plus_minus ?? 0,
+    casperAward: row.casper_award ?? false, lockAward: row.lock_award ?? false,
+    q1Team: row.q1_team, q2Team: row.q2_team, q3Team: row.q3_team, q4Team: row.q4_team,
+    q1Opp: row.q1_opp, q2Opp: row.q2_opp, q3Opp: row.q3_opp, q4Opp: row.q4_opp,
+    teamPPP: row.team_ppp, transitionPts: row.transition_pts,
+    paintPts: row.paint_pts, secondChancePts: row.second_chance_pts,
+  }
+}
+
+function rowToPracticeStat(row: any): PracticeStat {
+  return {
+    id: row.id, playerId: row.player_id, teamId: row.team_id ?? '',
+    date: row.date ?? '', season: row.season ?? '', sessionName: row.session_name ?? '',
+    practiceType: row.practice_type ?? 'Full Contact',
+    fgm: row.fgm ?? 0, fga: row.fga ?? 0, fgm3: row.fgm3 ?? 0, fga3: row.fga3 ?? 0,
+    ftm: row.ftm ?? 0, fta: row.fta ?? 0, layupsMade: row.layups_made ?? 0,
+    layupsAtt: row.layups_att ?? 0, t3fgm: row.t3fgm ?? 0, t3fga: row.t3fga ?? 0,
+    pts: row.pts ?? 0, oreb: row.oreb ?? 0, dreb: row.dreb ?? 0, ast: row.ast ?? 0,
+    stl: row.stl ?? 0, blk: row.blk ?? 0, to: row.to ?? 0, charges: row.charges ?? 0,
+    w: row.w ?? 0, l: row.l ?? 0, bay: row.bay ?? 0, nftm: row.nftm ?? 0,
+    ninetyS: row.ninety_s ?? 0, practiceLevel: row.practice_level ?? undefined,
+    effortRating: row.effort_rating ?? undefined, sprintTimeSec: row.sprint_time_sec ?? undefined,
+    conditioningScore: row.conditioning_score ?? undefined, coachNotes: row.coach_notes ?? undefined,
+    isPlayerOfDay: row.is_player_of_day ?? false,
+  }
+}
+
+function rowToWorkout(row: any): ShootingWorkout {
+  return {
+    id: row.id, playerId: row.player_id, teamId: row.team_id ?? '', date: row.date ?? '',
+    workoutType: row.workout_type, baylorMakes: row.baylor_makes,
+    baylorAttempts: row.baylor_attempts, baylorDuration: row.baylor_duration,
+    ftMakes: row.ft_makes, ftAttempts: row.ft_attempts, hcFg2Made: row.hc_fg2_made,
+    hcFg2Att: row.hc_fg2_att, hcFg3Made: row.hc_fg3_made, hcFg3Att: row.hc_fg3_att,
+    releaseSec: row.release_sec,
+  }
+}
+
+function rowToInBody(row: any): InBodyTest {
+  return {
+    id: row.id, playerId: row.player_id, teamId: row.team_id ?? '', date: row.date ?? '',
+    weight: row.weight, totalBodyWater: row.total_body_water, leanBodyMass: row.lean_body_mass,
+    intracellularWater: row.intracellular_water, extracellularWater: row.extracellular_water,
+    dryLeanMass: row.dry_lean_mass, bodyFatMass: row.body_fat_mass,
+    skeletalMuscleMass: row.skeletal_muscle_mass, bmi: row.bmi, pbf: row.pbf,
+    ecwTbwRatio: row.ecw_tbw_ratio, basalMetabolicRate: row.basal_metabolic_rate,
+    visceralFatLevel: row.visceral_fat_level, smi: row.smi,
+    rightArm: { mass: row.right_arm_mass ?? 0, percentage: row.right_arm_pct ?? 0 },
+    leftArm:  { mass: row.left_arm_mass  ?? 0, percentage: row.left_arm_pct  ?? 0 },
+    trunk:    { mass: row.trunk_mass     ?? 0, percentage: row.trunk_pct     ?? 0 },
+    rightLeg: { mass: row.right_leg_mass ?? 0, percentage: row.right_leg_pct ?? 0 },
+    leftLeg:  { mass: row.left_leg_mass  ?? 0, percentage: row.left_leg_pct  ?? 0 },
+    notes: row.notes ?? undefined,
+  }
+}
+
+function rowToBaseline(row: any): BaselineTest {
+  return {
+    id: row.id, playerId: row.player_id, teamId: row.team_id ?? '', date: row.date ?? '',
+    season: row.season ?? '', vertical: row.vertical, maxBench: row.max_bench,
+    static10: row.static_10, fly10: row.fly_10, notes: row.notes ?? undefined,
+  }
+}
+
 export interface DashboardData {
   player: Player | null
   gameStats: GameStat[]
@@ -94,40 +175,41 @@ export function usePlayerDashboard(playerId: string): DashboardData {
   const [error, setError]               = useState<string | null>(null)
 
   useEffect(() => {
-    if (!playerId) return
+    if (!playerId) { setIsLoading(false); return }
     setIsLoading(true)
     setError(null)
 
     async function load() {
       try {
-        const snap = await getDoc(doc(db, 'players', playerId))
-        if (!snap.exists()) { setError('Player not found'); return }
-        const p = { id: snap.id, ...snap.data() } as Player
+        const { data: pData, error: pErr } = await supabase
+          .from('players').select('*').eq('id', playerId).single()
+        if (pErr || !pData) { setError('Player not found'); return }
+        const p = rowToPlayer(pData)
         setPlayer(p)
 
-        const safeGet = async (q: ReturnType<typeof query>) => {
-          try { return await getDocs(q) } catch { return null }
-        }
-
-        const [gsSnap, psSnap, swSnap, ibSnap, blSnap, stSnap] = await Promise.all([
-          getDocs(query(collection(db, 'gameStats'),        where('playerId', '==', playerId))),
-          getDocs(query(collection(db, 'practiceStats'),    where('playerId', '==', playerId))),
-          getDocs(query(collection(db, 'shootingWorkouts'), where('playerId', '==', playerId))),
-          safeGet(query(collection(db, 'inBodyTests'),      where('playerId', '==', playerId))),
-          safeGet(query(collection(db, 'baselineTests'),    where('playerId', '==', playerId))),
+        const [
+          { data: gsData },
+          { data: psData },
+          { data: swData },
+          { data: ibData },
+          { data: blData },
+          { data: stData },
+        ] = await Promise.all([
+          supabase.from('game_stats').select('*').eq('player_id', playerId).order('date', { ascending: false }),
+          supabase.from('practice_stats').select('*').eq('player_id', playerId).order('date', { ascending: false }),
+          supabase.from('shooting_workouts').select('*').eq('player_id', playerId).order('date', { ascending: false }),
+          supabase.from('inbody_tests').select('*').eq('player_id', playerId).order('date', { ascending: false }),
+          supabase.from('baseline_tests').select('*').eq('player_id', playerId).order('date', { ascending: false }),
           p.teamId
-            ? safeGet(query(collection(db, 'teamSettings'), where('teamId', '==', p.teamId)))
-            : Promise.resolve(null),
+            ? supabase.from('teams').select('*').eq('id', p.teamId).single()
+            : Promise.resolve({ data: null }),
         ])
 
-        const sortBy = <T extends { date: any }>(arr: T[]) =>
-          arr.map(x => normDate(x)).sort((a, b) => b.date.localeCompare(a.date))
-        const docs = (snap: typeof gsSnap | null) => snap ? snap.docs : []
-        const gs  = sortBy(docs(gsSnap).map(d => ({ id: d.id, ...d.data() } as GameStat)))
-        const ps  = sortBy(docs(psSnap).map(d => ({ id: d.id, ...d.data() } as PracticeStat)))
-        const sw  = sortBy(docs(swSnap).map(d => ({ id: d.id, ...d.data() } as ShootingWorkout)))
-        const ib  = sortBy(docs(ibSnap).map(d => ({ id: d.id, ...d.data() } as InBodyTest)))
-        const bl  = sortBy(docs(blSnap).map(d => ({ id: d.id, ...d.data() } as BaselineTest)))
+        const gs = (gsData ?? []).map(rowToGameStat)
+        const ps = (psData ?? []).map(rowToPracticeStat)
+        const sw = (swData ?? []).map(rowToWorkout)
+        const ib = (ibData ?? []).map(rowToInBody)
+        const bl = (blData ?? []).map(rowToBaseline)
 
         setAllGameStats(gs)
         setAllPractice(ps)
@@ -135,15 +217,23 @@ export function usePlayerDashboard(playerId: string): DashboardData {
         setInBody(ib)
         setBaseline(bl)
 
-        if (stSnap && docs(stSnap).length > 0) {
-          setSettings({ ...docs(stSnap)[0].data() } as TeamSettings)
-          const cur = (docs(stSnap)[0].data() as TeamSettings).currentSeason
-          if (cur) setSelectedSeason(cur)
+        if (stData) {
+          const teamSettings: TeamSettings = {
+            teamId:       stData.id,
+            currentSeason: stData.current_season,
+            teamName:     stData.name,
+            schoolName:   stData.school_name,
+            sportLabel:   stData.sport,
+            joinCode:     stData.join_code ?? undefined,
+            stateRank:    stData.state_rank ?? undefined,
+          }
+          setSettings(teamSettings)
+          if (teamSettings.currentSeason) setSelectedSeason(teamSettings.currentSeason)
         }
 
-        // derive current season from stats if settings missing
-        const seasons = Array.from(new Set(gs.map(g => g.season)
-          .concat(ps.map(p => p.season)))).sort().reverse()
+        const seasons = Array.from(new Set(
+          gs.map(g => g.season).concat(ps.map(p => p.season))
+        )).sort().reverse()
         if (!selectedSeason && seasons.length > 0) setSelectedSeason(seasons[0])
       } catch (e: any) {
         setError(e.message ?? 'Failed to load dashboard')

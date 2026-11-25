@@ -1,21 +1,72 @@
 import { useState, useEffect } from 'react'
-import { collection, query, where, getDocs } from 'firebase/firestore'
-import { db } from '../firebase'
+import { supabase } from '../lib/supabase'
 import type { BaselineTest, InBodyTest, Player } from '../types'
 
-function toIso(val: any): string {
-  if (!val) return ''
-  if (typeof val === 'string') return val
-  if (val?.toDate) return val.toDate().toISOString()
-  if (val instanceof Date) return val.toISOString()
-  return String(val)
+function rowToPlayer(row: any): Player {
+  return {
+    id:                 row.id,
+    teamId:             row.team_id ?? '',
+    name:               row.name,
+    number:             row.jersey ?? '',
+    classYear:          row.class_year ?? '',
+    graduationYear:     row.graduation_year ?? undefined,
+    dob:                row.dob ?? undefined,
+    height:             row.height ?? '',
+    weight:             row.weight ?? undefined,
+    position:           row.position ?? undefined,
+    linkedUserId:       row.linked_user_id ?? undefined,
+    parentUserIds:      row.parent_user_ids ?? [],
+    profilePhotoURL:    row.profile_photo_url ?? undefined,
+    isActive:           row.is_active ?? row.active ?? true,
+    isAlumni:           row.is_alumni ?? false,
+    activeSeasons:      row.active_seasons ?? [],
+    collegeDestination: row.college_destination ?? undefined,
+    pursuingCollege:    row.pursuing_college ?? false,
+  }
 }
 
-function normBaseline(raw: any): BaselineTest {
-  return { ...raw, date: toIso(raw.date) } as BaselineTest
+function rowToBaseline(row: any): BaselineTest {
+  return {
+    id:        row.id,
+    playerId:  row.player_id,
+    teamId:    row.team_id ?? '',
+    date:      row.date ?? '',
+    season:    row.season ?? '',
+    vertical:  row.vertical ?? undefined,
+    maxBench:  row.max_bench ?? undefined,
+    static10:  row.static_10 ?? undefined,
+    fly10:     row.fly_10 ?? undefined,
+    notes:     row.notes ?? undefined,
+  }
 }
-function normInBody(raw: any): InBodyTest {
-  return { ...raw, date: toIso(raw.date) } as InBodyTest
+
+function rowToInBody(row: any): InBodyTest {
+  return {
+    id:                  row.id,
+    playerId:            row.player_id,
+    teamId:              row.team_id ?? '',
+    date:                row.date ?? '',
+    weight:              row.weight,
+    totalBodyWater:      row.total_body_water,
+    leanBodyMass:        row.lean_body_mass,
+    intracellularWater:  row.intracellular_water,
+    extracellularWater:  row.extracellular_water,
+    dryLeanMass:         row.dry_lean_mass,
+    bodyFatMass:         row.body_fat_mass,
+    skeletalMuscleMass:  row.skeletal_muscle_mass,
+    bmi:                 row.bmi,
+    pbf:                 row.pbf,
+    ecwTbwRatio:         row.ecw_tbw_ratio,
+    basalMetabolicRate:  row.basal_metabolic_rate,
+    visceralFatLevel:    row.visceral_fat_level,
+    smi:                 row.smi,
+    rightArm:  { mass: row.right_arm_mass ?? 0, percentage: row.right_arm_pct ?? 0 },
+    leftArm:   { mass: row.left_arm_mass  ?? 0, percentage: row.left_arm_pct  ?? 0 },
+    trunk:     { mass: row.trunk_mass     ?? 0, percentage: row.trunk_pct     ?? 0 },
+    rightLeg:  { mass: row.right_leg_mass ?? 0, percentage: row.right_leg_pct ?? 0 },
+    leftLeg:   { mass: row.left_leg_mass  ?? 0, percentage: row.left_leg_pct  ?? 0 },
+    notes:     row.notes ?? undefined,
+  }
 }
 
 export function useTeamBaseline(teamId: string, filterPlayerId?: string) {
@@ -28,17 +79,19 @@ export function useTeamBaseline(teamId: string, filterPlayerId?: string) {
     if (!teamId) return
     setIsLoading(true); setError(null)
     try {
-      const constraint = filterPlayerId
-        ? where('playerId', '==', filterPlayerId)
-        : where('teamId', '==', teamId)
-      const [tSnap, pSnap] = await Promise.all([
-        getDocs(query(collection(db, 'baselineTests'), constraint)),
-        getDocs(query(collection(db, 'players'), where('teamId', '==', teamId))),
+      let q = supabase.from('baseline_tests').select('*')
+      if (filterPlayerId) {
+        q = q.eq('player_id', filterPlayerId)
+      } else {
+        q = q.eq('team_id', teamId)
+      }
+      const [{ data: tData }, { data: pData }] = await Promise.all([
+        q,
+        supabase.from('players').select('*').eq('team_id', teamId),
       ])
-      setTests(tSnap.docs.map(d => normBaseline({ id: d.id, ...d.data() }))
-        .sort((a, b) => b.date.localeCompare(a.date)))
+      setTests((tData ?? []).map(rowToBaseline).sort((a, b) => b.date.localeCompare(a.date)))
       const pMap = new Map<string, Player>()
-      pSnap.docs.forEach(d => pMap.set(d.id, { id: d.id, ...d.data() } as Player))
+      ;(pData ?? []).forEach(r => pMap.set(r.id, rowToPlayer(r)))
       setPlayers(pMap)
     } catch (e: any) { setError(e.message ?? 'Failed to load') }
     finally { setIsLoading(false) }
@@ -58,17 +111,19 @@ export function useTeamInBody(teamId: string, filterPlayerId?: string) {
     if (!teamId) return
     setIsLoading(true); setError(null)
     try {
-      const constraint = filterPlayerId
-        ? where('playerId', '==', filterPlayerId)
-        : where('teamId', '==', teamId)
-      const [tSnap, pSnap] = await Promise.all([
-        getDocs(query(collection(db, 'inbodyTests'), constraint)),
-        getDocs(query(collection(db, 'players'), where('teamId', '==', teamId))),
+      let q = supabase.from('inbody_tests').select('*')
+      if (filterPlayerId) {
+        q = q.eq('player_id', filterPlayerId)
+      } else {
+        q = q.eq('team_id', teamId)
+      }
+      const [{ data: tData }, { data: pData }] = await Promise.all([
+        q,
+        supabase.from('players').select('*').eq('team_id', teamId),
       ])
-      setTests(tSnap.docs.map(d => normInBody({ id: d.id, ...d.data() }))
-        .sort((a, b) => b.date.localeCompare(a.date)))
+      setTests((tData ?? []).map(rowToInBody).sort((a, b) => b.date.localeCompare(a.date)))
       const pMap = new Map<string, Player>()
-      pSnap.docs.forEach(d => pMap.set(d.id, { id: d.id, ...d.data() } as Player))
+      ;(pData ?? []).forEach(r => pMap.set(r.id, rowToPlayer(r)))
       setPlayers(pMap)
     } catch (e: any) { setError(e.message ?? 'Failed to load') }
     finally { setIsLoading(false) }
@@ -78,7 +133,6 @@ export function useTeamInBody(teamId: string, filterPlayerId?: string) {
   return { tests, players, isLoading, error, reload: load }
 }
 
-// ── Per-player latest baseline (for leaderboard) ───────────────────────────────
 export interface PlayerBaselineSummary {
   playerId: string
   latest: BaselineTest

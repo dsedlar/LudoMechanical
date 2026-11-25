@@ -1,19 +1,78 @@
 import { useEffect, useState } from 'react'
-import { collection, getDocs, query, where } from 'firebase/firestore'
-import { db } from '../firebase'
+import { supabase } from '../lib/supabase'
 import type { GameStat, Player } from '../types'
 
-// Firestore returns Timestamp objects for date fields; convert to ISO string
-function toIso(val: any): string {
-  if (!val) return ''
-  if (typeof val === 'string') return val
-  if (val?.toDate) return val.toDate().toISOString()
-  if (val instanceof Date) return val.toISOString()
-  return String(val)
+function rowToGameStat(row: any): GameStat {
+  return {
+    id:               row.id,
+    playerId:         row.player_id,
+    teamId:           row.team_id,
+    date:             row.date ?? '',
+    opponent:         row.opponent,
+    gameType:         row.game_type,
+    season:           row.season,
+    minutes:          row.minutes ?? 0,
+    result:           row.result,
+    teamScore:        row.team_score ?? 0,
+    oppScore:         row.opp_score ?? 0,
+    location:         row.location,
+    oreb:             row.oreb ?? 0,
+    dreb:             row.dreb ?? 0,
+    ast:              row.ast ?? 0,
+    stl:              row.stl ?? 0,
+    blk:              row.blk ?? 0,
+    to:               row.to ?? 0,
+    fgm:              row.fgm ?? 0,
+    fga:              row.fga ?? 0,
+    fgm2:             row.fgm2 ?? 0,
+    fga2:             row.fga2 ?? 0,
+    fgm3:             row.fgm3 ?? 0,
+    fga3:             row.fga3 ?? 0,
+    ftm:              row.ftm ?? 0,
+    fta:              row.fta ?? 0,
+    pts:              row.pts ?? 0,
+    fouls:            row.fouls ?? 0,
+    deflections:      row.deflections ?? 0,
+    charges:          row.charges ?? 0,
+    plusMinus:        row.plus_minus ?? 0,
+    casperAward:      row.casper_award ?? false,
+    lockAward:        row.lock_award ?? false,
+    q1Team:           row.q1_team ?? undefined,
+    q2Team:           row.q2_team ?? undefined,
+    q3Team:           row.q3_team ?? undefined,
+    q4Team:           row.q4_team ?? undefined,
+    q1Opp:            row.q1_opp ?? undefined,
+    q2Opp:            row.q2_opp ?? undefined,
+    q3Opp:            row.q3_opp ?? undefined,
+    q4Opp:            row.q4_opp ?? undefined,
+    teamPPP:          row.team_ppp ?? undefined,
+    transitionPts:    row.transition_pts ?? undefined,
+    paintPts:         row.paint_pts ?? undefined,
+    secondChancePts:  row.second_chance_pts ?? undefined,
+  }
 }
 
-function normalizeGameStat(raw: any): GameStat {
-  return { ...raw, date: toIso(raw.date) } as GameStat
+function rowToPlayer(row: any): Player {
+  return {
+    id:                 row.id,
+    teamId:             row.team_id ?? '',
+    name:               row.name,
+    number:             row.jersey ?? '',
+    classYear:          row.class_year ?? '',
+    graduationYear:     row.graduation_year ?? undefined,
+    dob:                row.dob ?? undefined,
+    height:             row.height ?? '',
+    weight:             row.weight ?? undefined,
+    position:           row.position ?? undefined,
+    linkedUserId:       row.linked_user_id ?? undefined,
+    parentUserIds:      row.parent_user_ids ?? [],
+    profilePhotoURL:    row.profile_photo_url ?? undefined,
+    isActive:           row.is_active ?? row.active ?? true,
+    isAlumni:           row.is_alumni ?? false,
+    activeSeasons:      row.active_seasons ?? [],
+    collegeDestination: row.college_destination ?? undefined,
+    pursuingCollege:    row.pursuing_college ?? false,
+  }
 }
 
 export interface GameEntry {
@@ -51,9 +110,7 @@ export function gameEntries(stats: GameStat[]): GameEntry[] {
 }
 
 export function statsForGame(all: GameStat[], entry: GameEntry): GameStat[] {
-  return all.filter(s =>
-    entryId(s.date, s.opponent) === entry.id
-  )
+  return all.filter(s => entryId(s.date, s.opponent) === entry.id)
 }
 
 export interface TeamGamesData {
@@ -80,16 +137,12 @@ export function useTeamGames(teamId: string): TeamGamesData {
 
     async function load() {
       try {
-        const [gsSnap, pSnap] = await Promise.all([
-          getDocs(query(collection(db, 'gameStats'),
-            where('teamId', '==', teamId))),
-          getDocs(query(collection(db, 'players'),
-            where('teamId', '==', teamId), where('isActive', '==', true))),
+        const [{ data: gsData }, { data: pData }] = await Promise.all([
+          supabase.from('game_stats').select('*').eq('team_id', teamId).order('date', { ascending: false }),
+          supabase.from('players').select('*').eq('team_id', teamId).eq('is_active', true),
         ])
-        const gs = gsSnap.docs.map(d => normalizeGameStat({ id: d.id, ...d.data() }))
-          .sort((a, b) => b.date.localeCompare(a.date))
-        setAllStats(gs)
-        setPlayers(pSnap.docs.map(d => ({ id: d.id, ...d.data() } as Player)))
+        setAllStats((gsData ?? []).map(rowToGameStat))
+        setPlayers((pData ?? []).map(rowToPlayer))
       } catch (e: any) {
         setError(e.message ?? 'Failed to load games')
       } finally {

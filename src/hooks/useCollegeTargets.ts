@@ -1,14 +1,29 @@
 import { useEffect, useState } from 'react'
-import { collection, query, where, onSnapshot } from 'firebase/firestore'
-import { db } from '../firebase'
+import { supabase } from '../lib/supabase'
 import type { CollegeTarget } from '../types'
 
-function toIso(val: any): string {
-  if (!val) return ''
-  if (typeof val === 'string') return val
-  if (typeof val === 'object' && 'toDate' in val) return val.toDate().toISOString()
-  if (val instanceof Date) return val.toISOString()
-  return String(val)
+function rowToTarget(row: any): CollegeTarget {
+  return {
+    id:             row.id,
+    playerId:       row.player_id,
+    teamId:         row.team_id,
+    addedDate:      row.added_date ?? '',
+    school:         row.school,
+    city:           row.city ?? undefined,
+    state:          row.state ?? undefined,
+    division:       row.division,
+    scorecardId:    row.scorecard_id ?? undefined,
+    interestType:   row.interest_type,
+    acceptanceRate: row.acceptance_rate ?? undefined,
+    avgSAT:         row.avg_sat ?? undefined,
+    avgACT:         row.avg_act ?? undefined,
+    offerReceived:  row.offer_received,
+    officialVisit:  row.official_visit,
+    contacted:      row.contacted,
+    responded:      row.responded,
+    coachName:      row.coach_name ?? undefined,
+    notes:          row.notes ?? '',
+  }
 }
 
 export function useCollegeTargets(teamId: string, filterPlayerId?: string) {
@@ -16,23 +31,31 @@ export function useCollegeTargets(teamId: string, filterPlayerId?: string) {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    const col = collection(db, 'collegeTargets')
-    const q = filterPlayerId
-      ? query(col, where('playerId', '==', filterPlayerId))
-      : query(col, where('teamId', '==', teamId))
+    if (!teamId) { setIsLoading(false); return }
 
-    const unsub = onSnapshot(q, snap => {
-      const rows = snap.docs.map(d => ({
-        id: d.id,
-        ...d.data(),
-        addedDate: toIso((d.data() as any).addedDate),
-      })) as CollegeTarget[]
+    async function load() {
+      setIsLoading(true)
+      let q = supabase.from('college_targets').select('*')
+      if (filterPlayerId) {
+        q = q.eq('player_id', filterPlayerId)
+      } else {
+        q = q.eq('team_id', teamId)
+      }
+      const { data } = await q
+      const rows = (data ?? []).map(rowToTarget)
       rows.sort((a, b) => a.school.localeCompare(b.school))
       setTargets(rows)
       setIsLoading(false)
-    }, () => setIsLoading(false))
+    }
 
-    return unsub
+    load()
+
+    const channel = supabase.channel(`college_targets:${teamId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'college_targets',
+          filter: `team_id=eq.${teamId}` }, () => load())
+      .subscribe()
+
+    return () => { supabase.removeChannel(channel) }
   }, [teamId, filterPlayerId])
 
   return { targets, isLoading }

@@ -1,15 +1,20 @@
 import { useEffect, useState } from 'react'
-import { collection, query, where, onSnapshot, doc, deleteDoc } from 'firebase/firestore'
-import { ref, deleteObject } from 'firebase/storage'
-import { db, storage } from '../firebase'
+import { supabase } from '../lib/supabase'
 import type { TeamDocument } from '../types'
 
-function toIso(val: any): string {
-  if (!val) return ''
-  if (typeof val === 'string') return val
-  if (val?.toDate) return val.toDate().toISOString()
-  if (val instanceof Date) return val.toISOString()
-  return String(val)
+function rowToDoc(row: any): TeamDocument {
+  return {
+    id:          row.id,
+    teamId:      row.team_id,
+    title:       row.title,
+    description: row.description ?? '',
+    category:    row.category,
+    type:        row.type,
+    url:         row.url,
+    audience:    row.audience ?? [],
+    uploadedAt:  row.uploaded_at ?? '',
+    fileSize:    row.file_size ?? undefined,
+  }
 }
 
 export function useTeamDocuments(teamId: string, role: string) {
@@ -17,31 +22,34 @@ export function useTeamDocuments(teamId: string, role: string) {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    const col = collection(db, 'teamDocuments')
-    const q = query(col, where('teamId', '==', teamId))
+    if (!teamId) { setIsLoading(false); return }
 
-    const unsub = onSnapshot(q, snap => {
-      const all = snap.docs.map(d => ({
-        id: d.id,
-        ...d.data(),
-        uploadedAt: toIso((d.data() as any).uploadedAt),
-      })) as TeamDocument[]
+    async function load() {
+      setIsLoading(true)
+      const { data } = await supabase
+        .from('team_documents')
+        .select('*')
+        .eq('team_id', teamId)
+        .order('uploaded_at', { ascending: false })
 
-      // Filter to docs this role can see
+      const all = (data ?? []).map(rowToDoc)
       const visible = all.filter(d =>
         !d.audience?.length || d.audience.includes(role) || d.audience.includes('admin')
       )
-
-      // Sort newest first within each category
-      visible.sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt))
       setDocuments(visible)
       setIsLoading(false)
-    }, () => setIsLoading(false))
+    }
 
-    return unsub
+    load()
+
+    const channel = supabase.channel(`team_documents:${teamId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'team_documents',
+          filter: `team_id=eq.${teamId}` }, () => load())
+      .subscribe()
+
+    return () => { supabase.removeChannel(channel) }
   }, [teamId, role])
 
-  // Group by category
   const categories: Array<{ name: string; docs: TeamDocument[] }> = (() => {
     const map: Record<string, TeamDocument[]> = {}
     for (const d of documents) {
@@ -55,15 +63,8 @@ export function useTeamDocuments(teamId: string, role: string) {
   })()
 
   async function deleteDocument(document: TeamDocument): Promise<void> {
-    await deleteDoc(doc(db, 'teamDocuments', document.id))
-    if (document.type === 'pdf' && document.url) {
-      try {
-        const storageRef = ref(storage, `documents/${teamId}/${document.id}.pdf`)
-        await deleteObject(storageRef)
-      } catch {
-        // Ignore storage delete errors (file may already be gone)
-      }
-    }
+    await supabase.from('team_documents').delete().eq('id', document.id)
+    // Note: file storage deletion (Supabase Storage) can be added here if needed
   }
 
   return { documents, categories, isLoading, deleteDocument }

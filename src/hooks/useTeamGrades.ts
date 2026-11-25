@@ -1,14 +1,18 @@
 import { useEffect, useState, useMemo } from 'react'
-import { collection, query, where, onSnapshot } from 'firebase/firestore'
-import { db } from '../firebase'
+import { supabase } from '../lib/supabase'
 import type { TeamGradeEntry, TeamGradeStats } from '../types'
 
-function toIso(val: any): string {
-  if (!val) return ''
-  if (typeof val === 'string') return val
-  if (val?.toDate) return val.toDate().toISOString()
-  if (val instanceof Date) return val.toISOString()
-  return String(val)
+function rowToGrade(row: any): TeamGradeEntry {
+  return {
+    id:          row.id,
+    teamId:      row.team_id,
+    playerId:    row.player_id,
+    playerName:  row.player_name,
+    gradePct:    row.grade_pct,
+    gpa:         row.gpa,
+    importDate:  (row.import_date ?? '').slice(0, 10),
+    season:      row.season,
+  }
 }
 
 export function useTeamGrades(teamId: string) {
@@ -17,22 +21,33 @@ export function useTeamGrades(teamId: string) {
 
   useEffect(() => {
     if (!teamId) { setLoading(false); return }
-    const q = query(collection(db, 'teamGrades'), where('teamId', '==', teamId))
-    const unsub = onSnapshot(q, snap => {
-      const all = snap.docs.map(d => ({
-        id: d.id,
-        ...d.data(),
-        importDate: toIso((d.data() as any).importDate).slice(0, 10),
-      }) as TeamGradeEntry)
+
+    async function load() {
+      setLoading(true)
+      const { data } = await supabase
+        .from('team_grades')
+        .select('*')
+        .eq('team_id', teamId)
+        .order('import_date', { ascending: true })
+
+      const all = (data ?? []).map(rowToGrade)
       // Keep only the most recent entry per player
       const byPlayer = new Map<string, TeamGradeEntry>()
-      for (const e of [...all].sort((a, b) => a.importDate.localeCompare(b.importDate))) {
+      for (const e of all) {
         byPlayer.set(e.playerId, e)
       }
       setEntries([...byPlayer.values()])
       setLoading(false)
-    }, () => setLoading(false))
-    return unsub
+    }
+
+    load()
+
+    const channel = supabase.channel(`team_grades:${teamId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'team_grades',
+          filter: `team_id=eq.${teamId}` }, () => load())
+      .subscribe()
+
+    return () => { supabase.removeChannel(channel) }
   }, [teamId])
 
   const stats: TeamGradeStats | null = useMemo(() => {

@@ -1,18 +1,48 @@
 import { useState, useEffect } from 'react'
-import { collection, query, where, getDocs } from 'firebase/firestore'
-import { db } from '../firebase'
+import { supabase } from '../lib/supabase'
 import type { ShootingWorkout, WorkoutType, BaylorDuration, Player } from '../types'
 
-function toIso(val: any): string {
-  if (!val) return ''
-  if (typeof val === 'string') return val
-  if (val?.toDate) return val.toDate().toISOString()
-  if (val instanceof Date) return val.toISOString()
-  return String(val)
+function rowToPlayer(row: any): Player {
+  return {
+    id:                 row.id,
+    teamId:             row.team_id ?? '',
+    name:               row.name,
+    number:             row.jersey ?? '',
+    classYear:          row.class_year ?? '',
+    graduationYear:     row.graduation_year ?? undefined,
+    dob:                row.dob ?? undefined,
+    height:             row.height ?? '',
+    weight:             row.weight ?? undefined,
+    position:           row.position ?? undefined,
+    linkedUserId:       row.linked_user_id ?? undefined,
+    parentUserIds:      row.parent_user_ids ?? [],
+    profilePhotoURL:    row.profile_photo_url ?? undefined,
+    isActive:           row.is_active ?? row.active ?? true,
+    isAlumni:           row.is_alumni ?? false,
+    activeSeasons:      row.active_seasons ?? [],
+    collegeDestination: row.college_destination ?? undefined,
+    pursuingCollege:    row.pursuing_college ?? false,
+  }
 }
 
-function normalize(raw: any): ShootingWorkout {
-  return { ...raw, date: toIso(raw.date) } as ShootingWorkout
+function rowToWorkout(row: any): ShootingWorkout {
+  return {
+    id:             row.id,
+    playerId:       row.player_id,
+    teamId:         row.team_id ?? '',
+    date:           row.date ?? '',
+    workoutType:    row.workout_type,
+    baylorMakes:    row.baylor_makes ?? undefined,
+    baylorAttempts: row.baylor_attempts ?? undefined,
+    baylorDuration: row.baylor_duration as BaylorDuration | undefined,
+    ftMakes:        row.ft_makes ?? undefined,
+    ftAttempts:     row.ft_attempts ?? undefined,
+    hcFg2Made:      row.hc_fg2_made ?? undefined,
+    hcFg2Att:       row.hc_fg2_att ?? undefined,
+    hcFg3Made:      row.hc_fg3_made ?? undefined,
+    hcFg3Att:       row.hc_fg3_att ?? undefined,
+    releaseSec:     row.release_sec ?? undefined,
+  }
 }
 
 // ── Computed helpers ──────────────────────────────────────────────────────────
@@ -53,24 +83,19 @@ export const WORKOUT_TYPE_ICON: Record<WorkoutType, string> = {
   'HomeCourt+':  '🎯',
 }
 
-// ── Per-player aggregate ──────────────────────────────────────────────────────
 export interface PlayerShootingSummary {
   playerId: string
   workouts: ShootingWorkout[]
   totalWorkouts: number
   currentStreak: number
   daysThisMonth: number
-  // FT
   ftMakes: number; ftAttempts: number
-  // 3FG (Baylor + HC+ combined)
   fg3Made: number; fg3Att: number
-  // All shots
   totalMade: number; totalAtt: number
 }
 
 export function buildPlayerSummary(workouts: ShootingWorkout[]): PlayerShootingSummary {
   const playerId = workouts[0]?.playerId ?? ''
-  // Streak
   const days = new Set(workouts.map(w => {
     const d = new Date(w.date); d.setHours(0,0,0,0); return d.getTime()
   }))
@@ -80,16 +105,13 @@ export function buildPlayerSummary(workouts: ShootingWorkout[]): PlayerShootingS
   if (!days.has(cur)) cur -= 86400000
   while (days.has(cur)) { streak++; cur -= 86400000 }
 
-  // Days this month
   const now = new Date()
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
   const daysThisMonth = [...days].filter(d => d >= monthStart).length
 
-  // FT
-  const ftMakes = workouts.reduce((n, w) => n + (w.ftMakes ?? 0), 0)
+  const ftMakes    = workouts.reduce((n, w) => n + (w.ftMakes    ?? 0), 0)
   const ftAttempts = workouts.reduce((n, w) => n + (w.ftAttempts ?? 0), 0)
 
-  // 3FG (Baylor counts as 3FG at target)
   let fg3Made = 0, fg3Att = 0
   for (const w of workouts) {
     if (w.workoutType === 'Baylor' && w.baylorMakes != null) {
@@ -99,7 +121,6 @@ export function buildPlayerSummary(workouts: ShootingWorkout[]): PlayerShootingS
     }
   }
 
-  // All shots
   let totalMade = 0, totalAtt = 0
   for (const w of workouts) {
     if (w.workoutType === 'Baylor') {
@@ -117,7 +138,6 @@ export function buildPlayerSummary(workouts: ShootingWorkout[]): PlayerShootingS
            ftMakes, ftAttempts, fg3Made, fg3Att, totalMade, totalAtt }
 }
 
-// ── Hook ──────────────────────────────────────────────────────────────────────
 export function useTeamShooting(teamId: string, filterPlayerId?: string) {
   const [workouts, setWorkouts]   = useState<ShootingWorkout[]>([])
   const [players, setPlayers]     = useState<Map<string, Player>>(new Map())
@@ -128,18 +148,19 @@ export function useTeamShooting(teamId: string, filterPlayerId?: string) {
     if (!teamId) return
     setIsLoading(true); setError(null)
     try {
-      const constraints = filterPlayerId
-        ? [where('playerId', '==', filterPlayerId)]
-        : [where('teamId', '==', teamId)]
-      const [wSnap, pSnap] = await Promise.all([
-        getDocs(query(collection(db, 'shootingWorkouts'), ...constraints)),
-        getDocs(query(collection(db, 'players'), where('teamId', '==', teamId))),
+      let q = supabase.from('shooting_workouts').select('*')
+      if (filterPlayerId) {
+        q = q.eq('player_id', filterPlayerId)
+      } else {
+        q = q.eq('team_id', teamId)
+      }
+      const [{ data: wData }, { data: pData }] = await Promise.all([
+        q.order('date', { ascending: false }),
+        supabase.from('players').select('*').eq('team_id', teamId),
       ])
-      const all = wSnap.docs.map(d => normalize({ id: d.id, ...d.data() }))
-        .sort((a, b) => b.date.localeCompare(a.date))
-      setWorkouts(all)
+      setWorkouts((wData ?? []).map(rowToWorkout))
       const pMap = new Map<string, Player>()
-      pSnap.docs.forEach(d => pMap.set(d.id, { id: d.id, ...d.data() } as Player))
+      ;(pData ?? []).forEach(r => pMap.set(r.id, rowToPlayer(r)))
       setPlayers(pMap)
     } catch (e: any) {
       setError(e.message ?? 'Failed to load')
@@ -150,7 +171,6 @@ export function useTeamShooting(teamId: string, filterPlayerId?: string) {
 
   useEffect(() => { load() }, [teamId, filterPlayerId])
 
-  // Per-player summaries (sorted by totalMade desc)
   const summaries: PlayerShootingSummary[] = (() => {
     const byPlayer = new Map<string, ShootingWorkout[]>()
     for (const w of workouts) {
