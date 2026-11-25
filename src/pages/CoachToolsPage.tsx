@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   doc, getDoc, updateDoc, setDoc,
@@ -228,10 +228,33 @@ function NextEventCard({ teamId, onClick }: { teamId: string; onClick: () => voi
 
 // ─── Season Record Card ───────────────────────────────────────────────────────
 function SeasonRecordCard({
-  allStats, allGames, isLoading, onClick,
+  allStats, allGames, isLoading, teamId, canAdmin, onClick,
 }: {
-  allStats: GameStat[]; allGames: GameEntry[]; isLoading: boolean; onClick: () => void
+  allStats: GameStat[]; allGames: GameEntry[]; isLoading: boolean
+  teamId: string; canAdmin: boolean; onClick: () => void
 }) {
+  const [stateRank, setStateRank]   = useState('')
+  const [editingRank, setEditRank]  = useState(false)
+  const [rankDraft, setRankDraft]   = useState('')
+  const [savingRank, setSavingRank] = useState(false)
+
+  useEffect(() => {
+    getDoc(doc(db, 'teamSettings', teamId)).then(snap => {
+      if (snap.exists()) setStateRank((snap.data() as any).stateRank ?? '')
+    })
+  }, [teamId])
+
+  async function saveRank() {
+    setSavingRank(true)
+    try {
+      const ref  = doc(db, 'teamSettings', teamId)
+      const snap = await getDoc(ref)
+      if (snap.exists()) await updateDoc(ref, { stateRank: rankDraft.trim() })
+      else await setDoc(ref, { teamId, stateRank: rankDraft.trim() })
+      setStateRank(rankDraft.trim())
+      setEditRank(false)
+    } finally { setSavingRank(false) }
+  }
   const currentSeason = useMemo(() => {
     const seasons = Array.from(new Set(allGames.map(g => g.season))).sort().reverse()
     return seasons[0] ?? deriveSeason()
@@ -319,6 +342,36 @@ function SeasonRecordCard({
             {pppAvg > 0 ? pppAvg.toFixed(2) : '—'}
           </span>
           <span className="text-xs font-semibold mt-1" style={{ color: '#6B7280' }}>PTS/POSS</span>
+        </div>
+        <div className="w-px self-stretch" style={{ background: '#1F2937' }} />
+        {/* State Rank */}
+        <div className="flex-1 flex flex-col items-center py-4">
+          <span className="text-xs font-bold tracking-widest mb-1" style={{ color: '#6B7280' }}>STATE</span>
+          {editingRank ? (
+            <div className="flex flex-col items-center gap-1 px-1">
+              <input autoFocus value={rankDraft} onChange={e => setRankDraft(e.target.value)}
+                     onKeyDown={e => e.key === 'Enter' && saveRank()}
+                     placeholder="#5" className="w-full text-center text-sm font-bold text-white rounded-lg px-2 py-1 outline-none"
+                     style={{ background: 'var(--bg-raised)', border: '1px solid #BE123C' }} />
+              <div className="flex gap-1">
+                <button onClick={() => setEditRank(false)}
+                        className="text-xs px-2 py-0.5 rounded" style={{ color: '#6B7280' }}>✕</button>
+                <button onClick={saveRank} disabled={savingRank}
+                        className="text-xs px-2 py-0.5 rounded font-bold text-white"
+                        style={{ background: '#BE123C' }}>{savingRank ? '…' : '✓'}</button>
+              </div>
+            </div>
+          ) : (
+            <button onClick={() => { if (canAdmin) { setRankDraft(stateRank); setEditRank(true) } }}
+                    className="flex flex-col items-center">
+              <span className="text-3xl font-black" style={{ color: stateRank ? '#fff' : '#374151' }}>
+                {stateRank || '—'}
+              </span>
+              {canAdmin && (
+                <span className="text-xs font-semibold mt-1" style={{ color: '#374151' }}>tap to edit</span>
+              )}
+            </button>
+          )}
         </div>
       </div>
       <div className="flex">
@@ -933,6 +986,244 @@ function WeeklyReportCard({
   )
 }
 
+// ─── Team Metrics Card (iOS-style dense 3-section) ───────────────────────────
+function TeamMetricsCard({
+  sessions, workouts, allStats, allGames,
+  onPractice, onShooting, onGames,
+}: {
+  sessions: PracticeSession[]
+  workouts: ShootingWorkout[]
+  allStats: GameStat[]
+  allGames: GameEntry[]
+  onPractice: () => void
+  onShooting: () => void
+  onGames: () => void
+}) {
+  const currentSeason = useMemo(() => {
+    const s = Array.from(new Set(allGames.map(g => g.season))).sort().reverse()
+    return s[0] ?? deriveSeason()
+  }, [allGames])
+
+  // ── Practice metrics ──────────────────────────────────────────────────────
+  const practiceMetrics = useMemo(() => {
+    if (sessions.length === 0) return null
+    const levels  = sessions.filter(s => s.practiceLevel !== null).map(s => s.practiceLevel!)
+    const avgLevel = levels.length > 0 ? levels.reduce((a, b) => a + b, 0) / levels.length : null
+    const allRaw  = sessions.flatMap(s => s.rawStats)
+    const totFga3 = allRaw.reduce((a, r) => a + r.fga3, 0)
+    const totFgm3 = allRaw.reduce((a, r) => a + r.fgm3, 0)
+    const totFta  = allRaw.reduce((a, r) => a + r.fta, 0)
+    const totFtm  = allRaw.reduce((a, r) => a + r.ftm, 0)
+    const totTo   = allRaw.reduce((a, r) => a + r.to, 0)
+    return {
+      avgLevel,
+      fg3Pct:    totFga3 > 0 ? totFgm3 / totFga3 : 0,
+      ftPct:     totFta  > 0 ? totFtm  / totFta  : 0,
+      toPerSess: sessions.length > 0 ? totTo / sessions.length : 0,
+    }
+  }, [sessions])
+
+  // ── This-week shooting metrics ────────────────────────────────────────────
+  const shootingMetrics = useMemo(() => {
+    const d = new Date(); d.setDate(d.getDate() - d.getDay())
+    const weekStart  = d.toISOString().slice(0, 10)
+    const wkWorkouts = workouts.filter(w => w.date >= weekStart)
+    const { makes: wkMakes, attempts: wkAtt } = workoutTotals(wkWorkouts)
+    const { makes: allMakes, attempts: allAtt } = workoutTotals(workouts)
+    return {
+      wkWorkouts: wkWorkouts.length,
+      wkMakes, wkAtt,
+      wkFgPct:  wkAtt  > 0 ? wkMakes  / wkAtt  : 0,
+      allFgPct: allAtt > 0 ? allMakes / allAtt : 0,
+      total:    workouts.length,
+    }
+  }, [workouts])
+
+  // ── Season game metrics ───────────────────────────────────────────────────
+  const gameMetrics = useMemo(() => {
+    const games = gameEntries(allStats).filter(g => g.season === currentSeason)
+    const stats = allStats.filter(s => s.season === currentSeason)
+    const wins  = games.filter(g => g.result === 'W').length
+    const totFga3 = stats.reduce((a, s) => a + s.fga3, 0)
+    const totFgm3 = stats.reduce((a, s) => a + s.fgm3, 0)
+    const totFta  = stats.reduce((a, s) => a + s.fta, 0)
+    const totFtm  = stats.reduce((a, s) => a + s.ftm, 0)
+    const toByGame = new Map<string, number>()
+    for (const s of stats) {
+      const k = `${s.date}-${s.opponent}`
+      toByGame.set(k, (toByGame.get(k) ?? 0) + s.to)
+    }
+    const toVals = [...toByGame.values()]
+    const pppByGame = new Map<string, number>()
+    for (const s of stats.filter(s => (s.teamPPP ?? 0) > 0))
+      pppByGame.set(`${s.date}-${s.opponent}`, s.teamPPP!)
+    const pppVals = [...pppByGame.values()]
+    return {
+      record:  `${wins}–${games.length - wins}`,
+      winPct:  games.length > 0 ? wins / games.length : 0,
+      fg3Pct:  totFga3 > 0 ? totFgm3 / totFga3 : 0,
+      ftPct:   totFta  > 0 ? totFtm  / totFta  : 0,
+      toPerGame: toVals.length > 0 ? toVals.reduce((a, b) => a + b, 0) / toVals.length : 0,
+      ppp:     pppVals.length > 0 ? pppVals.reduce((a, b) => a + b, 0) / pppVals.length : 0,
+      hasData: games.length > 0,
+    }
+  }, [allStats, currentSeason])
+
+  function mCell(label: string, value: string, color: string) {
+    return (
+      <div key={label} className="flex-1 flex flex-col items-center py-2.5">
+        <span className="text-lg font-black leading-tight" style={{ color }}>{value}</span>
+        <span className="text-xs font-bold tracking-wide mt-0.5"
+              style={{ color: '#6B7280', fontSize: 9 }}>{label}</span>
+      </div>
+    )
+  }
+  function mDiv() {
+    return <div className="w-px self-stretch my-2" style={{ background: '#1F2937' }} />
+  }
+  function gradePct(v: number, t1: number, t2: number) {
+    if (v <= 0) return '#374151'
+    return v >= t1 ? '#34D399' : v >= t2 ? '#F59E0B' : '#EF4444'
+  }
+
+  return (
+    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+      <div className="flex items-center gap-2 px-4 py-3 border-b" style={{ borderColor: '#1F2937' }}>
+        <span style={{ color: '#BE123C', fontSize: 11 }}>📊</span>
+        <span className="text-xs font-bold tracking-widest" style={{ color: '#6B7280' }}>TEAM METRICS</span>
+      </div>
+
+      {/* PRACTICE row */}
+      <button onClick={onPractice} className="w-full text-left border-b" style={{ borderColor: '#1F2937' }}>
+        <div className="flex items-center justify-between px-4 pt-2.5 pb-0.5">
+          <span className="text-xs font-bold tracking-widest" style={{ color: '#BE123C', fontSize: 9 }}>
+            🏀 PRACTICE
+          </span>
+          <span className="text-xs font-semibold" style={{ color: '#374151' }}>Details ›</span>
+        </div>
+        {practiceMetrics ? (
+          <div className="flex">
+            {mCell('LEVEL', practiceMetrics.avgLevel !== null ? fmt1(practiceMetrics.avgLevel) : '—',
+              practiceMetrics.avgLevel !== null
+                ? practiceMetrics.avgLevel >= 4 ? '#34D399' : practiceMetrics.avgLevel >= 3 ? '#F59E0B' : '#EF4444'
+                : '#374151')}
+            {mDiv()}
+            {mCell('3FG%', pct(practiceMetrics.fg3Pct), gradePct(practiceMetrics.fg3Pct, 0.35, 0.28))}
+            {mDiv()}
+            {mCell('TO/SESS', practiceMetrics.toPerSess > 0 ? fmt1(practiceMetrics.toPerSess) : '—',
+              practiceMetrics.toPerSess > 0
+                ? practiceMetrics.toPerSess <= 10 ? '#34D399' : practiceMetrics.toPerSess <= 14 ? '#F59E0B' : '#EF4444'
+                : '#374151')}
+            {mDiv()}
+            {mCell('FT%', pct(practiceMetrics.ftPct), gradePct(practiceMetrics.ftPct, 0.70, 0.55))}
+          </div>
+        ) : (
+          <p className="text-xs px-4 py-3" style={{ color: '#374151' }}>No practice data yet</p>
+        )}
+      </button>
+
+      {/* SHOOTING row */}
+      <button onClick={onShooting} className="w-full text-left border-b" style={{ borderColor: '#1F2937' }}>
+        <div className="flex items-center justify-between px-4 pt-2.5 pb-0.5">
+          <span className="text-xs font-bold tracking-widest" style={{ color: '#8B5CF6', fontSize: 9 }}>
+            🎯 SHOOTING · THIS WEEK
+          </span>
+          <span className="text-xs font-semibold" style={{ color: '#374151' }}>Details ›</span>
+        </div>
+        <div className="flex">
+          {mCell('WK MAKES', String(shootingMetrics.wkMakes), '#fff')}
+          {mDiv()}
+          {mCell('WK FG%', shootingMetrics.wkAtt > 0 ? pct(shootingMetrics.wkFgPct) : '—',
+            gradePct(shootingMetrics.wkFgPct, 0.45, 0.35))}
+          {mDiv()}
+          {mCell('SEASON FG%', shootingMetrics.total > 0 ? pct(shootingMetrics.allFgPct) : '—',
+            gradePct(shootingMetrics.allFgPct, 0.45, 0.35))}
+          {mDiv()}
+          {mCell('WK WKTS', String(shootingMetrics.wkWorkouts), '#8B5CF6')}
+        </div>
+      </button>
+
+      {/* GAMES row */}
+      <button onClick={onGames} className="w-full text-left">
+        <div className="flex items-center justify-between px-4 pt-2.5 pb-0.5">
+          <span className="text-xs font-bold tracking-widest" style={{ color: '#F59E0B', fontSize: 9 }}>
+            🏆 GAMES · {currentSeason}
+          </span>
+          <span className="text-xs font-semibold" style={{ color: '#374151' }}>Details ›</span>
+        </div>
+        {gameMetrics.hasData ? (
+          <div className="overflow-x-auto">
+            <div className="flex" style={{ minWidth: 340 }}>
+              {mCell('RECORD', gameMetrics.record,
+                gameMetrics.winPct >= 0.5 ? '#34D399' : '#EF4444')}
+              {mDiv()}
+              {mCell('PPP', gameMetrics.ppp > 0 ? gameMetrics.ppp.toFixed(2) : '—',
+                gameMetrics.ppp >= 1.0 ? '#34D399' : gameMetrics.ppp >= 0.9 ? '#F59E0B' : gameMetrics.ppp > 0 ? '#EF4444' : '#374151')}
+              {mDiv()}
+              {mCell('3FG%', pct(gameMetrics.fg3Pct), gradePct(gameMetrics.fg3Pct, 0.35, 0.28))}
+              {mDiv()}
+              {mCell('FT%', pct(gameMetrics.ftPct), gradePct(gameMetrics.ftPct, 0.70, 0.55))}
+              {mDiv()}
+              {mCell('TO/G', gameMetrics.toPerGame > 0 ? fmt1(gameMetrics.toPerGame) : '—',
+                gameMetrics.toPerGame > 0
+                  ? gameMetrics.toPerGame <= 14 ? '#34D399' : gameMetrics.toPerGame <= 18 ? '#F59E0B' : '#EF4444'
+                  : '#374151')}
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs px-4 py-3" style={{ color: '#374151' }}>No game stats yet this season</p>
+        )}
+      </button>
+    </div>
+  )
+}
+
+// ─── Roster Summary Strip (admin only) ───────────────────────────────────────
+function RosterSummaryStrip({ players, onClick }: { players: { classYear?: string }[]; onClick: () => void }) {
+  const counts = useMemo(() => {
+    const yr = new Date().getFullYear()
+    const map: Record<string, number> = { Fr: 0, So: 0, Jr: 0, Sr: 0 }
+    for (const p of players) {
+      const cy = (p.classYear ?? '').replace(/\D/g, '')
+      const grade = Number(cy)
+      if (grade === 9  || cy === '9')  map.Fr++
+      else if (grade === 10 || cy === '10') map.So++
+      else if (grade === 11 || cy === '11') map.Jr++
+      else if (grade === 12 || cy === '12') map.Sr++
+    }
+    return map
+  }, [players])
+
+  if (players.length === 0) return null
+
+  return (
+    <button onClick={onClick}
+            className="w-full text-left rounded-2xl overflow-hidden flex"
+            style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+      {/* Total */}
+      <div className="flex flex-col items-center py-3 px-4 border-r" style={{ borderColor: '#1F2937' }}>
+        <span className="text-2xl font-black text-white">{players.length}</span>
+        <span className="text-xs font-bold tracking-widest" style={{ color: '#6B7280', fontSize: 9 }}>ROSTER</span>
+      </div>
+      {/* Class breakdown */}
+      <div className="flex flex-1">
+        {(['Fr', 'So', 'Jr', 'Sr'] as const).map((cls, i) => (
+          <div key={cls} className="flex-1 flex flex-col items-center py-3 relative">
+            {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: '#1F2937' }} />}
+            <span className="text-xl font-black" style={{ color: counts[cls] > 0 ? '#fff' : '#374151' }}>
+              {counts[cls]}
+            </span>
+            <span className="text-xs font-bold tracking-widest" style={{ color: '#6B7280', fontSize: 9 }}>{cls}</span>
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center px-3 border-l" style={{ borderColor: '#1F2937' }}>
+        <span style={{ color: '#374151' }}>›</span>
+      </div>
+    </button>
+  )
+}
+
 // ─── Action Card ──────────────────────────────────────────────────────────────
 function ActionCard({ icon, title, description, onClick, color = '#BE123C' }: {
   icon: string; title: string; description: string; onClick: () => void; color?: string
@@ -1046,20 +1337,30 @@ export default function CoachToolsPage() {
       {/* Season record */}
       <SeasonRecordCard
         allStats={allStats} allGames={allGames} isLoading={gamesLoading}
+        teamId={teamId} canAdmin={canAdmin}
         onClick={() => navigate('/games')}
       />
 
-      {/* Activity pulse — 2 columns */}
-      <div className="flex gap-3">
-        <PracticePulseCard
-          sessions={sessions} isLoading={practiceLoading}
-          onClick={() => navigate('/practice')}
+      {/* Admin: dense team metrics card; non-admin: two mini pulse cards */}
+      {canAdmin ? (
+        <TeamMetricsCard
+          sessions={sessions} workouts={workouts}
+          allStats={allStats} allGames={allGames}
+          onPractice={() => navigate('/practice')}
+          onShooting={() => navigate('/shooting')}
+          onGames={() => navigate('/games')}
         />
-        <ShootingPulseCard
-          workouts={workouts} isLoading={shootingLoading}
-          onClick={() => navigate('/shooting')}
-        />
-      </div>
+      ) : (
+        <div className="flex gap-3">
+          <PracticePulseCard sessions={sessions} isLoading={practiceLoading} onClick={() => navigate('/practice')} />
+          <ShootingPulseCard workouts={workouts} isLoading={shootingLoading} onClick={() => navigate('/shooting')} />
+        </div>
+      )}
+
+      {/* Admin: roster summary strip */}
+      {canAdmin && players.length > 0 && (
+        <RosterSummaryStrip players={players} onClick={() => navigate('/roster')} />
+      )}
 
       {/* Team Grades */}
       <TeamGradesCard teamId={teamId} />
