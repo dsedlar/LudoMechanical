@@ -8,11 +8,10 @@ import type { AppUser, UserRole } from '../types'
 const TEAM_ID = 'ves-basketball'
 const PRIVACY_URL = 'https://sites.google.com/ves.org/ludoappprivacypolicy/home'
 
-function currentSeason() {
+function computeCurrentSeason() {
   const now = new Date()
   const y = now.getFullYear()
-  const m = now.getMonth() // 0-indexed
-  // Aug (7) or later → current year is first year; before Aug → prior year
+  const m = now.getMonth() // 0-indexed; Aug=7
   return m >= 7 ? `${y}-${String(y + 1).slice(2)}` : `${y - 1}-${String(y).slice(2)}`
 }
 
@@ -156,7 +155,7 @@ function TeamSettingsSection({ teamId }: { teamId: string }) {
 interface PlayerRow { id: string; name: string; jersey: string; activeSeasons: string[] }
 
 function SeasonsSection({ teamId }: { teamId: string }) {
-  const [currentSeason, setCurrentSeasonState] = useState('')
+  const [currentSeason, setCurrentSeasonState] = useState(computeCurrentSeason())
   const [players,       setPlayers]      = useState<PlayerRow[]>([])
   const [expandedSeason, setExpanded]    = useState<string | null>(null)
   const [addingNew,     setAddingNew]    = useState(false)
@@ -170,7 +169,7 @@ function SeasonsSection({ teamId }: { teamId: string }) {
       supabase.from('teams').select('current_season').eq('id', teamId).maybeSingle(),
       supabase.from('players').select('id,name,jersey,active_seasons').eq('team_id', teamId).order('name'),
     ]).then(([teamRes, playerRes]) => {
-      setCurrentSeasonState(teamRes.data?.current_season ?? currentSeason())
+      setCurrentSeasonState(teamRes.data?.current_season ?? computeCurrentSeason())
       setPlayers((playerRes.data ?? []).map(p => ({
         id:            p.id,
         name:          p.name,
@@ -181,9 +180,10 @@ function SeasonsSection({ teamId }: { teamId: string }) {
     })
   }, [teamId])
 
-  // Collect all seasons from player active_seasons + current
+  // Collect all seasons: computed current + DB current + player active_seasons
   const allSeasons = Array.from(new Set([
-    currentSeason,
+    computeCurrentSeason(), // always show the real current school year
+    currentSeason,          // DB value (may differ until updated)
     ...players.flatMap(p => p.activeSeasons),
   ].filter(Boolean))).sort((a, b) => b.localeCompare(a))
 
