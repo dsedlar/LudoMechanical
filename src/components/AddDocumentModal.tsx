@@ -95,9 +95,9 @@ export default function AddDocumentModal({ teamId, existingCategories, onSaved, 
 
         {/* Header */}
         <div className="px-5 pt-5 pb-4 border-b flex items-center justify-between"
-             style={{ borderColor: '#1F2937' }}>
+             style={{ borderColor: '#0C1D34' }}>
           <h2 className="text-lg font-black text-white">Add Document</h2>
-          <button onClick={onClose} className="text-2xl leading-none" style={{ color: '#6B7280' }}>×</button>
+          <button onClick={onClose} className="text-2xl leading-none" style={{ color: 'var(--text-dim)' }}>×</button>
         </div>
 
         <div className="overflow-y-auto flex-1 px-5 py-4 space-y-5">
@@ -112,8 +112,8 @@ export default function AddDocumentModal({ teamId, existingCategories, onSaved, 
                       className="flex-1 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2"
                       style={{
                         background: docType === type ? color + '22' : 'var(--bg-raised)',
-                        color: docType === type ? color : '#6B7280',
-                        border: `1px solid ${docType === type ? color : '#374151'}`,
+                        color: docType === type ? color : 'var(--text-dim)',
+                        border: `1px solid ${docType === type ? color : '#132340'}`,
                       }}>
                 {icon} {label}
               </button>
@@ -145,7 +145,7 @@ export default function AddDocumentModal({ teamId, existingCategories, onSaved, 
                      }} />
               <button onClick={() => fileRef.current?.click()}
                       className="w-full p-4 rounded-xl flex items-center gap-4 text-left"
-                      style={{ background: 'var(--bg-raised)', border: '1px solid #374151' }}>
+                      style={{ background: 'var(--bg-raised)', border: '1px solid #132340' }}>
                 <div className="w-11 h-11 flex items-center justify-center rounded-xl flex-shrink-0"
                      style={{ background: '#EF444422' }}>
                   <span className="text-xl">{pdfFile ? '📄' : '➕'}</span>
@@ -155,19 +155,19 @@ export default function AddDocumentModal({ teamId, existingCategories, onSaved, 
                     {pdfFile ? pdfFile.name : 'Choose PDF from device'}
                   </p>
                   {pdfFile && (
-                    <p className="text-xs mt-0.5" style={{ color: '#6B7280' }}>
+                    <p className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>
                       {pdfFile.size < 1024 * 1024
                         ? `${Math.round(pdfFile.size / 1024)} KB`
                         : `${(pdfFile.size / (1024 * 1024)).toFixed(1)} MB`}
                     </p>
                   )}
                 </div>
-                <span className="ml-auto text-xs font-semibold" style={{ color: '#BE123C' }}>
+                <span className="ml-auto text-xs font-semibold" style={{ color: '#B20000' }}>
                   {pdfFile ? 'Change' : 'Browse'}
                 </span>
               </button>
               {isSaving && docType === 'pdf' && uploadPct < 100 && (
-                <div className="mt-2 rounded-full overflow-hidden h-1.5" style={{ background: '#1F2937' }}>
+                <div className="mt-2 rounded-full overflow-hidden h-1.5" style={{ background: '#0C1D34' }}>
                   <div className="h-full rounded-full transition-all"
                        style={{ width: `${uploadPct}%`, background: '#EF4444' }} />
                 </div>
@@ -183,7 +183,7 @@ export default function AddDocumentModal({ teamId, existingCategories, onSaved, 
                         className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-left"
                         style={{
                           background: !isNewCat && category === cat ? '#F59E0B22' : 'transparent',
-                          color: !isNewCat && category === cat ? '#F59E0B' : '#9CA3AF',
+                          color: !isNewCat && category === cat ? '#F59E0B' : 'var(--text-muted)',
                         }}>
                   <span>📁</span>
                   <span>{cat}</span>
@@ -194,7 +194,7 @@ export default function AddDocumentModal({ teamId, existingCategories, onSaved, 
                       className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-left"
                       style={{
                         background: isNewCat ? '#3B82F622' : 'transparent',
-                        color: isNewCat ? '#3B82F6' : '#6B7280',
+                        color: isNewCat ? '#3B82F6' : 'var(--text-dim)',
                       }}>
                 <span>📂+</span>
                 <span>New Folder…</span>
@@ -211,22 +211,22 @@ export default function AddDocumentModal({ teamId, existingCategories, onSaved, 
 
           {/* Audience */}
           <Section label="WHO CAN SEE THIS?">
-            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #1F2937' }}>
+            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #0C1D34' }}>
               {/* Always-on row */}
-              <div className="flex items-center gap-3 px-4 py-3 border-b" style={{ borderColor: '#1F2937' }}>
-                <span style={{ color: '#BE123C' }}>🔑</span>
+              <div className="flex items-center gap-3 px-4 py-3 border-b" style={{ borderColor: '#0C1D34' }}>
+                <span style={{ color: '#B20000' }}>🔑</span>
                 <span className="text-sm font-semibold text-white flex-1">Coaches & Admins</span>
-                <span className="text-xs font-bold" style={{ color: '#6B7280' }}>Always</span>
+                <span className="text-xs font-bold" style={{ color: 'var(--text-dim)' }}>Always</span>
               </div>
               {AUDIENCE_OPTIONS.map(({ key, label, icon, color }, i) => (
                 <label key={key}
                        className={`flex items-center gap-3 px-4 py-3 cursor-pointer ${i < AUDIENCE_OPTIONS.length - 1 ? 'border-b' : ''}`}
-                       style={{ borderColor: '#1F2937' }}>
+                       style={{ borderColor: '#0C1D34' }}>
                   <span>{icon}</span>
                   <span className="text-sm font-semibold text-white flex-1">{label}</span>
                   <div onClick={() => toggleAudience(key)}
                        className="relative w-11 h-6 rounded-full transition-colors cursor-pointer"
-                       style={{ background: audience.has(key) ? color : '#374151' }}>
+                       style={{ background: audience.has(key) ? color : '#132340' }}>
                     <div className="absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform"
                          style={{ transform: audience.has(key) ? 'translateX(22px)' : 'translateX(2px)' }} />
                   </div>
@@ -238,12 +238,12 @@ export default function AddDocumentModal({ teamId, existingCategories, onSaved, 
           {error && <p className="text-sm text-center" style={{ color: '#EF4444' }}>{error}</p>}
         </div>
 
-        <div className="px-5 py-4 border-t flex gap-3" style={{ borderColor: '#1F2937' }}>
+        <div className="px-5 py-4 border-t flex gap-3" style={{ borderColor: '#0C1D34' }}>
           <button onClick={onClose} className="flex-1 py-3 rounded-xl text-sm font-bold"
-                  style={{ background: 'var(--bg-raised)', color: '#9CA3AF' }}>Cancel</button>
+                  style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Cancel</button>
           <button onClick={handleSave} disabled={!canSave}
                   className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
-                  style={{ background: canSave ? '#BE123C' : '#374151' }}>
+                  style={{ background: canSave ? '#B20000' : '#132340' }}>
             {isSaving ? (docType === 'pdf' ? 'Uploading…' : 'Saving…') : 'Save Document'}
           </button>
         </div>
@@ -255,7 +255,7 @@ export default function AddDocumentModal({ teamId, existingCategories, onSaved, 
 function Section({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="text-xs font-bold tracking-wider mb-2" style={{ color: '#6B7280' }}>{label}</p>
+      <p className="text-xs font-bold tracking-wider mb-2" style={{ color: 'var(--text-dim)' }}>{label}</p>
       {children}
     </div>
   )
@@ -266,11 +266,11 @@ function Field({ label, value, onChange, placeholder, type = 'text' }: {
 }) {
   return (
     <div className="space-y-1.5">
-      <label className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>{label}</label>
+      <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>{label}</label>
       <input type={type} value={value} onChange={e => onChange(e.target.value)}
              placeholder={placeholder}
              className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-             style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }} />
+             style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
     </div>
   )
 }

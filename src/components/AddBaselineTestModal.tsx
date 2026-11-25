@@ -53,18 +53,18 @@ export default function AddBaselineTestModal({ teamId, players, onSaved, onClose
       <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl overflow-hidden"
            style={{ background: 'var(--bg-card)' }}>
         <div className="px-5 pt-5 pb-4 border-b flex items-center justify-between"
-             style={{ borderColor: '#1F2937' }}>
+             style={{ borderColor: '#0C1D34' }}>
           <h2 className="text-lg font-black text-white">Add Athletic Test</h2>
-          <button onClick={onClose} className="text-2xl leading-none" style={{ color: '#6B7280' }}>×</button>
+          <button onClick={onClose} className="text-2xl leading-none" style={{ color: 'var(--text-dim)' }}>×</button>
         </div>
 
         <div className="overflow-y-auto max-h-[70vh] px-5 py-4 space-y-4">
           {/* Player / Date / Season */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>PLAYER</label>
+            <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>PLAYER</label>
             <select value={playerId} onChange={e => setPlayerId(e.target.value)}
                     className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                    style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }}>
+                    style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }}>
               {players.map(p => <option key={p.id} value={p.id}>#{p.number} {p.name}</option>)}
             </select>
           </div>
@@ -75,21 +75,21 @@ export default function AddBaselineTestModal({ teamId, players, onSaved, onClose
 
           {/* Explosion */}
           <div>
-            <p className="text-xs font-bold tracking-wider mb-2" style={{ color: '#6B7280' }}>EXPLOSION</p>
+            <p className="text-xs font-bold tracking-wider mb-2" style={{ color: 'var(--text-dim)' }}>EXPLOSION</p>
             <Field label="VERTICAL JUMP (inches)" type="number" value={vertical}
                    onChange={setVert} placeholder="e.g. 32.5" step="0.5" />
           </div>
 
           {/* Strength */}
           <div>
-            <p className="text-xs font-bold tracking-wider mb-2" style={{ color: '#6B7280' }}>STRENGTH</p>
+            <p className="text-xs font-bold tracking-wider mb-2" style={{ color: 'var(--text-dim)' }}>STRENGTH</p>
             <Field label="BENCH MAX (lbs)" type="number" value={maxBench}
                    onChange={setBench} placeholder="e.g. 185" />
           </div>
 
           {/* Speed */}
           <div>
-            <p className="text-xs font-bold tracking-wider mb-2" style={{ color: '#6B7280' }}>SPEED (lower = better)</p>
+            <p className="text-xs font-bold tracking-wider mb-2" style={{ color: 'var(--text-dim)' }}>SPEED (lower = better)</p>
             <div className="grid grid-cols-2 gap-3">
               <Field label="STATIC 10-YD (sec)" type="number" value={static10}
                      onChange={setSt10} placeholder="e.g. 1.62" step="0.01" />
@@ -100,22 +100,22 @@ export default function AddBaselineTestModal({ teamId, players, onSaved, onClose
 
           {/* Notes */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>NOTES (optional)</label>
+            <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>NOTES (optional)</label>
             <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2}
                       placeholder="Conditions, equipment, observations…"
                       className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none resize-none"
-                      style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }} />
+                      style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
           </div>
 
           {error && <p className="text-sm text-center" style={{ color: '#EF4444' }}>{error}</p>}
         </div>
 
-        <div className="px-5 py-4 border-t flex gap-3" style={{ borderColor: '#1F2937' }}>
+        <div className="px-5 py-4 border-t flex gap-3" style={{ borderColor: '#0C1D34' }}>
           <button onClick={onClose} className="flex-1 py-3 rounded-xl text-sm font-bold"
-                  style={{ background: 'var(--bg-raised)', color: '#9CA3AF' }}>Cancel</button>
+                  style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Cancel</button>
           <button onClick={handleSave} disabled={isSaving}
                   className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
-                  style={{ background: '#BE123C', opacity: isSaving ? 0.5 : 1 }}>
+                  style={{ background: '#B20000', opacity: isSaving ? 0.5 : 1 }}>
             {isSaving ? 'Saving…' : 'Save Test'}
           </button>
         </div>
@@ -130,11 +130,11 @@ function Field({ label, type = 'text', value, onChange, placeholder, step }: {
 }) {
   return (
     <div className="space-y-1.5">
-      <label className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>{label}</label>
+      <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>{label}</label>
       <input type={type} value={value} onChange={e => onChange(e.target.value)}
              placeholder={placeholder} step={step}
              className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-             style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937',
+             style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34',
                       colorScheme: type === 'date' ? 'dark' : undefined }} />
     </div>
   )

@@ -126,51 +126,51 @@ export default function AddPracticeSessionModal({ teamId, players, onSaved, onCl
 
         {/* Header */}
         <div className="px-5 pt-5 pb-4 border-b flex items-center justify-between"
-             style={{ borderColor: '#1F2937' }}>
+             style={{ borderColor: '#0C1D34' }}>
           <h2 className="text-lg font-black text-white">Enter Practice Session</h2>
-          <button onClick={onClose} className="text-2xl leading-none" style={{ color: '#6B7280' }}>×</button>
+          <button onClick={onClose} className="text-2xl leading-none" style={{ color: 'var(--text-dim)' }}>×</button>
         </div>
 
         <div className="overflow-y-auto flex-1 px-5 py-4 space-y-5">
           {/* Session Info */}
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>SESSION NAME</label>
+              <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>SESSION NAME</label>
               <input value={sessionName} onChange={e => setSessionName(e.target.value)}
                      placeholder="e.g. Wednesday Practice, Morning Shootaround"
                      className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                     style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }} />
+                     style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>DATE</label>
+                <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>DATE</label>
                 <input type="date" value={date} onChange={e => setDate(e.target.value)}
                        className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                       style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937', colorScheme: 'dark' }} />
+                       style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34', colorScheme: 'dark' }} />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>SEASON</label>
+                <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>SEASON</label>
                 <input value={season} onChange={e => setSeason(e.target.value)}
                        className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                       style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }} />
+                       style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>PRACTICE TYPE</label>
+                <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>PRACTICE TYPE</label>
                 <select value={practiceType} onChange={e => setType(e.target.value as PracticeType)}
                         className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                        style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }}>
+                        style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }}>
                   {PRACTICE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                 </select>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>PRACTICE LEVEL (1–5)</label>
+                <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>PRACTICE LEVEL (1–5)</label>
                 <select value={practiceLevel} onChange={e => setLevel(e.target.value)}
                         className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                        style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }}>
+                        style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }}>
                   <option value="">— not set —</option>
                   <option value="5">5 — Elite (Championship Standard)</option>
                   <option value="4">4 — Strong (Winning Effort)</option>
@@ -185,7 +185,7 @@ export default function AddPracticeSessionModal({ teamId, players, onSaved, onCl
           {/* Player rows */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>
+              <span className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>
                 PLAYER STATS ({includedCount} included)
               </span>
             </div>
@@ -196,35 +196,35 @@ export default function AddPracticeSessionModal({ teamId, players, onSaved, onCl
                 const isOpen = expanded === row.playerId
                 return (
                   <div key={row.playerId} className="rounded-xl overflow-hidden"
-                       style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937',
+                       style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34',
                                 opacity: row.included ? 1 : 0.4 }}>
                     {/* Row header */}
                     <div className="flex items-center gap-3 px-3 py-2">
                       <input type="checkbox" checked={row.included}
                              onChange={e => updateRow(row.playerId, 'included', e.target.checked)}
                              className="w-4 h-4 accent-green-500 shrink-0" />
-                      <span className="text-xs font-mono w-5 text-center" style={{ color: '#6B7280' }}>
+                      <span className="text-xs font-mono w-5 text-center" style={{ color: 'var(--text-dim)' }}>
                         #{player?.number}
                       </span>
                       <span className="text-sm font-semibold text-white flex-1 truncate">{player?.name}</span>
                       {row.isPlayerOfDay && (
                         <span className="text-xs font-bold px-1.5 py-0.5 rounded-full"
-                              style={{ background: '#BE123C22', color: '#BE123C' }}>POTD</span>
+                              style={{ background: '#B2000022', color: '#B20000' }}>POTD</span>
                       )}
                       <button onClick={() => setExpanded(isOpen ? null : row.playerId)}
                               disabled={!row.included}
                               className="text-xs font-semibold px-2.5 py-1 rounded-lg"
-                              style={{ background: '#1F2937', color: '#9CA3AF' }}>
+                              style={{ background: '#0C1D34', color: 'var(--text-muted)' }}>
                         {isOpen ? 'Collapse' : 'Enter Stats'}
                       </button>
                     </div>
 
                     {/* Expanded stats */}
                     {isOpen && row.included && (
-                      <div className="px-3 pb-3 space-y-3 border-t" style={{ borderColor: '#1F2937' }}>
+                      <div className="px-3 pb-3 space-y-3 border-t" style={{ borderColor: '#0C1D34' }}>
                         {/* Scrimmage */}
                         <div>
-                          <p className="text-xs font-bold tracking-wider mt-3 mb-2" style={{ color: '#6B7280' }}>SCRIMMAGE</p>
+                          <p className="text-xs font-bold tracking-wider mt-3 mb-2" style={{ color: 'var(--text-dim)' }}>SCRIMMAGE</p>
                           <div className="grid grid-cols-5 gap-2">
                             {(['pts','ast','stl','to','charges'] as const).map(f => (
                               <StatInput key={f} label={f.toUpperCase()} value={row[f]}
@@ -241,7 +241,7 @@ export default function AddPracticeSessionModal({ teamId, players, onSaved, onCl
 
                         {/* Shooting */}
                         <div>
-                          <p className="text-xs font-bold tracking-wider mb-2" style={{ color: '#6B7280' }}>SHOOTING</p>
+                          <p className="text-xs font-bold tracking-wider mb-2" style={{ color: 'var(--text-dim)' }}>SHOOTING</p>
                           <div className="grid grid-cols-4 gap-2">
                             <StatInput label="FGM" value={row.fgm} onChange={v => updateRow(row.playerId, 'fgm', v)} />
                             <StatInput label="FGA" value={row.fga} onChange={v => updateRow(row.playerId, 'fga', v)} />
@@ -256,7 +256,7 @@ export default function AddPracticeSessionModal({ teamId, players, onSaved, onCl
 
                         {/* Skill dev */}
                         <div>
-                          <p className="text-xs font-bold tracking-wider mb-2" style={{ color: '#6B7280' }}>SKILL DEVELOPMENT</p>
+                          <p className="text-xs font-bold tracking-wider mb-2" style={{ color: 'var(--text-dim)' }}>SKILL DEVELOPMENT</p>
                           <div className="grid grid-cols-3 gap-2">
                             <StatInput label="BAYLOR/75" value={row.bay} onChange={v => updateRow(row.playerId, 'bay', v)} />
                             <StatInput label="NFTM/20" value={row.nftm} onChange={v => updateRow(row.playerId, 'nftm', v)} />
@@ -266,12 +266,12 @@ export default function AddPracticeSessionModal({ teamId, players, onSaved, onCl
 
                         {/* Coach eval */}
                         <div>
-                          <p className="text-xs font-bold tracking-wider mb-2" style={{ color: '#6B7280' }}>COACH EVALUATION</p>
+                          <p className="text-xs font-bold tracking-wider mb-2" style={{ color: 'var(--text-dim)' }}>COACH EVALUATION</p>
                           <div className="grid grid-cols-2 gap-2">
                             <StatInput label="EFFORT (1–10)" value={row.effortRating}
                                        onChange={v => updateRow(row.playerId, 'effortRating', v)} />
                             <div className="flex items-center gap-2 px-3 py-2 rounded-lg"
-                                 style={{ background: '#111827' }}>
+                                 style={{ background: '#05101F' }}>
                               <input type="checkbox" id={`potd-${row.playerId}`}
                                      checked={row.isPlayerOfDay}
                                      onChange={() => togglePOTD(row.playerId)}
@@ -284,7 +284,7 @@ export default function AddPracticeSessionModal({ teamId, players, onSaved, onCl
                           <input value={row.coachNotes} onChange={e => updateRow(row.playerId, 'coachNotes', e.target.value)}
                                  placeholder="Coach notes (optional)"
                                  className="w-full mt-2 px-3 py-2 rounded-lg text-sm text-white outline-none"
-                                 style={{ background: '#111827', border: '1px solid #1F2937' }} />
+                                 style={{ background: '#05101F', border: '1px solid #0C1D34' }} />
                         </div>
                       </div>
                     )}
@@ -298,9 +298,9 @@ export default function AddPracticeSessionModal({ teamId, players, onSaved, onCl
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-4 border-t flex gap-3" style={{ borderColor: '#1F2937' }}>
+        <div className="px-5 py-4 border-t flex gap-3" style={{ borderColor: '#0C1D34' }}>
           <button onClick={onClose} className="flex-1 py-3 rounded-xl text-sm font-bold"
-                  style={{ background: 'var(--bg-raised)', color: '#9CA3AF' }}>
+                  style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>
             Cancel
           </button>
           <button onClick={handleSave} disabled={isSaving}
@@ -317,11 +317,11 @@ export default function AddPracticeSessionModal({ teamId, players, onSaved, onCl
 function StatInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
     <div>
-      <label className="text-xs font-bold tracking-wider block mb-1" style={{ color: '#6B7280' }}>{label}</label>
+      <label className="text-xs font-bold tracking-wider block mb-1" style={{ color: 'var(--text-dim)' }}>{label}</label>
       <input type="number" min="0" value={value} onChange={e => onChange(e.target.value)}
              placeholder="0"
              className="w-full px-2 py-2 rounded-lg text-sm text-white text-center outline-none"
-             style={{ background: '#111827', border: '1px solid #1F2937' }} />
+             style={{ background: '#05101F', border: '1px solid #0C1D34' }} />
     </div>
   )
 }

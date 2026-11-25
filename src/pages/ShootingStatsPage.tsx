@@ -62,26 +62,26 @@ function TeamOverviewCard({ workouts, summaries }: {
 
   return (
     <div className="rounded-2xl overflow-hidden mb-4"
-         style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+         style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
       {/* Header */}
-      <div className="px-4 py-3 border-b flex items-center justify-between" style={{ borderColor: '#1F2937' }}>
+      <div className="px-4 py-3 border-b flex items-center justify-between" style={{ borderColor: '#0C1D34' }}>
         <span className="text-xs font-bold tracking-widest text-white">TEAM OVERVIEW</span>
-        <span className="text-xs" style={{ color: '#6B7280' }}>{workouts.length} sessions · {totalMade} makes</span>
+        <span className="text-xs" style={{ color: 'var(--text-dim)' }}>{workouts.length} sessions · {totalMade} makes</span>
       </div>
 
       {/* Row 1: FT% · 3FG% · Overall% · Avg Baylor */}
-      <div className="grid grid-cols-4 gap-0 border-b" style={{ borderColor: '#1F2937' }}>
+      <div className="grid grid-cols-4 gap-0 border-b" style={{ borderColor: '#0C1D34' }}>
         {[
-          { label: 'FT%',      value: ftA  > 0 ? pct(ftM  / ftA)  : '—', sub: `${ftM}/${ftA}`,     color: ftA  > 0 ? (ftM/ftA  >= 0.75 ? '#34D399' : ftM/ftA  >= 0.65 ? '#F59E0B' : '#EF4444') : '#374151' },
-          { label: '3FG%',     value: fg3A > 0 ? pct(fg3M / fg3A) : '—', sub: `${fg3M}/${fg3A}`,   color: fg3A > 0 ? (fg3M/fg3A >= 0.35 ? '#34D399' : fg3M/fg3A >= 0.27 ? '#F59E0B' : '#EF4444') : '#374151' },
-          { label: 'OVERALL%', value: totalAtt > 0 ? pct(totalMade / totalAtt) : '—', sub: `${totalMade}/${totalAtt}`, color: '#9CA3AF' },
-          { label: 'AVG BAY',  value: avgBaylor != null ? avgBaylor.toFixed(1) : '—', sub: 'makes/sess', color: avgBaylor != null ? (avgBaylor >= 60 ? '#34D399' : avgBaylor >= 45 ? '#F59E0B' : '#EF4444') : '#374151' },
+          { label: 'FT%',      value: ftA  > 0 ? pct(ftM  / ftA)  : '—', sub: `${ftM}/${ftA}`,     color: ftA  > 0 ? (ftM/ftA  >= 0.75 ? '#34D399' : ftM/ftA  >= 0.65 ? '#F59E0B' : '#EF4444') : '#132340' },
+          { label: '3FG%',     value: fg3A > 0 ? pct(fg3M / fg3A) : '—', sub: `${fg3M}/${fg3A}`,   color: fg3A > 0 ? (fg3M/fg3A >= 0.35 ? '#34D399' : fg3M/fg3A >= 0.27 ? '#F59E0B' : '#EF4444') : '#132340' },
+          { label: 'OVERALL%', value: totalAtt > 0 ? pct(totalMade / totalAtt) : '—', sub: `${totalMade}/${totalAtt}`, color: 'var(--text-muted)' },
+          { label: 'AVG BAY',  value: avgBaylor != null ? avgBaylor.toFixed(1) : '—', sub: 'makes/sess', color: avgBaylor != null ? (avgBaylor >= 60 ? '#34D399' : avgBaylor >= 45 ? '#F59E0B' : '#EF4444') : '#132340' },
         ].map((t, i) => (
           <div key={t.label} className="relative text-center py-3 px-1">
-            {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: '#1F2937' }} />}
+            {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: '#0C1D34' }} />}
             <div className="text-base font-black" style={{ color: t.color }}>{t.value}</div>
-            <div className="text-xs font-bold tracking-wider mt-0.5" style={{ color: '#6B7280' }}>{t.label}</div>
-            <div className="text-xs mt-0.5 font-mono" style={{ color: '#374151' }}>{t.sub}</div>
+            <div className="text-xs font-bold tracking-wider mt-0.5" style={{ color: 'var(--text-dim)' }}>{t.label}</div>
+            <div className="text-xs mt-0.5 font-mono" style={{ color: '#132340' }}>{t.sub}</div>
           </div>
         ))}
       </div>
@@ -92,21 +92,21 @@ function TeamOverviewCard({ workouts, summaries }: {
           { label: '🔥 Baylor',    value: bayW.length, color: WORKOUT_TYPE_COLOR['Baylor'] },
           { label: '🏆 Free Throw', value: ftW.length,  color: WORKOUT_TYPE_COLOR['Free Throws'] },
           { label: '🎯 HC+',       value: hcW.length,  color: WORKOUT_TYPE_COLOR['HomeCourt+'] },
-          { label: '🔁 Top Streak', value: topStreak > 0 ? `${topStreak}d` : '—', color: topStreak >= 7 ? '#34D399' : topStreak >= 3 ? '#F59E0B' : '#9CA3AF' },
+          { label: '🔁 Top Streak', value: topStreak > 0 ? `${topStreak}d` : '—', color: topStreak >= 7 ? '#34D399' : topStreak >= 3 ? '#F59E0B' : 'var(--text-muted)' },
         ].map((t, i) => (
           <div key={t.label} className="flex-1 text-center py-3 relative">
-            {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: '#1F2937' }} />}
+            {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: '#0C1D34' }} />}
             <div className="text-lg font-black" style={{ color: t.color }}>{t.value}</div>
-            <div className="text-xs mt-0.5" style={{ color: '#6B7280' }}>{t.label}</div>
+            <div className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>{t.label}</div>
           </div>
         ))}
       </div>
 
       {/* Top streak callout */}
       {topStreakPlayer && (
-        <div className="border-t px-4 py-2 flex items-center gap-2" style={{ borderColor: '#1F2937' }}>
+        <div className="border-t px-4 py-2 flex items-center gap-2" style={{ borderColor: '#0C1D34' }}>
           <span className="text-sm">🔥</span>
-          <span className="text-xs" style={{ color: '#6B7280' }}>Longest active streak:</span>
+          <span className="text-xs" style={{ color: 'var(--text-dim)' }}>Longest active streak:</span>
           <span className="text-xs font-bold" style={{ color: '#F97316' }}>{topStreak} days</span>
         </div>
       )}
@@ -116,10 +116,10 @@ function TeamOverviewCard({ workouts, summaries }: {
 
 function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-xl p-3" style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
-      <div className="text-xs font-bold tracking-wider mb-1" style={{ color: '#6B7280' }}>{label}</div>
+    <div className="rounded-xl p-3" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
+      <div className="text-xs font-bold tracking-wider mb-1" style={{ color: 'var(--text-dim)' }}>{label}</div>
       <div className="text-lg font-black text-white">{value}</div>
-      {sub && <div className="text-xs mt-0.5" style={{ color: '#6B7280' }}>{sub}</div>}
+      {sub && <div className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>{sub}</div>}
     </div>
   )
 }
@@ -158,16 +158,16 @@ function WorkoutRow({ workout, playerName, onClick }: {
       }
       return <span className="text-sm font-bold text-white">{parts.join(' · ') || '—'}</span>
     }
-    return <span style={{ color: '#6B7280' }}>—</span>
+    return <span style={{ color: 'var(--text-dim)' }}>—</span>
   }
 
   return (
     <button onClick={onClick}
             className="w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-white/5 transition-colors border-b"
-            style={{ borderColor: '#1F2937' }}>
+            style={{ borderColor: '#0C1D34' }}>
       <div className="w-12 shrink-0 text-center">
         <div className="text-xs font-bold text-white">{shortDate(workout.date).split(' ')[1]}</div>
-        <div className="text-xs" style={{ color: '#6B7280' }}>{shortDate(workout.date).split(' ')[0]}</div>
+        <div className="text-xs" style={{ color: 'var(--text-dim)' }}>{shortDate(workout.date).split(' ')[0]}</div>
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
@@ -176,7 +176,7 @@ function WorkoutRow({ workout, playerName, onClick }: {
         </div>
         <div className="mt-0.5">{keyStat()}</div>
       </div>
-      <span className="text-lg shrink-0" style={{ color: '#374151' }}>›</span>
+      <span className="text-lg shrink-0" style={{ color: '#132340' }}>›</span>
     </button>
   )
 }
@@ -194,19 +194,19 @@ function WorkoutDetailModal({ workout, playerName, onClose }: {
            style={{ background: 'var(--bg-card)' }}>
         {/* Header */}
         <div className="px-5 pt-5 pb-4 border-b flex items-start justify-between"
-             style={{ borderColor: '#1F2937' }}>
+             style={{ borderColor: '#0C1D34' }}>
           <div>
             <div className="flex items-center gap-2">
               <span className="text-2xl">{WORKOUT_TYPE_ICON[workout.workoutType]}</span>
               <div>
                 <div className="font-black text-white">{workout.workoutType}</div>
-                <div className="text-sm" style={{ color: '#6B7280' }}>
+                <div className="text-sm" style={{ color: 'var(--text-dim)' }}>
                   {playerName} · {new Date(workout.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
                 </div>
               </div>
             </div>
           </div>
-          <button onClick={onClose} className="text-2xl leading-none" style={{ color: '#6B7280' }}>×</button>
+          <button onClick={onClose} className="text-2xl leading-none" style={{ color: 'var(--text-dim)' }}>×</button>
         </div>
 
         <div className="px-5 py-5 space-y-4">
@@ -277,7 +277,7 @@ function WorkoutDetailModal({ workout, playerName, onClose }: {
         <div className="px-5 pb-5">
           <button onClick={onClose}
                   className="w-full py-3 rounded-xl text-sm font-bold"
-                  style={{ background: 'var(--bg-raised)', color: '#9CA3AF' }}>
+                  style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>
             Close
           </button>
         </div>
@@ -289,7 +289,7 @@ function WorkoutDetailModal({ workout, playerName, onClose }: {
 function DetailRow({ label, value, color, big }: { label: string; value: string; color: string; big?: boolean }) {
   return (
     <div className="flex items-center justify-between">
-      <span className="text-sm" style={{ color: '#6B7280' }}>{label}</span>
+      <span className="text-sm" style={{ color: 'var(--text-dim)' }}>{label}</span>
       <span className={big ? 'text-xl font-black' : 'text-sm font-semibold text-white'}
             style={big ? { color } : undefined}>
         {value}
@@ -327,9 +327,9 @@ function TabbedLeaderboard({ summaries, players }: {
   const rows = tab === 'active' ? mostActive : byMakes
 
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
       {/* Tab header */}
-      <div className="flex border-b" style={{ borderColor: '#1F2937' }}>
+      <div className="flex border-b" style={{ borderColor: '#0C1D34' }}>
         {([
           { key: 'active',   label: '🔥 Most Active' },
           { key: 'rankings', label: '🏆 Rankings' },
@@ -337,7 +337,7 @@ function TabbedLeaderboard({ summaries, players }: {
           <button key={t.key} onClick={() => setTab(t.key)}
                   className="flex-1 py-3 text-xs font-bold tracking-wider transition-colors"
                   style={{
-                    color: tab === t.key ? '#8B5CF6' : '#6B7280',
+                    color: tab === t.key ? '#8B5CF6' : 'var(--text-dim)',
                     borderBottom: tab === t.key ? '2px solid #8B5CF6' : '2px solid transparent',
                   }}>
             {t.label}
@@ -347,7 +347,7 @@ function TabbedLeaderboard({ summaries, players }: {
 
       {/* Column headers */}
       <div className="grid px-4 py-2 text-xs font-bold tracking-wider border-b"
-           style={{ gridTemplateColumns: '1fr 3rem 3rem 3rem', borderColor: '#1F2937', color: '#6B7280' }}>
+           style={{ gridTemplateColumns: '1fr 3rem 3rem 3rem', borderColor: '#0C1D34', color: 'var(--text-dim)' }}>
         <span>PLAYER</span>
         <span className="text-center">{tab === 'active' ? 'SESS' : 'MAKES'}</span>
         <span className="text-center">FT%</span>
@@ -361,11 +361,11 @@ function TabbedLeaderboard({ summaries, players }: {
         return (
           <div key={s.playerId}
                className="grid items-center px-4 py-2.5 border-b last:border-b-0 hover:bg-white/5"
-               style={{ gridTemplateColumns: '1fr 3rem 3rem 3rem', borderColor: '#1F2937' }}>
+               style={{ gridTemplateColumns: '1fr 3rem 3rem 3rem', borderColor: '#0C1D34' }}>
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-xs w-4 font-black" style={{ color: i < 3 ? '#BE123C' : '#374151' }}>{i + 1}</span>
+              <span className="text-xs w-4 font-black" style={{ color: i < 3 ? '#B20000' : '#132340' }}>{i + 1}</span>
               {getNum(s.playerId) && (
-                <span className="text-xs font-black shrink-0" style={{ color: '#6B7280' }}>#{getNum(s.playerId)}</span>
+                <span className="text-xs font-black shrink-0" style={{ color: 'var(--text-dim)' }}>#{getNum(s.playerId)}</span>
               )}
               <div className="min-w-0">
                 <div className="text-sm font-semibold text-white truncate">{getName(s.playerId)}</div>
@@ -373,17 +373,17 @@ function TabbedLeaderboard({ summaries, players }: {
                   <div className="text-xs" style={{ color: '#F97316' }}>🔥 {s.currentStreak}-day streak</div>
                 )}
                 {tab === 'active' && s.currentStreak === 0 && (
-                  <div className="text-xs" style={{ color: '#374151' }}>{s.daysThisMonth}d this month</div>
+                  <div className="text-xs" style={{ color: '#132340' }}>{s.daysThisMonth}d this month</div>
                 )}
               </div>
             </div>
             <span className="text-center text-sm font-black text-white">{primary}</span>
             <span className="text-center text-xs font-semibold"
-                  style={{ color: ftPctVal != null ? (ftPctVal >= 0.75 ? '#34D399' : ftPctVal >= 0.65 ? '#F59E0B' : '#EF4444') : '#374151' }}>
+                  style={{ color: ftPctVal != null ? (ftPctVal >= 0.75 ? '#34D399' : ftPctVal >= 0.65 ? '#F59E0B' : '#EF4444') : '#132340' }}>
               {ftPctVal != null ? pct(ftPctVal, 0) : '—'}
             </span>
             <span className="text-center text-xs font-semibold"
-                  style={{ color: fg3PctVal != null ? (fg3PctVal >= 0.35 ? '#34D399' : fg3PctVal >= 0.27 ? '#F59E0B' : '#EF4444') : '#374151' }}>
+                  style={{ color: fg3PctVal != null ? (fg3PctVal >= 0.35 ? '#34D399' : fg3PctVal >= 0.27 ? '#F59E0B' : '#EF4444') : '#132340' }}>
               {fg3PctVal != null ? pct(fg3PctVal, 0) : '—'}
             </span>
           </div>
@@ -416,7 +416,7 @@ export default function ShootingStatsPage() {
     <div className="flex flex-col items-center justify-center min-h-96 gap-4">
       <span className="text-4xl">⚠️</span>
       <p className="font-bold text-white">Could not load shooting workouts</p>
-      <p className="text-sm" style={{ color: '#6B7280' }}>{error}</p>
+      <p className="text-sm" style={{ color: 'var(--text-dim)' }}>{error}</p>
       <button onClick={reload} className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
               style={{ background: '#8B5CF6' }}>Retry</button>
     </div>
@@ -428,7 +428,7 @@ export default function ShootingStatsPage() {
       <div className="flex items-center justify-between mb-5">
         <div>
           <h1 className="text-2xl font-black text-white">Shooting</h1>
-          <p className="text-sm mt-0.5" style={{ color: '#6B7280' }}>
+          <p className="text-sm mt-0.5" style={{ color: 'var(--text-dim)' }}>
             {workouts.length} workouts logged
           </p>
         </div>
@@ -452,8 +452,8 @@ export default function ShootingStatsPage() {
                       onClick={() => setFilterType(t)}
                       className="px-3 py-1.5 rounded-full text-xs font-bold transition-colors"
                       style={{
-                        background: filterType === t ? (t === 'All' ? '#BE123C' : WORKOUT_TYPE_COLOR[t as WorkoutType]) : '#1F2937',
-                        color: filterType === t ? '#fff' : '#9CA3AF',
+                        background: filterType === t ? (t === 'All' ? '#B20000' : WORKOUT_TYPE_COLOR[t as WorkoutType]) : '#0C1D34',
+                        color: filterType === t ? '#fff' : 'var(--text-muted)',
                       }}>
                 {t !== 'All' && WORKOUT_TYPE_ICON[t as WorkoutType]} {t}
               </button>
@@ -462,14 +462,14 @@ export default function ShootingStatsPage() {
 
           {/* Workout log */}
           <div className="rounded-2xl overflow-hidden mb-5"
-               style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+               style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
             <div className="px-4 py-3 border-b flex items-center justify-between"
-                 style={{ borderColor: '#1F2937' }}>
-              <span className="text-xs font-bold tracking-widest" style={{ color: '#6B7280' }}>WORKOUT LOG</span>
-              <span className="text-xs" style={{ color: '#6B7280' }}>{filtered.length} workouts</span>
+                 style={{ borderColor: '#0C1D34' }}>
+              <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>WORKOUT LOG</span>
+              <span className="text-xs" style={{ color: 'var(--text-dim)' }}>{filtered.length} workouts</span>
             </div>
             {filtered.length === 0
-              ? <p className="text-center py-8 text-sm" style={{ color: '#6B7280' }}>No {filterType} workouts yet</p>
+              ? <p className="text-center py-8 text-sm" style={{ color: 'var(--text-dim)' }}>No {filterType} workouts yet</p>
               : filtered.map(w => (
                 <WorkoutRow key={w.id} workout={w}
                             playerName={players.get(w.playerId)?.name ?? 'Unknown'}
@@ -509,9 +509,9 @@ export default function ShootingStatsPage() {
 function EmptyState({ onLog }: { onLog: () => void }) {
   return (
     <div className="flex flex-col items-center justify-center py-24 gap-4">
-      <span className="text-5xl" style={{ color: '#374151' }}>🎯</span>
+      <span className="text-5xl" style={{ color: '#132340' }}>🎯</span>
       <p className="text-lg font-bold text-white">No shooting workouts yet</p>
-      <p className="text-sm" style={{ color: '#6B7280' }}>Log a Baylor drill, free throws, or HomeCourt+ session</p>
+      <p className="text-sm" style={{ color: 'var(--text-dim)' }}>Log a Baylor drill, free throws, or HomeCourt+ session</p>
       <button onClick={onLog} className="mt-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white"
               style={{ background: '#8B5CF6' }}>
         + Log Workout

@@ -55,12 +55,12 @@ function SnapCell({ label, value, color = '#fff' }: { label: string; value: stri
   return (
     <div className="flex-1 text-center py-3">
       <p className="text-lg font-black" style={{ color }}>{value}</p>
-      <p className="text-xs font-bold tracking-wider mt-0.5" style={{ color: '#6B7280' }}>{label}</p>
+      <p className="text-xs font-bold tracking-wider mt-0.5" style={{ color: 'var(--text-dim)' }}>{label}</p>
     </div>
   )
 }
 function SnapDiv() {
-  return <div className="w-px self-stretch my-3" style={{ background: '#1F2937' }} />
+  return <div className="w-px self-stretch my-3" style={{ background: '#0C1D34' }} />
 }
 
 function NoteCard({ icon, color, title, placeholder, value, onChange }: {
@@ -68,13 +68,13 @@ function NoteCard({ icon, color, title, placeholder, value, onChange }: {
   value: string; onChange: (v: string) => void
 }) {
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
-      <div className="px-4 py-3 flex items-center justify-between border-b" style={{ borderColor: '#1F2937' }}>
+    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
+      <div className="px-4 py-3 flex items-center justify-between border-b" style={{ borderColor: '#0C1D34' }}>
         <div className="flex items-center gap-2">
           <span className="text-sm">{icon}</span>
-          <span className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>{title}</span>
+          <span className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>{title}</span>
         </div>
-        <span className="text-xs font-semibold" style={{ color: '#374151' }}>OPTIONAL</span>
+        <span className="text-xs font-semibold" style={{ color: '#132340' }}>OPTIONAL</span>
       </div>
       <textarea
         value={value} onChange={e => onChange(e.target.value)}
@@ -97,21 +97,21 @@ function LeaderboardCard({ icon, title, color, rows, cols }: {
   cols: Array<{ key: string; label: string }>
 }) {
   if (rows.length === 0) return (
-    <div className="rounded-2xl p-4" style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+    <div className="rounded-2xl p-4" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
       <div className="flex items-center gap-2 mb-3">
         <span>{icon}</span>
-        <span className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>{title}</span>
+        <span className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>{title}</span>
       </div>
       <p className="text-xs text-center py-3" style={{ color: '#4B5563' }}>No data for this period</p>
     </div>
   )
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
-      <div className="px-4 py-3 flex items-center gap-2 border-b" style={{ borderColor: '#1F2937' }}>
+    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
+      <div className="px-4 py-3 flex items-center gap-2 border-b" style={{ borderColor: '#0C1D34' }}>
         <span>{icon}</span>
-        <span className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>{title}</span>
+        <span className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>{title}</span>
       </div>
-      <div className="divide-y" style={{ borderColor: '#1F2937' }}>
+      <div className="divide-y" style={{ borderColor: '#0C1D34' }}>
         {rows.map((row, i) => (
           <div key={i} className="flex items-center gap-3 px-4 py-2.5">
             <span className="text-xs font-black w-4 text-center" style={{ color: i === 0 ? color : '#4B5563' }}>
@@ -122,7 +122,7 @@ function LeaderboardCard({ icon, title, color, rows, cols }: {
               {cols.map(col => (
                 <div key={col.key} className="text-right">
                   <div className="text-xs font-black" style={{ color: i === 0 ? color : '#D1D5DB' }}>{row[col.key]}</div>
-                  <div style={{ color: '#6B7280', fontSize: 9 }} className="font-semibold tracking-wide">{col.label}</div>
+                  <div style={{ color: 'var(--text-dim)', fontSize: 9 }} className="font-semibold tracking-wide">{col.label}</div>
                 </div>
               ))}
             </div>
@@ -156,50 +156,50 @@ function buildReportHTML(opts: {
 
   const css = `
     * { margin:0; padding:0; box-sizing:border-box; }
-    body { font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; background:#fff; color:#111827; }
+    body { font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; background:#fff; color:#05101F; }
     .page { width:816px; min-height:1056px; padding:48px 56px; page-break-after:always; display:flex; flex-direction:column; }
     @media print { .page { page-break-after:always; } }
     .cover-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:32px; }
-    .shield { display:inline-flex; align-items:center; justify-content:center; width:52px; height:60px; background:#BE123C; color:#fff; font-size:18px; font-weight:900; clip-path:polygon(10% 0%,90% 0%,100% 20%,100% 70%,50% 100%,0% 70%,0% 20%); letter-spacing:1px; }
+    .shield { display:inline-flex; align-items:center; justify-content:center; width:52px; height:60px; background:#B20000; color:#fff; font-size:18px; font-weight:900; clip-path:polygon(10% 0%,90% 0%,100% 20%,100% 70%,50% 100%,0% 70%,0% 20%); letter-spacing:1px; }
     .cover-logo { display:flex; align-items:center; gap:14px; }
-    .cover-program { font-size:22px; font-weight:900; color:#111827; letter-spacing:1px; }
-    .cover-sub { font-size:11px; color:#6B7280; font-weight:600; letter-spacing:1.5px; margin-top:3px; }
-    .cover-title { font-size:28px; font-weight:900; color:#111827; }
-    .cover-week { font-size:14px; color:#6B7280; font-weight:600; margin-top:4px; }
+    .cover-program { font-size:22px; font-weight:900; color:#05101F; letter-spacing:1px; }
+    .cover-sub { font-size:11px; color:var(--text-dim); font-weight:600; letter-spacing:1.5px; margin-top:3px; }
+    .cover-title { font-size:28px; font-weight:900; color:#05101F; }
+    .cover-week { font-size:14px; color:var(--text-dim); font-weight:600; margin-top:4px; }
     .stat-grid { display:grid; gap:12px; margin-bottom:20px; }
     .stat-grid.five { grid-template-columns:repeat(5,1fr); }
     .stat-grid.four { grid-template-columns:repeat(4,1fr); }
     .stat-grid.three { grid-template-columns:repeat(3,1fr); }
     .stat-cell { background:#F9FAFB; border-radius:12px; padding:16px 12px; text-align:center; border:1px solid #E5E7EB; }
     .stat-val { font-size:28px; font-weight:900; }
-    .stat-lbl { font-size:9px; font-weight:700; color:#6B7280; letter-spacing:1.5px; margin-top:4px; }
-    .section-label { font-size:10px; font-weight:700; color:#6B7280; letter-spacing:2px; margin-bottom:10px; padding-bottom:6px; border-bottom:2px solid #E5E7EB; }
-    .section-label.red { border-color:#BE123C; }
-    .narrative { font-size:13.5px; color:#374151; line-height:1.75; margin-bottom:20px; }
+    .stat-lbl { font-size:9px; font-weight:700; color:var(--text-dim); letter-spacing:1.5px; margin-top:4px; }
+    .section-label { font-size:10px; font-weight:700; color:var(--text-dim); letter-spacing:2px; margin-bottom:10px; padding-bottom:6px; border-bottom:2px solid #E5E7EB; }
+    .section-label.red { border-color:#B20000; }
+    .narrative { font-size:13.5px; color:#132340; line-height:1.75; margin-bottom:20px; }
     .page-header { display:flex; align-items:center; gap:14px; margin-bottom:24px; padding-bottom:16px; border-bottom:2px solid #E5E7EB; }
     .page-icon { font-size:32px; }
-    .page-title { font-size:22px; font-weight:900; color:#111827; }
-    .page-sub { font-size:11px; color:#6B7280; font-weight:600; letter-spacing:1px; margin-top:3px; }
-    .page-num { margin-left:auto; font-size:11px; color:#9CA3AF; font-weight:600; }
+    .page-title { font-size:22px; font-weight:900; color:#05101F; }
+    .page-sub { font-size:11px; color:var(--text-dim); font-weight:600; letter-spacing:1px; margin-top:3px; }
+    .page-num { margin-left:auto; font-size:11px; color:var(--text-muted); font-weight:600; }
     table { width:100%; border-collapse:collapse; margin-bottom:16px; }
-    thead th { font-size:9px; font-weight:700; color:#6B7280; letter-spacing:1.5px; padding:8px 10px; background:#F9FAFB; border-bottom:1px solid #E5E7EB; text-align:left; }
-    tbody td { font-size:12px; color:#374151; padding:8px 10px; border-bottom:1px solid #F3F4F6; }
+    thead th { font-size:9px; font-weight:700; color:var(--text-dim); letter-spacing:1.5px; padding:8px 10px; background:#F9FAFB; border-bottom:1px solid #E5E7EB; text-align:left; }
+    tbody td { font-size:12px; color:#132340; padding:8px 10px; border-bottom:1px solid #F3F4F6; }
     td.center { text-align:center; }
     td.bold { font-weight:700; }
-    .rank-badge { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:50%; font-size:10px; font-weight:800; background:#E5E7EB; color:#374151; }
+    .rank-badge { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:50%; font-size:10px; font-weight:800; background:#E5E7EB; color:#132340; }
     .rank-badge.gold { background:#F59E0B; color:#fff; }
-    .rank-badge.silver { background:#9CA3AF; color:#fff; }
+    .rank-badge.silver { background:var(--text-muted); color:#fff; }
     .rank-badge.bronze { background:#CD7F32; color:#fff; }
     .game-badge { font-size:11px; font-weight:800; padding:3px 10px; border-radius:20px; }
     .game-badge.w { background:#D1FAE5; color:#065F46; }
     .game-badge.l { background:#FEE2E2; color:#991B1B; }
-    .num-badge { font-size:10px; color:#9CA3AF; font-weight:600; }
-    .cover-footer { margin-top:auto; padding-top:16px; border-top:1px solid #E5E7EB; display:flex; justify-content:space-between; font-size:10px; color:#9CA3AF; }
+    .num-badge { font-size:10px; color:var(--text-muted); font-weight:600; }
+    .cover-footer { margin-top:auto; padding-top:16px; border-top:1px solid #E5E7EB; display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted); }
     .note-box { background:#F9FAFB; border:1px solid #E5E7EB; border-radius:10px; padding:14px 16px; margin-top:14px; }
-    .note-box-label { font-size:9px; font-weight:700; color:#9CA3AF; letter-spacing:1.5px; margin-bottom:6px; }
-    .note-box-text { font-size:13px; color:#374151; line-height:1.6; }
+    .note-box-label { font-size:9px; font-weight:700; color:var(--text-muted); letter-spacing:1.5px; margin-bottom:6px; }
+    .note-box-text { font-size:13px; color:#132340; line-height:1.6; }
     .mt { margin-top:20px; }
-    .empty { font-size:13px; color:#9CA3AF; font-style:italic; padding:12px 0; }
+    .empty { font-size:13px; color:var(--text-muted); font-style:italic; padding:12px 0; }
   `
 
   function rankBadge(i: number) {
@@ -252,12 +252,12 @@ function buildReportHTML(opts: {
     </div>
     <div class="stat-grid five">
       ${statCell('ACTIVE PLAYERS', `${snapshot.activePlayers}${snapshot.totalPlayers ? '/'+snapshot.totalPlayers : ''}`,
-        snapshot.activePlayers > 0 ? '#059669' : '#6B7280')}
+        snapshot.activePlayers > 0 ? '#059669' : 'var(--text-dim)')}
       ${statCell('SHOOTING SESSIONS', `${snapshot.shootingSessions}`, '#3B82F6')}
       ${statCell('PRACTICE SESSIONS', `${snapshot.practiceSessions}`, '#059669')}
       ${statCell('RECORD', wins + losses > 0 ? `${wins}–${losses}` : 'No Games',
-        wins > losses ? '#059669' : wins < losses ? '#DC2626' : '#374151')}
-      ${statCell('OFFERS', `${snapshot.offers}`, snapshot.offers > 0 ? '#D97706' : '#6B7280')}
+        wins > losses ? '#059669' : wins < losses ? '#DC2626' : '#132340')}
+      ${statCell('OFFERS', `${snapshot.offers}`, snapshot.offers > 0 ? '#D97706' : 'var(--text-dim)')}
     </div>
     <div class="section-label red">EXECUTIVE SUMMARY</div>
     <div class="narrative">
@@ -279,8 +279,8 @@ function buildReportHTML(opts: {
   const fg3PctStr  = pct(shooting.fg3Made, shooting.fg3Att)
   const ftPctStr   = pct(shooting.ftMade, shooting.ftAtt)
   const baylorStr  = shooting.baylorAtt > 0 ? `${shooting.baylorMade}/${shooting.baylorAtt}` : '—'
-  const fg3Color   = shooting.fg3Att > 0 ? (shooting.fg3Made / shooting.fg3Att >= 0.35 ? '#059669' : shooting.fg3Made / shooting.fg3Att >= 0.28 ? '#D97706' : '#DC2626') : '#6B7280'
-  const ftColor    = shooting.ftAtt  > 0 ? (shooting.ftMade  / shooting.ftAtt  >= 0.75 ? '#059669' : shooting.ftMade  / shooting.ftAtt  >= 0.60 ? '#D97706' : '#DC2626') : '#6B7280'
+  const fg3Color   = shooting.fg3Att > 0 ? (shooting.fg3Made / shooting.fg3Att >= 0.35 ? '#059669' : shooting.fg3Made / shooting.fg3Att >= 0.28 ? '#D97706' : '#DC2626') : 'var(--text-dim)'
+  const ftColor    = shooting.ftAtt  > 0 ? (shooting.ftMade  / shooting.ftAtt  >= 0.75 ? '#059669' : shooting.ftMade  / shooting.ftAtt  >= 0.60 ? '#D97706' : '#DC2626') : 'var(--text-dim)'
 
   const shootLdrRows = leaderboards.shooting.map((r, i) => [
     rankBadge(i + 1),
@@ -341,11 +341,11 @@ function buildReportHTML(opts: {
     <div class="stat-grid four">
       ${statCell('SESSIONS', `${practice.sessions}`, '#059669')}
       ${statCell('AVG EFFORT', practice.avgEffort !== null ? `${practice.avgEffort.toFixed(1)}/10` : '—',
-        practice.avgEffort !== null ? (practice.avgEffort >= 8 ? '#059669' : practice.avgEffort >= 6 ? '#D97706' : '#DC2626') : '#6B7280')}
+        practice.avgEffort !== null ? (practice.avgEffort >= 8 ? '#059669' : practice.avgEffort >= 6 ? '#D97706' : '#DC2626') : 'var(--text-dim)')}
       ${statCell('3FG %', practice.fgPct > 0 ? `${Math.round(practice.fgPct * 100)}%` : '—',
-        practice.fgPct >= 0.35 ? '#059669' : practice.fgPct >= 0.28 ? '#D97706' : practice.fgPct > 0 ? '#DC2626' : '#6B7280')}
+        practice.fgPct >= 0.35 ? '#059669' : practice.fgPct >= 0.28 ? '#D97706' : practice.fgPct > 0 ? '#DC2626' : 'var(--text-dim)')}
       ${statCell('FT %', practice.ftPct > 0 ? `${Math.round(practice.ftPct * 100)}%` : '—',
-        practice.ftPct >= 0.75 ? '#059669' : practice.ftPct >= 0.60 ? '#D97706' : practice.ftPct > 0 ? '#DC2626' : '#6B7280')}
+        practice.ftPct >= 0.75 ? '#059669' : practice.ftPct >= 0.60 ? '#D97706' : practice.ftPct > 0 ? '#DC2626' : 'var(--text-dim)')}
     </div>
     <div class="narrative" style="margin-top:16px">
       ${practice.sessions === 0
@@ -372,8 +372,8 @@ function buildReportHTML(opts: {
     </tr>`
   }).join('')
 
-  const gFG3Color = games.fg3Pct >= 0.35 ? '#059669' : games.fg3Pct >= 0.28 ? '#D97706' : games.fg3Pct > 0 ? '#DC2626' : '#6B7280'
-  const gFTColor  = games.ftPct  >= 0.75 ? '#059669' : games.ftPct  >= 0.60 ? '#D97706' : games.ftPct  > 0 ? '#DC2626' : '#6B7280'
+  const gFG3Color = games.fg3Pct >= 0.35 ? '#059669' : games.fg3Pct >= 0.28 ? '#D97706' : games.fg3Pct > 0 ? '#DC2626' : 'var(--text-dim)'
+  const gFTColor  = games.ftPct  >= 0.75 ? '#059669' : games.ftPct  >= 0.60 ? '#D97706' : games.ftPct  > 0 ? '#DC2626' : 'var(--text-dim)'
 
   const gameLdrRows = leaderboards.games.map((r, i) => [
     rankBadge(i + 1),
@@ -395,8 +395,8 @@ function buildReportHTML(opts: {
     </div>
     <div class="stat-grid four">
       ${statCell('RECORD', wins + losses > 0 ? `${wins}–${losses}` : '—',
-        wins > losses ? '#059669' : wins < losses ? '#DC2626' : '#374151')}
-      ${statCell('GAMES PLAYED', `${games.entries.length}`, '#374151')}
+        wins > losses ? '#059669' : wins < losses ? '#DC2626' : '#132340')}
+      ${statCell('GAMES PLAYED', `${games.entries.length}`, '#132340')}
       ${statCell('TEAM 3FG %', games.fg3Pct > 0 ? `${Math.round(games.fg3Pct * 100)}%` : '—', gFG3Color)}
       ${statCell('TEAM FT %',  games.ftPct  > 0 ? `${Math.round(games.ftPct  * 100)}%` : '—', gFTColor)}
     </div>
@@ -426,12 +426,12 @@ function buildReportHTML(opts: {
     <div class="stat-grid four">
       ${statCell('PURSUING',   `${recruiting.pursuing}`,   '#3B82F6')}
       ${statCell('INTERESTED', `${recruiting.interested}`, '#059669')}
-      ${statCell('OFFERS',     `${recruiting.offers}`,     recruiting.offers > 0 ? '#D97706' : '#6B7280')}
-      ${statCell('TOTAL SCHOOLS', `${recruiting.pursuing + recruiting.interested}`, '#374151')}
+      ${statCell('OFFERS',     `${recruiting.offers}`,     recruiting.offers > 0 ? '#D97706' : 'var(--text-dim)')}
+      ${statCell('TOTAL SCHOOLS', `${recruiting.pursuing + recruiting.interested}`, '#132340')}
     </div>
     ${(recruiting.d1 + recruiting.d2 + recruiting.d3) > 0 ? `
     <div class="stat-grid three mt">
-      ${statCell('D1 SCHOOLS', `${recruiting.d1}`, '#BE123C')}
+      ${statCell('D1 SCHOOLS', `${recruiting.d1}`, '#B20000')}
       ${statCell('D2 SCHOOLS', `${recruiting.d2}`, '#3B82F6')}
       ${statCell('D3 SCHOOLS', `${recruiting.d3}`, '#8B5CF6')}
     </div>` : ''}
@@ -633,34 +633,34 @@ export default function ReportsPage() {
     <div className="max-w-2xl mx-auto px-4 py-6 space-y-5">
       <div>
         <h1 className="text-2xl font-black text-white">Program Report</h1>
-        <p className="text-sm mt-1" style={{ color: '#6B7280' }}>Generate a printable 5-page PDF for any date range</p>
+        <p className="text-sm mt-1" style={{ color: 'var(--text-dim)' }}>Generate a printable 5-page PDF for any date range</p>
       </div>
 
       {/* Date range card */}
-      <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+      <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
         <div className="p-3">
           <div className="flex gap-1 p-1 rounded-xl" style={{ background: 'var(--bg-raised)' }}>
             {(['week', 'custom'] as const).map(m => (
               <button key={m} onClick={() => setMode(m)}
                       className="flex-1 py-2 rounded-lg text-sm font-bold"
-                      style={{ background: mode === m ? '#BE123C' : 'transparent', color: mode === m ? '#fff' : '#6B7280' }}>
+                      style={{ background: mode === m ? '#B20000' : 'transparent', color: mode === m ? '#fff' : 'var(--text-dim)' }}>
                 {m === 'week' ? 'This Week' : 'Custom Range'}
               </button>
             ))}
           </div>
         </div>
-        <div className="border-t" style={{ borderColor: '#1F2937' }} />
+        <div className="border-t" style={{ borderColor: '#0C1D34' }} />
         {mode === 'week' ? (
           <div className="flex items-center gap-4 px-5 py-4">
             <button onClick={prevWeek} className="w-9 h-9 flex items-center justify-center rounded-full text-sm font-black"
-                    style={{ background: '#1F2937', color: '#BE123C' }}>‹</button>
+                    style={{ background: '#0C1D34', color: '#B20000' }}>‹</button>
             <div className="flex-1 text-center">
               <p className="text-sm font-black text-white">{rangeLabel}</p>
-              <p className="text-xs mt-0.5" style={{ color: '#6B7280' }}>Mon – Sun</p>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>Mon – Sun</p>
             </div>
             <button onClick={nextWeek} disabled={!canGoForward}
                     className="w-9 h-9 flex items-center justify-center rounded-full text-sm font-black"
-                    style={{ background: '#1F2937', color: canGoForward ? '#BE123C' : '#374151' }}>›</button>
+                    style={{ background: '#0C1D34', color: canGoForward ? '#B20000' : '#132340' }}>›</button>
           </div>
         ) : (
           <div>
@@ -669,8 +669,8 @@ export default function ReportsPage() {
               { label: 'To',   value: customEnd,   set: setCustomEnd   },
             ].map(({ label, value, set }, i) => (
               <div key={label} className={`flex items-center justify-between px-5 py-4${i > 0 ? ' border-t' : ''}`}
-                   style={{ borderColor: '#1F2937' }}>
-                <span className="text-sm font-semibold" style={{ color: '#9CA3AF' }}>{label}</span>
+                   style={{ borderColor: '#0C1D34' }}>
+                <span className="text-sm font-semibold" style={{ color: 'var(--text-muted)' }}>{label}</span>
                 <input type="date" value={value} onChange={e => set(e.target.value)}
                        max={todayISO()}
                        className="bg-transparent text-sm font-semibold text-white outline-none"
@@ -682,12 +682,12 @@ export default function ReportsPage() {
       </div>
 
       {/* Snapshot */}
-      <div className="rounded-2xl" style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
-        <div className="flex items-center justify-between px-5 py-3 border-b" style={{ borderColor: '#1F2937' }}>
-          <span className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>RANGE SNAPSHOT</span>
+      <div className="rounded-2xl" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
+        <div className="flex items-center justify-between px-5 py-3 border-b" style={{ borderColor: '#0C1D34' }}>
+          <span className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>RANGE SNAPSHOT</span>
           {isLoading && (
             <div className="w-3.5 h-3.5 border-2 rounded-full animate-spin"
-                 style={{ borderColor: '#BE123C', borderTopColor: 'transparent' }} />
+                 style={{ borderColor: '#B20000', borderTopColor: 'transparent' }} />
           )}
         </div>
         <div className="flex">
@@ -705,7 +705,7 @@ export default function ReportsPage() {
       {/* Live leaderboard preview */}
       {!isLoading && (shootingLeaderboard.length > 0 || practiceLeaderboard.length > 0 || gamesLeaderboard.length > 0) && (
         <div className="space-y-3">
-          <p className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>PERIOD LEADERBOARDS</p>
+          <p className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>PERIOD LEADERBOARDS</p>
           {shootingLeaderboard.length > 0 && (
             <LeaderboardCard
               icon="🎯" title="SHOOTING — SESSIONS" color="#3B82F6"
@@ -740,7 +740,7 @@ export default function ReportsPage() {
           )}
           {gamesLeaderboard.length > 0 && (
             <LeaderboardCard
-              icon="🏆" title="GAMES — SCORING" color="#BE123C"
+              icon="🏆" title="GAMES — SCORING" color="#B20000"
               rows={gamesLeaderboard.map(r => ({
                 name: r.name,
                 gp:   r.gp,
@@ -759,8 +759,8 @@ export default function ReportsPage() {
 
       {/* Section notes */}
       <div className="space-y-3">
-        <p className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>SECTION NOTES</p>
-        <NoteCard icon="📋" color="#BE123C" title="GENERAL — EXECUTIVE SUMMARY"
+        <p className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>SECTION NOTES</p>
+        <NoteCard icon="📋" color="#B20000" title="GENERAL — EXECUTIVE SUMMARY"
                   placeholder="Overall program state, key themes, priorities…"
                   value={noteGeneral} onChange={setGeneral} />
         <NoteCard icon="🎯" color="#3B82F6" title="SHOOTING — NOTES"
@@ -780,7 +780,7 @@ export default function ReportsPage() {
       {/* Generate */}
       <button onClick={handleGenerate} disabled={isLoading}
               className="w-full py-4 rounded-2xl text-base font-black text-white flex items-center justify-center gap-3"
-              style={{ background: isLoading ? '#374151' : '#BE123C' }}>
+              style={{ background: isLoading ? '#132340' : '#B20000' }}>
         <span>📄</span>
         {isLoading ? 'Loading data…' : 'Generate PDF Report'}
       </button>

@@ -147,14 +147,14 @@ export default function AddCollegeModal({ teamId, playerId, players, onSaved, on
 
         {/* Header */}
         <div className="px-5 pt-5 pb-4 border-b flex items-center justify-between"
-             style={{ borderColor: '#1F2937' }}>
+             style={{ borderColor: '#0C1D34' }}>
           <div>
             <h2 className="text-lg font-black text-white">Add School</h2>
-            <p className="text-xs mt-0.5" style={{ color: '#6B7280' }}>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>
               Step {step} of 2 — {step === 1 ? 'Find School' : 'Configure'}
             </p>
           </div>
-          <button onClick={onClose} className="text-2xl leading-none" style={{ color: '#6B7280' }}>×</button>
+          <button onClick={onClose} className="text-2xl leading-none" style={{ color: 'var(--text-dim)' }}>×</button>
         </div>
 
         <div className="overflow-y-auto flex-1 px-5 py-4">
@@ -167,7 +167,7 @@ export default function AddCollegeModal({ teamId, playerId, players, onSaved, on
                   placeholder="Search school name…"
                   autoFocus
                   className="w-full px-4 py-3 rounded-xl text-sm text-white outline-none pr-10"
-                  style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }}
+                  style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }}
                 />
                 {isSearching && (
                   <div className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 border-2 rounded-full animate-spin"
@@ -177,14 +177,14 @@ export default function AddCollegeModal({ teamId, playerId, players, onSaved, on
 
               {/* Results */}
               {results.length > 0 && (
-                <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #1F2937' }}>
+                <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #0C1D34' }}>
                   {results.map((r, i) => (
                     <button key={r.id} onClick={() => pickResult(r)}
                             className="w-full px-4 py-3 text-left hover:opacity-80 flex items-center justify-between gap-2"
-                            style={{ background: 'var(--bg-raised)', borderTop: i ? '1px solid #1F2937' : undefined }}>
+                            style={{ background: 'var(--bg-raised)', borderTop: i ? '1px solid #0C1D34' : undefined }}>
                       <div>
                         <p className="text-sm font-semibold text-white">{r.name}</p>
-                        <p className="text-xs" style={{ color: '#6B7280' }}>{r.city}, {r.state}</p>
+                        <p className="text-xs" style={{ color: 'var(--text-dim)' }}>{r.city}, {r.state}</p>
                       </div>
                       {r.admRate != null && (
                         <span className="text-xs font-bold shrink-0"
@@ -201,7 +201,7 @@ export default function AddCollegeModal({ teamId, playerId, players, onSaved, on
               {search.trim().length >= 2 && (
                 <button onClick={goManual}
                         className="w-full py-3 rounded-xl text-sm font-semibold text-white"
-                        style={{ background: 'var(--bg-raised)', border: '1px solid #374151' }}>
+                        style={{ background: 'var(--bg-raised)', border: '1px solid #132340' }}>
                   Enter "{search}" manually
                 </button>
               )}
@@ -215,10 +215,10 @@ export default function AddCollegeModal({ teamId, playerId, players, onSaved, on
               </button>
 
               {/* School info (read-only if from API) */}
-              <div className="p-3 rounded-xl" style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }}>
+              <div className="p-3 rounded-xl" style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }}>
                 <p className="text-sm font-black text-white">{school}</p>
                 {(city || state) && (
-                  <p className="text-xs mt-0.5" style={{ color: '#6B7280' }}>{[city, state].filter(Boolean).join(', ')}</p>
+                  <p className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>{[city, state].filter(Boolean).join(', ')}</p>
                 )}
                 {selected && (
                   <div className="flex gap-3 mt-2">
@@ -241,10 +241,10 @@ export default function AddCollegeModal({ teamId, playerId, players, onSaved, on
               {/* Player selector (staff only) */}
               {!playerId && players.length > 0 && (
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>PLAYER</label>
+                  <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>PLAYER</label>
                   <select value={selectedPlayerId} onChange={e => setSelectedPlayerId(e.target.value)}
                           className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                          style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }}>
+                          style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }}>
                     {players.map(p => <option key={p.id} value={p.id}>#{p.number} {p.name}</option>)}
                   </select>
                 </div>
@@ -252,15 +252,15 @@ export default function AddCollegeModal({ teamId, playerId, players, onSaved, on
 
               {/* Division */}
               <div className="space-y-2">
-                <p className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>DIVISION</p>
+                <p className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>DIVISION</p>
                 <div className="flex flex-wrap gap-2">
                   {DIVISIONS.map(d => (
                     <button key={d} onClick={() => setDivision(d)}
                             className="px-3 py-1.5 rounded-lg text-xs font-bold"
                             style={{
                               background: division === d ? DIVISION_COLOR[d] + '33' : 'var(--bg-raised)',
-                              color: division === d ? DIVISION_COLOR[d] : '#6B7280',
-                              border: `1px solid ${division === d ? DIVISION_COLOR[d] : '#374151'}`,
+                              color: division === d ? DIVISION_COLOR[d] : 'var(--text-dim)',
+                              border: `1px solid ${division === d ? DIVISION_COLOR[d] : '#132340'}`,
                             }}>
                       {d}
                     </button>
@@ -270,15 +270,15 @@ export default function AddCollegeModal({ teamId, playerId, players, onSaved, on
 
               {/* Interest type */}
               <div className="space-y-2">
-                <p className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>INTEREST TYPE</p>
+                <p className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>INTEREST TYPE</p>
                 <div className="flex gap-2">
                   {INTEREST_TYPES.map(t => (
                     <button key={t} onClick={() => setInterestType(t)}
                             className="flex-1 py-2 rounded-xl text-sm font-bold"
                             style={{
                               background: interestType === t ? (t === 'Pursuing' ? '#3B82F633' : '#10B98133') : 'var(--bg-raised)',
-                              color: interestType === t ? (t === 'Pursuing' ? '#3B82F6' : '#10B981') : '#6B7280',
-                              border: `1px solid ${interestType === t ? (t === 'Pursuing' ? '#3B82F6' : '#10B981') : '#374151'}`,
+                              color: interestType === t ? (t === 'Pursuing' ? '#3B82F6' : '#10B981') : 'var(--text-dim)',
+                              border: `1px solid ${interestType === t ? (t === 'Pursuing' ? '#3B82F6' : '#10B981') : '#132340'}`,
                             }}>
                       {t}
                     </button>
@@ -288,7 +288,7 @@ export default function AddCollegeModal({ teamId, playerId, players, onSaved, on
 
               {/* Status chips */}
               <div className="space-y-2">
-                <p className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>STATUS</p>
+                <p className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>STATUS</p>
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     { label: 'Offer Received', active: offerReceived, color: '#F59E0B', toggle: () => setOffer(v => !v) },
@@ -300,8 +300,8 @@ export default function AddCollegeModal({ teamId, playerId, players, onSaved, on
                             className="py-2 rounded-xl text-xs font-bold"
                             style={{
                               background: active ? color + '22' : 'var(--bg-raised)',
-                              color: active ? color : '#6B7280',
-                              border: `1px solid ${active ? color : '#374151'}`,
+                              color: active ? color : 'var(--text-dim)',
+                              border: `1px solid ${active ? color : '#132340'}`,
                             }}>
                       {active ? '✓ ' : ''}{label}
                     </button>
@@ -315,10 +315,10 @@ export default function AddCollegeModal({ teamId, playerId, players, onSaved, on
 
               {/* Notes */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>NOTES (optional)</label>
+                <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>NOTES (optional)</label>
                 <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2}
                           className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none resize-none"
-                          style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }} />
+                          style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
               </div>
 
               {error && <p className="text-sm text-center" style={{ color: '#EF4444' }}>{error}</p>}
@@ -327,12 +327,12 @@ export default function AddCollegeModal({ teamId, playerId, players, onSaved, on
         </div>
 
         {step === 2 && (
-          <div className="px-5 py-4 border-t flex gap-3" style={{ borderColor: '#1F2937' }}>
+          <div className="px-5 py-4 border-t flex gap-3" style={{ borderColor: '#0C1D34' }}>
             <button onClick={onClose} className="flex-1 py-3 rounded-xl text-sm font-bold"
-                    style={{ background: 'var(--bg-raised)', color: '#9CA3AF' }}>Cancel</button>
+                    style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Cancel</button>
             <button onClick={handleSave} disabled={isSaving}
                     className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
-                    style={{ background: '#BE123C', opacity: isSaving ? 0.5 : 1 }}>
+                    style={{ background: '#B20000', opacity: isSaving ? 0.5 : 1 }}>
               {isSaving ? 'Saving…' : 'Add School'}
             </button>
           </div>
@@ -347,20 +347,20 @@ function Field({ label, value, onChange, placeholder }: {
 }) {
   return (
     <div className="space-y-1.5">
-      <label className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>{label}</label>
+      <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>{label}</label>
       <input type="text" value={value} onChange={e => onChange(e.target.value)}
              placeholder={placeholder}
              className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-             style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }} />
+             style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
     </div>
   )
 }
 
-function Stat({ label, value, color = '#9CA3AF' }: { label: string; value: string; color?: string }) {
+function Stat({ label, value, color = 'var(--text-muted)' }: { label: string; value: string; color?: string }) {
   return (
     <div className="text-center">
       <p className="text-xs font-black" style={{ color }}>{value}</p>
-      <p className="text-xs" style={{ color: '#6B7280' }}>{label}</p>
+      <p className="text-xs" style={{ color: 'var(--text-dim)' }}>{label}</p>
     </div>
   )
 }

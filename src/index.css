@@ -1,21 +1,40 @@
 @import "tailwindcss";
 
+/* ── VES Typography (Google Fonts fallbacks for Chromatic Pro & Baskerville) ── */
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=Instrument+Sans:wght@400;500;600;700&family=Libre+Baskerville:wght@400;700&family=Syncopate:wght@400;700&display=swap');
+
 :root {
-  --brand: #BE123C;
-  --brand-dark: #9F1239;
-  --bg: #0A0A14;
-  --bg-card: #111827;
-  --bg-raised: #1F2937;
-  --text: #F9FAFB;
-  --text-muted: #9CA3AF;
-  --text-dim: #6B7280;
-  --border: #374151;
+  /* ── Brand — official VES palette ── */
+  --brand:       #B20000;   /* VES Garnet (PMS 3546 C) */
+  --brand-dark:  #8C0000;   /* Garnet pressed / hover */
+  --brand-deep:  #3C0019;   /* VES Deep Garnet (PMS 7421 C) */
+  --brand-navy:  #00142D;   /* VES Navy (PMS 289 C) */
+
+  /* ── Surfaces — dark navy theme ── */
+  --bg:          #000A18;   /* Page ground: deep navy-black */
+  --bg-card:     #05101F;   /* Cards */
+  --bg-raised:   #0C1D34;   /* Raised / input backgrounds */
+  --bg-accent:   #0F2240;   /* Hover / subtle highlights */
+
+  /* ── Text ── */
+  --text:        #F4F6F9;
+  --text-muted:  #94A3B8;
+  --text-dim:    #4E6480;
+
+  /* ── Borders ── */
+  --border:      #132340;
+
+  /* ── Typography stacks (VES Chromatic Pro → Google Fonts → system) ── */
+  --font-compressed: "Oswald", "Franklin Gothic Medium", "Franklin Gothic", sans-serif;
+  --font-gothic:     "Syncopate", Arial, sans-serif;
+  --font-grotesque:  "Instrument Sans", "Arial", sans-serif;
+  --font-serif:      "Libre Baskerville", "Times New Roman", serif;
 }
 
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--font-grotesque);
   -webkit-font-smoothing: antialiased;
 }
 

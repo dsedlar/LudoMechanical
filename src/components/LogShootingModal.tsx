@@ -88,7 +88,7 @@ export default function LogShootingModal({ teamId, players, defaultPlayerId, onS
 
         {/* Header */}
         <div className="px-5 pt-5 pb-4 border-b flex items-center justify-between"
-             style={{ borderColor: '#1F2937' }}>
+             style={{ borderColor: '#0C1D34' }}>
           <div>
             <h2 className="text-lg font-black text-white">Log Shooting Workout</h2>
             {step === 'form' && workoutType && (
@@ -96,41 +96,41 @@ export default function LogShootingModal({ teamId, players, defaultPlayerId, onS
                       style={{ color: '#8B5CF6' }}>← Change type</button>
             )}
           </div>
-          <button onClick={onClose} className="text-2xl leading-none" style={{ color: '#6B7280' }}>×</button>
+          <button onClick={onClose} className="text-2xl leading-none" style={{ color: 'var(--text-dim)' }}>×</button>
         </div>
 
         <div className="overflow-y-auto max-h-[70vh] px-5 py-4 space-y-4">
           {/* Player + Date — always visible */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>PLAYER</label>
+              <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>PLAYER</label>
               {players.length > 1 ? (
                 <select value={playerId} onChange={e => setPlayerId(e.target.value)}
                         className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                        style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }}>
+                        style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }}>
                   {players.map(p => (
                     <option key={p.id} value={p.id}>#{p.number} {p.name}</option>
                   ))}
                 </select>
               ) : (
                 <div className="px-3 py-2.5 rounded-xl text-sm text-white"
-                     style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }}>
+                     style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }}>
                   {players.find(p => p.id === playerId)?.name ?? '—'}
                 </div>
               )}
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>DATE</label>
+              <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>DATE</label>
               <input type="date" value={date} onChange={e => setDate(e.target.value)}
                      className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                     style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937', colorScheme: 'dark' }} />
+                     style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34', colorScheme: 'dark' }} />
             </div>
           </div>
 
           {/* Step 1 — workout type picker */}
           {step === 'type' && (
             <div className="space-y-2">
-              <label className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>WORKOUT TYPE</label>
+              <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>WORKOUT TYPE</label>
               {(['Baylor', 'Free Throws', 'HomeCourt+'] as WorkoutType[]).map(t => {
                 const color = WORKOUT_TYPE_COLOR[t]
                 return (
@@ -143,7 +143,7 @@ export default function LogShootingModal({ teamId, players, defaultPlayerId, onS
                     </div>
                     <div>
                       <div className="font-bold text-white text-sm">{t}</div>
-                      <div className="text-xs mt-0.5" style={{ color: '#6B7280' }}>
+                      <div className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>
                         {t === 'Baylor' && 'Baylor Shooting Drill · 5-min or 10-min'}
                         {t === 'Free Throws' && 'Free Throw Practice'}
                         {t === 'HomeCourt+' && 'HomeCourt+ Manual Entry · 2FG / 3FG / Release'}
@@ -159,15 +159,15 @@ export default function LogShootingModal({ teamId, players, defaultPlayerId, onS
           {step === 'form' && workoutType === 'Baylor' && (
             <div className="space-y-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>DURATION</label>
+                <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>DURATION</label>
                 <div className="grid grid-cols-2 gap-2">
                   {(['5min', '10min'] as BaylorDuration[]).map(d => (
                     <button key={d} onClick={() => setBayDur(d)}
                             className="py-2.5 rounded-xl text-sm font-bold transition-colors"
                             style={{
                               background: bayDur === d ? '#F97316' : 'var(--bg-raised)',
-                              color: bayDur === d ? '#fff' : '#9CA3AF',
-                              border: '1px solid #1F2937',
+                              color: bayDur === d ? '#fff' : 'var(--text-muted)',
+                              border: '1px solid #0C1D34',
                             }}>
                       {d === '5min' ? '5-min · 75' : '10-min · 100'}
                     </button>
@@ -181,7 +181,7 @@ export default function LogShootingModal({ teamId, players, defaultPlayerId, onS
                         style={{ color: makesNum / target >= 0.75 ? '#34D399' : makesNum / target >= 0.6 ? '#F59E0B' : '#EF4444' }}>
                     {((makesNum / target) * 100).toFixed(0)}%
                   </span>
-                  <span className="text-sm ml-2" style={{ color: '#6B7280' }}>
+                  <span className="text-sm ml-2" style={{ color: 'var(--text-dim)' }}>
                     {makesNum >= target ? '✓ Target hit' : `${target - makesNum} short of target`}
                   </span>
                 </div>
@@ -208,26 +208,26 @@ export default function LogShootingModal({ teamId, players, defaultPlayerId, onS
           {step === 'form' && workoutType === 'HomeCourt+' && (
             <div className="space-y-3">
               <div className="rounded-xl p-3 space-y-2" style={{ background: 'var(--bg-raised)' }}>
-                <p className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>2-POINT FIELD GOALS</p>
+                <p className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>2-POINT FIELD GOALS</p>
                 <div className="grid grid-cols-2 gap-2">
                   <NumberInput label="MADE" value={hc2Made} onChange={setHc2Made} />
                   <NumberInput label="ATT" value={hc2Att} onChange={setHc2Att} />
                 </div>
               </div>
               <div className="rounded-xl p-3 space-y-2" style={{ background: 'var(--bg-raised)' }}>
-                <p className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>3-POINT FIELD GOALS</p>
+                <p className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>3-POINT FIELD GOALS</p>
                 <div className="grid grid-cols-2 gap-2">
                   <NumberInput label="MADE" value={hc3Made} onChange={setHc3Made} />
                   <NumberInput label="ATT" value={hc3Att} onChange={setHc3Att} />
                 </div>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>RELEASE TIME (seconds)</label>
+                <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>RELEASE TIME (seconds)</label>
                 <input type="number" step="0.01" min="0" max="2" value={relSec} onChange={e => setRelSec(e.target.value)}
                        placeholder="e.g. 0.72"
                        className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none text-center"
-                       style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }} />
-                <p className="text-xs text-center" style={{ color: '#6B7280' }}>≤0.7s = Fast · 0.7–0.9s = Good · &gt;0.9s = Slow</p>
+                       style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
+                <p className="text-xs text-center" style={{ color: 'var(--text-dim)' }}>≤0.7s = Fast · 0.7–0.9s = Good · &gt;0.9s = Slow</p>
               </div>
             </div>
           )}
@@ -236,9 +236,9 @@ export default function LogShootingModal({ teamId, players, defaultPlayerId, onS
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-4 border-t flex gap-3" style={{ borderColor: '#1F2937' }}>
+        <div className="px-5 py-4 border-t flex gap-3" style={{ borderColor: '#0C1D34' }}>
           <button onClick={onClose} className="flex-1 py-3 rounded-xl text-sm font-bold"
-                  style={{ background: 'var(--bg-raised)', color: '#9CA3AF' }}>
+                  style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>
             Cancel
           </button>
           {step === 'form' && (
@@ -257,11 +257,11 @@ export default function LogShootingModal({ teamId, players, defaultPlayerId, onS
 function NumberInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
     <div className="space-y-1">
-      <label className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>{label}</label>
+      <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>{label}</label>
       <input type="number" min="0" value={value} onChange={e => onChange(e.target.value)}
              placeholder="0"
              className="w-full px-3 py-2.5 rounded-xl text-sm text-white text-center outline-none"
-             style={{ background: '#111827', border: '1px solid #1F2937' }} />
+             style={{ background: '#05101F', border: '1px solid #0C1D34' }} />
     </div>
   )
 }

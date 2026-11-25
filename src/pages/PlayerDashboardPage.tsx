@@ -48,13 +48,13 @@ function Section({ icon, title, count, color, defaultOpen = false, children }: {
         <span className="font-bold text-white flex-1">{title}</span>
         {count !== undefined && (
           <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
-                style={{ background: 'var(--bg-raised)', color: '#9CA3AF' }}>
+                style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>
             {count}
           </span>
         )}
-        <span style={{ color: '#6B7280', fontSize: 18 }}>{open ? '▾' : '›'}</span>
+        <span style={{ color: 'var(--text-dim)', fontSize: 18 }}>{open ? '▾' : '›'}</span>
       </button>
-      {open && <div className="border-t" style={{ borderColor: '#1F2937' }}>{children}</div>}
+      {open && <div className="border-t" style={{ borderColor: '#0C1D34' }}>{children}</div>}
     </div>
   )
 }
@@ -69,9 +69,9 @@ function HeroHeader({ player, latestInBody, potdCount, casperCount, lockCount }:
 
   return (
     <div className="relative overflow-hidden rounded-2xl"
-         style={{ background: 'linear-gradient(160deg, #1a0a12 0%, #0A0A14 60%)' }}>
+         style={{ background: 'linear-gradient(160deg, #1a0a12 0%, #000A18 60%)' }}>
       <div className="absolute inset-0 opacity-10"
-           style={{ background: 'radial-gradient(circle at 20% 50%, #BE123C 0%, transparent 60%)' }} />
+           style={{ background: 'radial-gradient(circle at 20% 50%, #B20000 0%, transparent 60%)' }} />
       <div className="relative flex gap-4 p-5">
         {/* Avatar */}
         <div className="relative shrink-0">
@@ -80,13 +80,13 @@ function HeroHeader({ player, latestInBody, potdCount, casperCount, lockCount }:
                  className="w-24 h-24 rounded-2xl object-cover" />
           ) : (
             <div className="w-24 h-24 rounded-2xl flex items-center justify-center font-black text-2xl"
-                 style={{ background: '#BE123C22', color: '#BE123C', border: '2px solid #BE123C44' }}>
+                 style={{ background: '#B2000022', color: '#B20000', border: '2px solid #B2000044' }}>
               {initials}
             </div>
           )}
           {player.number && (
             <div className="absolute -bottom-2 -right-2 w-8 h-8 rounded-lg flex items-center justify-center font-black text-sm text-white"
-                 style={{ background: '#BE123C' }}>
+                 style={{ background: '#B20000' }}>
               {player.number}
             </div>
           )}
@@ -99,25 +99,25 @@ function HeroHeader({ player, latestInBody, potdCount, casperCount, lockCount }:
           <div className="flex flex-wrap gap-1.5 mt-1.5">
             {player.position && (
               <span className="text-xs font-bold px-2 py-0.5 rounded-full"
-                    style={{ background: '#BE123C22', color: '#BE123C' }}>
+                    style={{ background: '#B2000022', color: '#B20000' }}>
                 {player.position}
               </span>
             )}
             {player.classYear && (
               <span className="text-xs px-2 py-0.5 rounded-full"
-                    style={{ background: '#1F2937', color: '#9CA3AF' }}>
+                    style={{ background: '#0C1D34', color: 'var(--text-muted)' }}>
                 {player.classYear}
               </span>
             )}
             {player.height && (
               <span className="text-xs px-2 py-0.5 rounded-full"
-                    style={{ background: '#1F2937', color: '#9CA3AF' }}>
+                    style={{ background: '#0C1D34', color: 'var(--text-muted)' }}>
                 {player.height}
               </span>
             )}
             {latestInBody && (
               <span className="text-xs px-2 py-0.5 rounded-full"
-                    style={{ background: '#1F2937', color: '#9CA3AF' }}>
+                    style={{ background: '#0C1D34', color: 'var(--text-muted)' }}>
                 {latestInBody.weight} lbs
               </span>
             )}
@@ -173,10 +173,10 @@ function QuickStatsBar({ averages }: { averages: SeasonAverages }) {
       {items.map((item, i) => (
         <div key={item.label} className="flex-1 flex flex-col items-center py-3.5 relative">
           {i > 0 && (
-            <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: '#1F2937' }} />
+            <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: '#0C1D34' }} />
           )}
           <span className="text-xl font-black text-white">{item.value}</span>
-          <span className="text-xs font-semibold tracking-widest mt-0.5" style={{ color: '#6B7280' }}>
+          <span className="text-xs font-semibold tracking-widest mt-0.5" style={{ color: 'var(--text-dim)' }}>
             {item.label}
           </span>
         </div>
@@ -210,7 +210,7 @@ function ProcessStatsBar({ practiceStats, shootingWorkouts, potdCount }: {
   const gradeColor = grade === 'A' ? '#34D399'
                    : grade === 'B' ? '#3B82F6'
                    : grade === 'C' ? '#F59E0B'
-                   : grade === '—' ? '#6B7280' : '#EF4444'
+                   : grade === '—' ? 'var(--text-dim)' : '#EF4444'
 
   const items = [
     { label: 'Practices', value: String(practiceStats.length), sub: `${sessions30} / 30d`, color: '#3B82F6' },
@@ -223,10 +223,10 @@ function ProcessStatsBar({ practiceStats, shootingWorkouts, potdCount }: {
     <div className="flex rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)' }}>
       {items.map((item, i) => (
         <div key={item.label} className="flex-1 flex flex-col items-center py-3 relative">
-          {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: '#1F2937' }} />}
+          {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: '#0C1D34' }} />}
           <span className="text-xl font-black" style={{ color: item.color }}>{item.value}</span>
           <span className="text-xs font-semibold mt-0.5 text-white">{item.label}</span>
-          <span className="text-xs" style={{ color: '#6B7280', fontSize: 10 }}>{item.sub}</span>
+          <span className="text-xs" style={{ color: 'var(--text-dim)', fontSize: 10 }}>{item.sub}</span>
         </div>
       ))}
     </div>
@@ -251,17 +251,17 @@ function PlayerSeasonAveragesCard({ averages }: { averages: SeasonAverages }) {
   return (
     <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-raised)' }}>
       {/* Header: record */}
-      <div className="flex items-center justify-between px-4 py-2 border-b" style={{ borderColor: '#374151' }}>
-        <span className="text-xs font-semibold" style={{ color: '#6B7280' }}>Season Averages</span>
+      <div className="flex items-center justify-between px-4 py-2 border-b" style={{ borderColor: '#132340' }}>
+        <span className="text-xs font-semibold" style={{ color: 'var(--text-dim)' }}>Season Averages</span>
         <span className="text-xs font-black text-white">{averages.wins}–{averages.losses}</span>
       </div>
       {/* PPG / RPG / APG / TPG */}
-      <div className="flex border-b" style={{ borderColor: '#374151' }}>
+      <div className="flex border-b" style={{ borderColor: '#132340' }}>
         {topRow.map((item, i) => (
           <div key={item.label} className="flex-1 flex flex-col items-center py-3 relative">
-            {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: '#374151' }} />}
+            {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: '#132340' }} />}
             <span className="text-xl font-black text-white">{item.value}</span>
-            <span className="text-xs font-semibold mt-0.5 tracking-wide" style={{ color: '#6B7280' }}>
+            <span className="text-xs font-semibold mt-0.5 tracking-wide" style={{ color: 'var(--text-dim)' }}>
               {item.label}
             </span>
           </div>
@@ -271,9 +271,9 @@ function PlayerSeasonAveragesCard({ averages }: { averages: SeasonAverages }) {
       <div className="flex gap-1 px-2 py-2">
         {botRow.map(item => (
           <div key={item.label} className="flex-1 flex flex-col items-center py-1.5 rounded-lg"
-               style={{ background: '#1F293788' }}>
+               style={{ background: '#0C1D3488' }}>
             <span className="text-sm font-black text-white">{item.value}</span>
-            <span style={{ color: '#6B7280', fontSize: 9 }} className="font-medium mt-0.5">{item.label}</span>
+            <span style={{ color: 'var(--text-dim)', fontSize: 9 }} className="font-medium mt-0.5">{item.label}</span>
           </div>
         ))}
       </div>
@@ -310,12 +310,12 @@ function GameLogRow({ stat }: { stat: GameStat }) {
         <div className="flex items-center gap-2">
           <span className="text-sm font-bold text-white truncate">vs {stat.opponent}</span>
           {(stat.teamScore > 0 || stat.oppScore > 0) && (
-            <span className="text-xs font-bold shrink-0" style={{ color: '#374151' }}>
+            <span className="text-xs font-bold shrink-0" style={{ color: '#132340' }}>
               {stat.teamScore}–{stat.oppScore}
             </span>
           )}
         </div>
-        <span className="text-xs" style={{ color: '#6B7280' }}>{fmtDate(stat.date)}</span>
+        <span className="text-xs" style={{ color: 'var(--text-dim)' }}>{fmtDate(stat.date)}</span>
       </div>
 
       {/* Stat chips */}
@@ -328,7 +328,7 @@ function GameLogRow({ stat }: { stat: GameStat }) {
                   style={{ color: chip.hi ? '#F59E0B' : chip.dim ? '#EF4444' : '#fff' }}>
               {chip.value}
             </span>
-            <span className="text-xs leading-tight font-semibold" style={{ color: '#6B7280', fontSize: 9 }}>
+            <span className="text-xs leading-tight font-semibold" style={{ color: 'var(--text-dim)', fontSize: 9 }}>
               {chip.label}
             </span>
           </div>
@@ -350,26 +350,26 @@ function GameStatsSection({ stats, averages }: { stats: GameStat[]; averages: Se
         </div>
       )}
       {stats.length === 0 ? (
-        <p className="px-4 py-4 text-sm text-center" style={{ color: '#6B7280' }}>No game stats this season</p>
+        <p className="px-4 py-4 text-sm text-center" style={{ color: 'var(--text-dim)' }}>No game stats this season</p>
       ) : (
         <>
           {/* Game log label */}
           <div className="flex items-center justify-between px-4 py-2 border-t"
-               style={{ borderColor: '#1F2937' }}>
-            <span className="text-xs font-bold tracking-widest" style={{ color: '#6B7280' }}>GAME LOG</span>
+               style={{ borderColor: '#0C1D34' }}>
+            <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>GAME LOG</span>
             {averages && (
-              <span className="text-xs font-bold" style={{ color: '#9CA3AF' }}>
+              <span className="text-xs font-bold" style={{ color: 'var(--text-muted)' }}>
                 {averages.wins}W – {averages.losses}L
               </span>
             )}
           </div>
-          <div className="divide-y" style={{ borderColor: '#1F2937' }}>
+          <div className="divide-y" style={{ borderColor: '#0C1D34' }}>
             {shown.map(s => <GameLogRow key={s.id} stat={s} />)}
           </div>
           {stats.length > 1 && (
             <button onClick={() => setExpanded(v => !v)}
                     className="w-full flex items-center gap-2 px-4 py-3 text-sm font-semibold border-t"
-                    style={{ borderColor: '#1F2937', color: '#3B82F6' }}>
+                    style={{ borderColor: '#0C1D34', color: '#3B82F6' }}>
               <span>{expanded ? 'Show Less' : `See All ${stats.length} Games`}</span>
               <span className="ml-auto text-base">{expanded ? '▴' : '›'}</span>
             </button>
@@ -383,7 +383,7 @@ function GameStatsSection({ stats, averages }: { stats: GameStat[]; averages: Se
 // ─── Practice Stats Section ───────────────────────────────────────────────────
 function PracticeStatsSection({ stats }: { stats: PracticeStat[] }) {
   if (stats.length === 0) return (
-    <p className="px-4 py-6 text-sm text-center" style={{ color: '#6B7280' }}>No practice stats this season</p>
+    <p className="px-4 py-6 text-sm text-center" style={{ color: 'var(--text-dim)' }}>No practice stats this season</p>
   )
   const potdCount   = stats.filter(s => s.isPlayerOfDay).length
   const totalWins   = stats.reduce((a, s) => a + (s.w ?? 0), 0)
@@ -399,7 +399,7 @@ function PracticeStatsSection({ stats }: { stats: PracticeStat[] }) {
   const tiles = [
     { label: 'Sessions', value: stats.length,     color: '#3B82F6' },
     { label: 'POTD',     value: potdCount,         color: '#F59E0B' },
-    { label: 'Pts',      value: totals.pts,        color: '#BE123C' },
+    { label: 'Pts',      value: totals.pts,        color: '#B20000' },
     { label: 'Reb',      value: totals.reb,        color: '#8B5CF6' },
     { label: 'Ast',      value: totals.ast,        color: '#10B981' },
     { label: 'Stl',      value: totals.stl,        color: '#06B6D4' },
@@ -430,17 +430,17 @@ function PracticeStatsSection({ stats }: { stats: PracticeStat[] }) {
         <div className="flex rounded-xl overflow-hidden" style={{ background: 'var(--bg-raised)' }}>
           <div className="flex-1 flex flex-col items-center py-3">
             <span className="text-2xl font-black" style={{ color: '#10B981' }}>{totalWins}</span>
-            <span className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>WINS</span>
+            <span className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>WINS</span>
           </div>
-          <div className="w-px self-stretch" style={{ background: '#1F2937' }} />
+          <div className="w-px self-stretch" style={{ background: '#0C1D34' }} />
           <div className="flex-1 flex flex-col items-center py-3">
             <span className="text-2xl font-black text-white">{totalWins}–{totalLosses}</span>
-            <span className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>PRACTICE W-L</span>
+            <span className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>PRACTICE W-L</span>
           </div>
-          <div className="w-px self-stretch" style={{ background: '#1F2937' }} />
+          <div className="w-px self-stretch" style={{ background: '#0C1D34' }} />
           <div className="flex-1 flex flex-col items-center py-3">
             <span className="text-2xl font-black" style={{ color: '#EF4444' }}>{totalLosses}</span>
-            <span className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>LOSSES</span>
+            <span className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>LOSSES</span>
           </div>
         </div>
       )}
@@ -451,7 +451,7 @@ function PracticeStatsSection({ stats }: { stats: PracticeStat[] }) {
           <div key={t.label} className="rounded-xl p-3 flex flex-col items-center"
                style={{ background: 'var(--bg-raised)' }}>
             <span className="text-xl font-black" style={{ color: t.color }}>{t.value}</span>
-            <span className="text-xs font-semibold mt-0.5" style={{ color: '#6B7280' }}>{t.label}</span>
+            <span className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-dim)' }}>{t.label}</span>
           </div>
         ))}
       </div>
@@ -462,7 +462,7 @@ function PracticeStatsSection({ stats }: { stats: PracticeStat[] }) {
 // ─── Shooting Section ─────────────────────────────────────────────────────────
 function ShootingSection({ workouts }: { workouts: ShootingWorkout[] }) {
   if (workouts.length === 0) return (
-    <p className="px-4 py-6 text-sm text-center" style={{ color: '#6B7280' }}>No shooting workouts logged</p>
+    <p className="px-4 py-6 text-sm text-center" style={{ color: 'var(--text-dim)' }}>No shooting workouts logged</p>
   )
   const totals = workouts.reduce((acc, w) => {
     const { makes, attempts } = workoutMakesAttempts(w)
@@ -476,13 +476,13 @@ function ShootingSection({ workouts }: { workouts: ShootingWorkout[] }) {
         {[
           { label: 'Sessions', value: String(workouts.length), color: '#3B82F6' },
           { label: 'Makes',    value: String(totals.makes),    color: '#34D399' },
-          { label: 'Attempts', value: String(totals.attempts), color: '#9CA3AF' },
+          { label: 'Attempts', value: String(totals.attempts), color: 'var(--text-muted)' },
           { label: 'FG%',      value: fgPct,                   color: '#F59E0B' },
         ].map(t => (
           <div key={t.label} className="flex-1 rounded-xl p-3 text-center"
                style={{ background: 'var(--bg-raised)' }}>
             <div className="font-black text-xl" style={{ color: t.color }}>{t.value}</div>
-            <div className="text-xs font-semibold mt-0.5" style={{ color: '#6B7280' }}>{t.label}</div>
+            <div className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-dim)' }}>{t.label}</div>
           </div>
         ))}
       </div>
@@ -494,10 +494,10 @@ function ShootingSection({ workouts }: { workouts: ShootingWorkout[] }) {
                  style={{ background: 'var(--bg-raised)' }}>
               <div className="flex-1">
                 <span className="text-sm font-semibold text-white">{w.workoutType}</span>
-                <span className="text-xs ml-2" style={{ color: '#6B7280' }}>{fmtDate(w.date)}</span>
+                <span className="text-xs ml-2" style={{ color: 'var(--text-dim)' }}>{fmtDate(w.date)}</span>
               </div>
               <span className="font-bold text-sm" style={{ color: '#34D399' }}>{makes}/{attempts}</span>
-              <span className="text-xs" style={{ color: '#9CA3AF' }}>
+              <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
                 {attempts > 0 ? pct(makes / attempts) : '—'}
               </span>
             </div>
@@ -511,7 +511,7 @@ function ShootingSection({ workouts }: { workouts: ShootingWorkout[] }) {
 // ─── Body Comp Section ────────────────────────────────────────────────────────
 function BodyCompSection({ tests }: { tests: InBodyTest[] }) {
   if (tests.length === 0) return (
-    <p className="px-4 py-6 text-sm text-center" style={{ color: '#6B7280' }}>No InBody tests recorded</p>
+    <p className="px-4 py-6 text-sm text-center" style={{ color: 'var(--text-dim)' }}>No InBody tests recorded</p>
   )
   const latest = tests[0]
   return (
@@ -521,12 +521,12 @@ function BodyCompSection({ tests }: { tests: InBodyTest[] }) {
           { label: 'Weight',   value: `${latest.weight} lbs`,              color: '#3B82F6' },
           { label: 'Muscle',   value: `${latest.skeletalMuscleMass} lbs`,  color: '#34D399' },
           { label: 'Body Fat', value: `${latest.bodyFatPercent}%`,          color: '#F59E0B' },
-          { label: 'BMI',      value: fmt1(latest.bmi),                     color: '#9CA3AF' },
+          { label: 'BMI',      value: fmt1(latest.bmi),                     color: 'var(--text-muted)' },
         ].map(t => (
           <div key={t.label} className="rounded-xl p-3 text-center"
                style={{ background: 'var(--bg-raised)' }}>
             <div className="font-black text-xl" style={{ color: t.color }}>{t.value}</div>
-            <div className="text-xs font-semibold mt-0.5" style={{ color: '#6B7280' }}>{t.label}</div>
+            <div className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-dim)' }}>{t.label}</div>
           </div>
         ))}
       </div>
@@ -535,7 +535,7 @@ function BodyCompSection({ tests }: { tests: InBodyTest[] }) {
           {tests.slice(1, 5).map(t => (
             <div key={t.id} className="flex items-center gap-4 rounded-xl px-3 py-2"
                  style={{ background: 'var(--bg-raised)' }}>
-              <span className="text-xs" style={{ color: '#6B7280' }}>{fmtDate(t.date)}</span>
+              <span className="text-xs" style={{ color: 'var(--text-dim)' }}>{fmtDate(t.date)}</span>
               <span className="text-sm font-semibold text-white flex-1">{t.weight} lbs</span>
               <span className="text-xs" style={{ color: '#F59E0B' }}>{t.bodyFatPercent}% BF</span>
               <span className="text-xs" style={{ color: '#34D399' }}>{t.skeletalMuscleMass} lbs SMM</span>
@@ -550,7 +550,7 @@ function BodyCompSection({ tests }: { tests: InBodyTest[] }) {
 // ─── Athletic Testing Section ─────────────────────────────────────────────────
 function AthleticTestingSection({ tests }: { tests: BaselineTest[] }) {
   if (tests.length === 0) return (
-    <p className="px-4 py-6 text-sm text-center" style={{ color: '#6B7280' }}>No athletic tests recorded</p>
+    <p className="px-4 py-6 text-sm text-center" style={{ color: 'var(--text-dim)' }}>No athletic tests recorded</p>
   )
   const latest = tests[0]
   const metrics = [
@@ -563,7 +563,7 @@ function AthleticTestingSection({ tests }: { tests: BaselineTest[] }) {
   ].filter(Boolean) as { label: string; value: string; color: string }[]
 
   if (metrics.length === 0) return (
-    <p className="px-4 py-6 text-sm text-center" style={{ color: '#6B7280' }}>No metrics recorded</p>
+    <p className="px-4 py-6 text-sm text-center" style={{ color: 'var(--text-dim)' }}>No metrics recorded</p>
   )
 
   return (
@@ -573,7 +573,7 @@ function AthleticTestingSection({ tests }: { tests: BaselineTest[] }) {
           <div key={m.label} className="rounded-xl p-3 text-center"
                style={{ background: 'var(--bg-raised)' }}>
             <div className="font-black text-lg" style={{ color: m.color }}>{m.value}</div>
-            <div className="text-xs font-semibold mt-0.5" style={{ color: '#6B7280' }}>{m.label}</div>
+            <div className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-dim)' }}>{m.label}</div>
           </div>
         ))}
       </div>
@@ -592,7 +592,7 @@ function CollegeSection({ player }: { player: NonNullable<ReturnType<typeof useP
           <div className="text-xs mt-1" style={{ color: '#10B981' }}>Committed</div>
         </div>
       ) : (
-        <p className="text-sm text-center py-4" style={{ color: '#6B7280' }}>
+        <p className="text-sm text-center py-4" style={{ color: 'var(--text-dim)' }}>
           Recruiting info will appear here
         </p>
       )}
@@ -626,12 +626,12 @@ export default function PlayerDashboardPage() {
       <div className="text-center space-y-3">
         <p className="text-5xl">👤</p>
         <p className="font-bold text-white">Select a Player</p>
-        <p className="text-sm" style={{ color: '#6B7280' }}>
+        <p className="text-sm" style={{ color: 'var(--text-dim)' }}>
           Open a player's profile from the Roster page.
         </p>
         <a href="/roster"
            className="inline-block mt-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white"
-           style={{ background: '#BE123C' }}>
+           style={{ background: '#B20000' }}>
           Go to Roster →
         </a>
       </div>
@@ -641,7 +641,7 @@ export default function PlayerDashboardPage() {
   if (isLoading) return (
     <div className="flex items-center justify-center min-h-96">
       <div className="w-8 h-8 rounded-full border-2 border-t-transparent animate-spin"
-           style={{ borderColor: '#BE123C', borderTopColor: 'transparent' }} />
+           style={{ borderColor: '#B20000', borderTopColor: 'transparent' }} />
     </div>
   )
 
@@ -650,7 +650,7 @@ export default function PlayerDashboardPage() {
       <div className="text-center">
         <p className="text-5xl mb-4">🏀</p>
         <p className="font-bold text-white mb-1">No Player Profile</p>
-        <p className="text-sm" style={{ color: '#6B7280' }}>
+        <p className="text-sm" style={{ color: 'var(--text-dim)' }}>
           {error ?? 'No player linked to your account.'}
         </p>
       </div>
@@ -688,8 +688,8 @@ export default function PlayerDashboardPage() {
               onClick={() => setSelectedSeason(s)}
               className="shrink-0 px-4 py-1.5 rounded-full text-sm font-semibold transition-colors"
               style={selectedSeason === s
-                ? { background: '#BE123C', color: '#fff' }
-                : { background: 'var(--bg-card)', color: '#9CA3AF' }
+                ? { background: '#B20000', color: '#fff' }
+                : { background: 'var(--bg-card)', color: 'var(--text-muted)' }
               }
             >
               {s}
@@ -703,7 +703,7 @@ export default function PlayerDashboardPage() {
         <GameStatsSection stats={gameStats} averages={seasonAverages} />
       </Section>
 
-      <Section icon="🏀" title="Practice Stats" count={practiceStats.length} color="#BE123C">
+      <Section icon="🏀" title="Practice Stats" count={practiceStats.length} color="#B20000">
         <PracticeStatsSection stats={practiceStats} />
       </Section>
 
@@ -720,7 +720,7 @@ export default function PlayerDashboardPage() {
       </Section>
 
       {player.pursuingCollege && (
-        <Section icon="🎓" title="College Recruiting" color="#6B7280">
+        <Section icon="🎓" title="College Recruiting" color="var(--text-dim)">
           <CollegeSection player={player} />
         </Section>
       )}

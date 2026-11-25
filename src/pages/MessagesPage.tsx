@@ -41,7 +41,7 @@ function audienceSummary(audience: string[]): string {
 }
 
 function RoleBadge({ role }: { role: UserRole }) {
-  const color = roleColor[role] ?? '#6B7280'
+  const color = roleColor[role] ?? 'var(--text-dim)'
   return (
     <span className="px-1.5 py-0.5 rounded-full text-xs font-bold capitalize"
           style={{ background: color + '22', color }}>
@@ -52,7 +52,7 @@ function RoleBadge({ role }: { role: UserRole }) {
 
 function Avatar({ name, role, size = 8 }: { name: string; role: UserRole; size?: number }) {
   const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
-  const color    = roleColor[role] ?? '#6B7280'
+  const color    = roleColor[role] ?? 'var(--text-dim)'
   return (
     <div className={`w-${size} h-${size} rounded-full flex items-center justify-center text-xs font-black text-white flex-shrink-0`}
          style={{ background: color + '55', border: `1.5px solid ${color}44`, fontSize: size < 9 ? 11 : 13 }}>
@@ -77,12 +77,12 @@ function MessageCard({ msg, currentUserId, canManage, onOpenThread, onPin, onDel
 
   return (
     <div className="rounded-2xl overflow-hidden relative"
-         style={{ background: 'var(--bg-card)', border: `1px solid ${msg.pinned ? '#BE123C44' : '#1F2937'}` }}>
+         style={{ background: 'var(--bg-card)', border: `1px solid ${msg.pinned ? '#B2000044' : '#0C1D34'}` }}>
 
       {/* Pinned indicator */}
       {msg.pinned && (
         <div className="flex items-center gap-1.5 px-4 py-2 border-b text-xs font-bold"
-             style={{ background: '#BE123C1A', borderColor: '#BE123C33', color: '#BE123C' }}>
+             style={{ background: '#B200001A', borderColor: '#B2000033', color: '#B20000' }}>
           📌 Pinned
         </div>
       )}
@@ -96,7 +96,7 @@ function MessageCard({ msg, currentUserId, canManage, onOpenThread, onPin, onDel
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm font-bold text-white">{msg.authorName}</span>
               <RoleBadge role={msg.authorRole} />
-              <span className="text-xs" style={{ color: '#6B7280' }}>{timeAgo(msg.createdAt)}</span>
+              <span className="text-xs" style={{ color: 'var(--text-dim)' }}>{timeAgo(msg.createdAt)}</span>
               {isNew && (
                 <span className="text-xs font-bold px-1.5 py-0.5 rounded-full"
                       style={{ background: '#34D39922', color: '#34D399' }}>NEW</span>
@@ -112,12 +112,12 @@ function MessageCard({ msg, currentUserId, canManage, onOpenThread, onPin, onDel
             <div className="relative">
               <button onClick={() => setShowMenu(v => !v)}
                       className="w-7 h-7 flex items-center justify-center rounded-lg text-sm"
-                      style={{ color: '#6B7280', background: showMenu ? 'var(--bg-raised)' : 'transparent' }}>
+                      style={{ color: 'var(--text-dim)', background: showMenu ? 'var(--bg-raised)' : 'transparent' }}>
                 ⋯
               </button>
               {showMenu && (
                 <div className="absolute right-0 top-8 z-20 rounded-xl overflow-hidden shadow-xl min-w-[140px]"
-                     style={{ background: 'var(--bg-raised)', border: '1px solid #374151' }}>
+                     style={{ background: 'var(--bg-raised)', border: '1px solid #132340' }}>
                   {(canManage || mine) && (
                     <button onClick={() => { onEdit(); setShowMenu(false) }}
                             className="w-full text-left px-4 py-2.5 text-sm font-semibold hover:opacity-80"
@@ -128,7 +128,7 @@ function MessageCard({ msg, currentUserId, canManage, onOpenThread, onPin, onDel
                   {canManage && (
                     <button onClick={() => { onPin(); setShowMenu(false) }}
                             className="w-full text-left px-4 py-2.5 text-sm font-semibold hover:opacity-80"
-                            style={{ color: '#9CA3AF' }}>
+                            style={{ color: 'var(--text-muted)' }}>
                       {msg.pinned ? '📌 Unpin' : '📌 Pin'}
                     </button>
                   )}
@@ -154,7 +154,7 @@ function MessageCard({ msg, currentUserId, canManage, onOpenThread, onPin, onDel
       {/* Footer */}
       <button onClick={onOpenThread}
               className="w-full flex items-center gap-2 px-4 py-3 border-t text-sm text-left hover:opacity-80"
-              style={{ borderColor: '#1F2937', color: '#6B7280' }}>
+              style={{ borderColor: '#0C1D34', color: 'var(--text-dim)' }}>
         <span>💬</span>
         <span>
           {(msg.replyCount ?? 0) > 0
@@ -223,17 +223,17 @@ function ThreadSheet({ msg, currentUser, onClose }: {
 
         {/* Header */}
         <div className="px-5 pt-5 pb-4 border-b flex items-center gap-3"
-             style={{ borderColor: '#1F2937' }}>
+             style={{ borderColor: '#0C1D34' }}>
           <Avatar name={msg.authorName} role={msg.authorRole} />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-black text-white truncate">{msg.authorName}</p>
-            <p className="text-xs" style={{ color: '#6B7280' }}>{timeAgo(msg.createdAt)}</p>
+            <p className="text-xs" style={{ color: 'var(--text-dim)' }}>{timeAgo(msg.createdAt)}</p>
           </div>
-          <button onClick={onClose} className="text-2xl leading-none flex-shrink-0" style={{ color: '#6B7280' }}>×</button>
+          <button onClick={onClose} className="text-2xl leading-none flex-shrink-0" style={{ color: 'var(--text-dim)' }}>×</button>
         </div>
 
         {/* Original message */}
-        <div className="px-5 py-4 border-b" style={{ borderColor: '#1F2937', background: 'var(--bg-raised)' }}>
+        <div className="px-5 py-4 border-b" style={{ borderColor: '#0C1D34', background: 'var(--bg-raised)' }}>
           <p className="text-sm leading-relaxed whitespace-pre-wrap" style={{ color: '#D1D5DB' }}>{msg.body}</p>
         </div>
 
@@ -242,10 +242,10 @@ function ThreadSheet({ msg, currentUser, onClose }: {
           {isLoading ? (
             <div className="flex justify-center py-6">
               <div className="w-5 h-5 border-2 rounded-full animate-spin"
-                   style={{ borderColor: '#BE123C', borderTopColor: 'transparent' }} />
+                   style={{ borderColor: '#B20000', borderTopColor: 'transparent' }} />
             </div>
           ) : replies.length === 0 ? (
-            <p className="text-center text-sm py-6" style={{ color: '#6B7280' }}>
+            <p className="text-center text-sm py-6" style={{ color: 'var(--text-dim)' }}>
               No replies yet — be the first!
             </p>
           ) : (
@@ -256,7 +256,7 @@ function ThreadSheet({ msg, currentUser, onClose }: {
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-sm font-bold text-white">{r.authorName}</span>
                     <RoleBadge role={r.authorRole} />
-                    <span className="text-xs" style={{ color: '#6B7280' }}>{timeAgo(r.createdAt)}</span>
+                    <span className="text-xs" style={{ color: 'var(--text-dim)' }}>{timeAgo(r.createdAt)}</span>
                   </div>
                   <p className="text-sm leading-relaxed whitespace-pre-wrap" style={{ color: '#D1D5DB' }}>{r.body}</p>
                 </div>
@@ -267,7 +267,7 @@ function ThreadSheet({ msg, currentUser, onClose }: {
         </div>
 
         {/* Reply input */}
-        <div className="px-4 py-3 border-t flex items-end gap-3" style={{ borderColor: '#1F2937' }}>
+        <div className="px-4 py-3 border-t flex items-end gap-3" style={{ borderColor: '#0C1D34' }}>
           <Avatar name={currentUser.displayName} role={currentUser.role} />
           <div className="flex-1 relative">
             <textarea
@@ -277,12 +277,12 @@ function ThreadSheet({ msg, currentUser, onClose }: {
               placeholder="Write a reply…"
               rows={1}
               className="w-full px-3 py-2.5 rounded-2xl text-sm text-white outline-none resize-none"
-              style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937', maxHeight: 100 }}
+              style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34', maxHeight: 100 }}
             />
           </div>
           <button onClick={sendReply} disabled={!replyText.trim() || isSending}
                   className="w-9 h-9 flex items-center justify-center rounded-full flex-shrink-0 text-white"
-                  style={{ background: replyText.trim() ? '#BE123C' : '#374151' }}>
+                  style={{ background: replyText.trim() ? '#B20000' : '#132340' }}>
             {isSending ? '…' : '↑'}
           </button>
         </div>
@@ -341,9 +341,9 @@ function ComposeModal({ teamId, currentUser, onSaved, onClose }: {
 
         {/* Header */}
         <div className="px-5 pt-5 pb-4 border-b flex items-center justify-between"
-             style={{ borderColor: '#1F2937' }}>
+             style={{ borderColor: '#0C1D34' }}>
           <h2 className="text-lg font-black text-white">New Message</h2>
-          <button onClick={onClose} className="text-2xl leading-none" style={{ color: '#6B7280' }}>×</button>
+          <button onClick={onClose} className="text-2xl leading-none" style={{ color: 'var(--text-dim)' }}>×</button>
         </div>
 
         <div className="overflow-y-auto flex-1 px-5 py-4 space-y-5">
@@ -360,35 +360,35 @@ function ComposeModal({ teamId, currentUser, onSaved, onClose }: {
 
           {/* Body */}
           <div>
-            <p className="text-xs font-bold tracking-wider mb-2" style={{ color: '#6B7280' }}>MESSAGE</p>
+            <p className="text-xs font-bold tracking-wider mb-2" style={{ color: 'var(--text-dim)' }}>MESSAGE</p>
             <textarea
               value={body}
               onChange={e => setBody(e.target.value)}
               placeholder="What do you want to say to the team?"
               rows={5}
               className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none resize-none"
-              style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }}
+              style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }}
             />
           </div>
 
           {/* Audience */}
           <div>
-            <p className="text-xs font-bold tracking-wider mb-2" style={{ color: '#6B7280' }}>WHO CAN SEE THIS?</p>
-            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #1F2937' }}>
-              <div className="flex items-center gap-3 px-4 py-3 border-b" style={{ borderColor: '#1F2937' }}>
-                <span style={{ color: '#BE123C' }}>🔑</span>
+            <p className="text-xs font-bold tracking-wider mb-2" style={{ color: 'var(--text-dim)' }}>WHO CAN SEE THIS?</p>
+            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #0C1D34' }}>
+              <div className="flex items-center gap-3 px-4 py-3 border-b" style={{ borderColor: '#0C1D34' }}>
+                <span style={{ color: '#B20000' }}>🔑</span>
                 <span className="text-sm font-semibold text-white flex-1">Coaches & Admins</span>
-                <span className="text-xs font-bold" style={{ color: '#6B7280' }}>Always</span>
+                <span className="text-xs font-bold" style={{ color: 'var(--text-dim)' }}>Always</span>
               </div>
               {AUDIENCE_OPTIONS.map(({ key, label, icon, color }, i) => (
                 <label key={key}
                        className={`flex items-center gap-3 px-4 py-3 cursor-pointer ${i < AUDIENCE_OPTIONS.length - 1 ? 'border-b' : ''}`}
-                       style={{ borderColor: '#1F2937' }}>
+                       style={{ borderColor: '#0C1D34' }}>
                   <span>{icon}</span>
                   <span className="text-sm font-semibold text-white flex-1">{label}</span>
                   <div onClick={() => toggleAudience(key)}
                        className="relative w-11 h-6 rounded-full transition-colors cursor-pointer"
-                       style={{ background: audience.has(key) ? color : '#374151' }}>
+                       style={{ background: audience.has(key) ? color : '#132340' }}>
                     <div className="absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform"
                          style={{ transform: audience.has(key) ? 'translateX(22px)' : 'translateX(2px)' }} />
                   </div>
@@ -404,12 +404,12 @@ function ComposeModal({ teamId, currentUser, onSaved, onClose }: {
               <span className="text-base">📌</span>
               <div>
                 <p className="text-sm font-semibold text-white">Pin message</p>
-                <p className="text-xs" style={{ color: '#6B7280' }}>Appears at the top of the feed</p>
+                <p className="text-xs" style={{ color: 'var(--text-dim)' }}>Appears at the top of the feed</p>
               </div>
             </div>
             <div onClick={() => setPinned(v => !v)}
                  className="relative w-11 h-6 rounded-full transition-colors cursor-pointer"
-                 style={{ background: pinned ? '#BE123C' : '#374151' }}>
+                 style={{ background: pinned ? '#B20000' : '#132340' }}>
               <div className="absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform"
                    style={{ transform: pinned ? 'translateX(22px)' : 'translateX(2px)' }} />
             </div>
@@ -419,12 +419,12 @@ function ComposeModal({ teamId, currentUser, onSaved, onClose }: {
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-4 border-t flex gap-3" style={{ borderColor: '#1F2937' }}>
+        <div className="px-5 py-4 border-t flex gap-3" style={{ borderColor: '#0C1D34' }}>
           <button onClick={onClose} className="flex-1 py-3 rounded-xl text-sm font-bold"
-                  style={{ background: 'var(--bg-raised)', color: '#9CA3AF' }}>Cancel</button>
+                  style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Cancel</button>
           <button onClick={handleSave} disabled={!body.trim() || isSaving}
                   className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
-                  style={{ background: body.trim() ? '#BE123C' : '#374151' }}>
+                  style={{ background: body.trim() ? '#B20000' : '#132340' }}>
             {isSaving ? 'Posting…' : 'Post Message'}
           </button>
         </div>
@@ -462,9 +462,9 @@ function EditMessageModal({ msg, onSaved, onClose }: {
       <div className="w-full sm:max-w-lg flex flex-col rounded-t-3xl sm:rounded-2xl overflow-hidden"
            style={{ background: 'var(--bg-card)' }}>
         <div className="px-5 pt-5 pb-4 border-b flex items-center justify-between"
-             style={{ borderColor: '#1F2937' }}>
+             style={{ borderColor: '#0C1D34' }}>
           <h2 className="text-lg font-black text-white">Edit Message</h2>
-          <button onClick={onClose} className="text-2xl leading-none" style={{ color: '#6B7280' }}>×</button>
+          <button onClick={onClose} className="text-2xl leading-none" style={{ color: 'var(--text-dim)' }}>×</button>
         </div>
         <div className="px-5 py-4">
           <textarea
@@ -472,16 +472,16 @@ function EditMessageModal({ msg, onSaved, onClose }: {
             onChange={e => setBody(e.target.value)}
             rows={5}
             className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none resize-none"
-            style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }}
+            style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }}
           />
           {error && <p className="text-sm mt-2" style={{ color: '#EF4444' }}>{error}</p>}
         </div>
         <div className="px-5 pb-5 flex gap-3">
           <button onClick={onClose} className="flex-1 py-3 rounded-xl text-sm font-bold"
-                  style={{ background: 'var(--bg-raised)', color: '#9CA3AF' }}>Cancel</button>
+                  style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Cancel</button>
           <button onClick={handleSave} disabled={!body.trim() || isSaving}
                   className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
-                  style={{ background: body.trim() ? '#BE123C' : '#374151' }}>
+                  style={{ background: body.trim() ? '#B20000' : '#132340' }}>
             {isSaving ? 'Saving…' : 'Save Changes'}
           </button>
         </div>
@@ -499,17 +499,17 @@ function DeleteConfirm({ onConfirm, onCancel, isDeleting }: {
          style={{ background: 'rgba(0,0,0,0.80)' }}
          onClick={e => e.target === e.currentTarget && onCancel()}>
       <div className="w-full max-w-sm rounded-2xl p-6 space-y-4"
-           style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+           style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
         <div className="text-center">
           <p className="text-2xl mb-2">🗑️</p>
           <p className="text-base font-black text-white">Delete Message?</p>
-          <p className="text-sm mt-2" style={{ color: '#9CA3AF' }}>
+          <p className="text-sm mt-2" style={{ color: 'var(--text-muted)' }}>
             This message and all its replies will be permanently removed.
           </p>
         </div>
         <div className="flex gap-3">
           <button onClick={onCancel} className="flex-1 py-3 rounded-xl text-sm font-bold"
-                  style={{ background: 'var(--bg-raised)', color: '#9CA3AF' }}>Cancel</button>
+                  style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Cancel</button>
           <button onClick={onConfirm} disabled={isDeleting}
                   className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
                   style={{ background: '#EF4444', opacity: isDeleting ? 0.5 : 1 }}>
@@ -578,14 +578,14 @@ export default function MessagesPage() {
       <div className="flex items-start justify-between">
         <div>
           <h1 className="text-2xl font-black text-white">Messages</h1>
-          <p className="text-sm mt-1" style={{ color: '#6B7280' }}>
+          <p className="text-sm mt-1" style={{ color: 'var(--text-dim)' }}>
             {messages.length === 0 ? 'No messages yet' : `${messages.length} message${messages.length !== 1 ? 's' : ''}`}
           </p>
         </div>
         {canPost && (
           <button onClick={() => setShowCompose(true)}
                   className="px-4 py-2 rounded-xl text-sm font-bold text-white flex items-center gap-2"
-                  style={{ background: '#BE123C' }}>
+                  style={{ background: '#B20000' }}>
             <span>+</span> Post
           </button>
         )}
@@ -600,9 +600,9 @@ export default function MessagesPage() {
               <button key={key} onClick={() => setFilter(key)}
                       className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-colors"
                       style={{
-                        background: active ? '#BE123C' : 'var(--bg-card)',
-                        color:      active ? '#fff' : '#9CA3AF',
-                        border:     `1px solid ${active ? '#BE123C' : '#1F2937'}`,
+                        background: active ? '#B20000' : 'var(--bg-card)',
+                        color:      active ? '#fff' : 'var(--text-muted)',
+                        border:     `1px solid ${active ? '#B20000' : '#0C1D34'}`,
                       }}>
                 <span>{icon}</span>
                 <span>{label}</span>
@@ -616,7 +616,7 @@ export default function MessagesPage() {
       {isLoading && (
         <div className="flex justify-center py-16">
           <div className="w-6 h-6 border-2 rounded-full animate-spin"
-               style={{ borderColor: '#BE123C', borderTopColor: 'transparent' }} />
+               style={{ borderColor: '#B20000', borderTopColor: 'transparent' }} />
         </div>
       )}
 
@@ -624,12 +624,12 @@ export default function MessagesPage() {
       {!isLoading && messages.length === 0 && (
         <div className="flex flex-col items-center justify-center py-20 gap-4">
           <div className="w-20 h-20 flex items-center justify-center rounded-full"
-               style={{ background: '#BE123C1A' }}>
+               style={{ background: '#B200001A' }}>
             <span className="text-3xl">💬</span>
           </div>
           <div className="text-center">
             <p className="text-lg font-bold text-white">No Messages Yet</p>
-            <p className="text-sm mt-1" style={{ color: '#6B7280' }}>
+            <p className="text-sm mt-1" style={{ color: 'var(--text-dim)' }}>
               {canPost
                 ? 'Post the first message to the team.'
                 : 'No messages have been posted yet.'}
@@ -638,7 +638,7 @@ export default function MessagesPage() {
           {canPost && (
             <button onClick={() => setShowCompose(true)}
                     className="px-6 py-3 rounded-full text-sm font-bold text-white"
-                    style={{ background: '#BE123C' }}>
+                    style={{ background: '#B20000' }}>
               Post First Message
             </button>
           )}
@@ -648,9 +648,9 @@ export default function MessagesPage() {
       {/* Feed */}
       {!isLoading && filtered.length === 0 && messages.length > 0 && (
         <div className="flex flex-col items-center justify-center py-12 gap-3">
-          <span className="text-3xl" style={{ color: '#374151' }}>🔍</span>
+          <span className="text-3xl" style={{ color: '#132340' }}>🔍</span>
           <p className="font-bold text-white">No messages in this filter</p>
-          <button onClick={() => setFilter('all')} className="text-sm" style={{ color: '#BE123C' }}>
+          <button onClick={() => setFilter('all')} className="text-sm" style={{ color: '#B20000' }}>
             Clear filter
           </button>
         </div>

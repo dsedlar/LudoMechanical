@@ -74,45 +74,45 @@ export default function AddPlayerModal({ teamId, onSaved, onClose }: Props) {
            style={{ background: 'var(--bg)' }}>
         {/* Handle */}
         <div className="flex justify-center pt-3 pb-1 md:hidden">
-          <div className="w-10 h-1 rounded-full" style={{ background: '#374151' }} />
+          <div className="w-10 h-1 rounded-full" style={{ background: '#132340' }} />
         </div>
 
         {/* Header */}
         <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b"
-             style={{ borderColor: '#1F2937' }}>
+             style={{ borderColor: '#0C1D34' }}>
           <h2 className="font-black text-lg text-white">Add Player</h2>
-          <button onClick={onClose} className="text-2xl leading-none" style={{ color: '#6B7280' }}>×</button>
+          <button onClick={onClose} className="text-2xl leading-none" style={{ color: 'var(--text-dim)' }}>×</button>
         </div>
 
         <div className="px-5 py-5 space-y-5">
           {/* Name + Number */}
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-2 space-y-1.5">
-              <label className="text-xs font-semibold tracking-wider" style={{ color: '#6B7280' }}>FULL NAME *</label>
+              <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>FULL NAME *</label>
               <input value={name} onChange={e => setName(e.target.value)}
                      placeholder="e.g. Marcus Johnson"
                      className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                     style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }} />
+                     style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold tracking-wider" style={{ color: '#6B7280' }}>JERSEY # *</label>
+              <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>JERSEY # *</label>
               <input value={number} onChange={e => setNumber(e.target.value)}
                      placeholder="0–99" type="number" min="0" max="99"
                      className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                     style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }} />
+                     style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
             </div>
           </div>
 
           {/* Position */}
           <div className="space-y-2">
-            <label className="text-xs font-semibold tracking-wider" style={{ color: '#6B7280' }}>POSITION</label>
+            <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>POSITION</label>
             <div className="flex gap-2">
               {POSITIONS.map(p => (
                 <button key={p} onClick={() => setPosition(p)}
                         className="flex-1 py-2.5 rounded-xl text-sm font-bold transition-colors"
                         style={position === p
-                          ? { background: '#BE123C', color: '#fff' }
-                          : { background: 'var(--bg-raised)', color: '#6B7280' }}>
+                          ? { background: '#B20000', color: '#fff' }
+                          : { background: 'var(--bg-raised)', color: 'var(--text-dim)' }}>
                   {p}
                 </button>
               ))}
@@ -121,14 +121,14 @@ export default function AddPlayerModal({ teamId, onSaved, onClose }: Props) {
 
           {/* Class Year */}
           <div className="space-y-2">
-            <label className="text-xs font-semibold tracking-wider" style={{ color: '#6B7280' }}>CLASS YEAR</label>
+            <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>CLASS YEAR</label>
             <div className="flex gap-2">
               {CLASS_YEARS.map(c => (
                 <button key={c.value} onClick={() => setClassYear(c.value)}
                         className="flex-1 py-2.5 rounded-xl text-sm font-bold transition-colors"
                         style={classYear === c.value
-                          ? { background: c.value === 'Alumni' ? '#F59E0B' : '#BE123C', color: '#fff' }
-                          : { background: 'var(--bg-raised)', color: '#6B7280' }}>
+                          ? { background: c.value === 'Alumni' ? '#F59E0B' : '#B20000', color: '#fff' }
+                          : { background: 'var(--bg-raised)', color: 'var(--text-dim)' }}>
                   {c.label}
                 </button>
               ))}
@@ -138,29 +138,29 @@ export default function AddPlayerModal({ teamId, onSaved, onClose }: Props) {
           {/* Alumni college destination */}
           {isAlumni && (
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold tracking-wider" style={{ color: '#6B7280' }}>COLLEGE / NEXT LEVEL</label>
+              <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>COLLEGE / NEXT LEVEL</label>
               <input value={college} onChange={e => setCollege(e.target.value)}
                      placeholder="e.g. UVA — D1"
                      className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                     style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }} />
+                     style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
             </div>
           )}
 
           {/* Measurements */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold tracking-wider" style={{ color: '#6B7280' }}>HEIGHT</label>
+              <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>HEIGHT</label>
               <input value={height} onChange={e => setHeight(e.target.value)}
                      placeholder='e.g. 6&apos;2"'
                      className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                     style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }} />
+                     style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold tracking-wider" style={{ color: '#6B7280' }}>WEIGHT (lbs)</label>
+              <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>WEIGHT (lbs)</label>
               <input value={weight} onChange={e => setWeight(e.target.value)}
                      placeholder="e.g. 185" type="number"
                      className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                     style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }} />
+                     style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
             </div>
           </div>
 
@@ -170,12 +170,12 @@ export default function AddPlayerModal({ teamId, onSaved, onClose }: Props) {
           <div className="flex gap-3 pt-1">
             <button onClick={onClose}
                     className="flex-1 py-3 rounded-xl font-bold text-sm"
-                    style={{ background: 'var(--bg-raised)', color: '#9CA3AF' }}>
+                    style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>
               Cancel
             </button>
             <button onClick={handleSave} disabled={!canSave || isSaving}
                     className="flex-1 py-3 rounded-xl font-bold text-sm text-white transition-opacity"
-                    style={{ background: '#BE123C', opacity: !canSave || isSaving ? 0.5 : 1 }}>
+                    style={{ background: '#B20000', opacity: !canSave || isSaving ? 0.5 : 1 }}>
               {isSaving ? 'Saving…' : 'Add Player'}
             </button>
           </div>

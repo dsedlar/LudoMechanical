@@ -52,11 +52,11 @@ function StatInput({ label, value, onChange, wide }: {
 }) {
   return (
     <div className={wide ? 'col-span-2' : ''}>
-      <div className="text-xs text-center mb-1 font-semibold" style={{ color: '#6B7280' }}>{label}</div>
+      <div className="text-xs text-center mb-1 font-semibold" style={{ color: 'var(--text-dim)' }}>{label}</div>
       <input value={value} onChange={e => onChange(e.target.value)}
              type="number" min="0" inputMode="numeric"
              className="w-full text-center py-1.5 rounded-lg text-sm font-bold text-white outline-none"
-             style={{ background: '#0A0A14', border: '1px solid #1F2937' }} />
+             style={{ background: '#000A18', border: '1px solid #0C1D34' }} />
     </div>
   )
 }
@@ -67,13 +67,13 @@ function Segment<T extends string>({ options, value, onChange, colors }: {
   colors?: Partial<Record<T, string>>
 }) {
   return (
-    <div className="flex rounded-xl overflow-hidden border" style={{ borderColor: '#1F2937' }}>
+    <div className="flex rounded-xl overflow-hidden border" style={{ borderColor: '#0C1D34' }}>
       {options.map(opt => (
         <button key={opt} onClick={() => onChange(opt)}
                 className="flex-1 py-2.5 text-sm font-bold transition-colors"
                 style={value === opt
                   ? { background: colors?.[opt] ?? '#3B82F6', color: '#fff' }
-                  : { background: 'var(--bg-raised)', color: '#6B7280' }}>
+                  : { background: 'var(--bg-raised)', color: 'var(--text-dim)' }}>
           {opt}
         </button>
       ))}
@@ -148,14 +148,14 @@ export default function AddGameModal({ teamId, players, onSaved, onClose }: Prop
            style={{ background: 'var(--bg)', maxHeight: '92vh' }}>
         {/* Handle */}
         <div className="flex justify-center pt-3 pb-1 md:hidden shrink-0">
-          <div className="w-10 h-1 rounded-full" style={{ background: '#374151' }} />
+          <div className="w-10 h-1 rounded-full" style={{ background: '#132340' }} />
         </div>
 
         {/* Header */}
         <div className="flex items-center gap-3 px-5 pt-4 pb-3 border-b shrink-0"
-             style={{ borderColor: '#1F2937' }}>
+             style={{ borderColor: '#0C1D34' }}>
           {step === 2 && (
-            <button onClick={() => setStep(1)} className="text-sm font-semibold" style={{ color: '#BE123C' }}>
+            <button onClick={() => setStep(1)} className="text-sm font-semibold" style={{ color: '#B20000' }}>
               ← Back
             </button>
           )}
@@ -163,7 +163,7 @@ export default function AddGameModal({ teamId, players, onSaved, onClose }: Prop
             {step === 1 ? 'Game Info' : `vs ${opponent}`}
           </h2>
           {step === 1 && (
-            <button onClick={onClose} className="text-2xl leading-none" style={{ color: '#6B7280' }}>×</button>
+            <button onClick={onClose} className="text-2xl leading-none" style={{ color: 'var(--text-dim)' }}>×</button>
           )}
         </div>
 
@@ -172,34 +172,34 @@ export default function AddGameModal({ teamId, players, onSaved, onClose }: Prop
           <div className="overflow-y-auto flex-1 px-5 py-5 space-y-5">
             {/* Opponent */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold tracking-wider" style={{ color: '#6B7280' }}>OPPONENT *</label>
+              <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>OPPONENT *</label>
               <input value={opponent} onChange={e => setOpponent(e.target.value)}
                      placeholder="e.g. Lincoln Charter"
                      className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                     style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }} />
+                     style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
             </div>
 
             {/* Date + Season */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold tracking-wider" style={{ color: '#6B7280' }}>DATE</label>
+                <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>DATE</label>
                 <input type="date" value={gameDate} onChange={e => setGameDate(e.target.value)}
                        className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                       style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937',
+                       style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34',
                                 colorScheme: 'dark' }} />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold tracking-wider" style={{ color: '#6B7280' }}>SEASON</label>
+                <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>SEASON</label>
                 <input value={season} onChange={e => setSeason(e.target.value)}
                        placeholder="2025-26"
                        className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                       style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }} />
+                       style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
               </div>
             </div>
 
             {/* Result */}
             <div className="space-y-2">
-              <label className="text-xs font-semibold tracking-wider" style={{ color: '#6B7280' }}>RESULT</label>
+              <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>RESULT</label>
               <Segment<Result>
                 options={['W', 'L']}
                 value={result}
@@ -210,42 +210,42 @@ export default function AddGameModal({ teamId, players, onSaved, onClose }: Prop
 
             {/* Score */}
             <div className="space-y-2">
-              <label className="text-xs font-semibold tracking-wider" style={{ color: '#6B7280' }}>SCORE</label>
+              <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>SCORE</label>
               <div className="flex items-center gap-3 p-4 rounded-xl" style={{ background: 'var(--bg-raised)' }}>
                 <div className="flex-1 text-center">
-                  <div className="text-xs font-bold mb-2" style={{ color: '#BE123C' }}>VES</div>
+                  <div className="text-xs font-bold mb-2" style={{ color: '#B20000' }}>VES</div>
                   <input value={teamScore} onChange={e => setTeamScore(e.target.value)}
                          type="number" min="0" inputMode="numeric"
                          className="w-full text-center text-3xl font-black text-white bg-transparent outline-none"
                          style={{ WebkitAppearance: 'none' }} />
                 </div>
-                <span className="text-2xl font-black" style={{ color: '#374151' }}>–</span>
+                <span className="text-2xl font-black" style={{ color: '#132340' }}>–</span>
                 <div className="flex-1 text-center">
-                  <div className="text-xs font-bold mb-2" style={{ color: '#6B7280' }}>OPP</div>
+                  <div className="text-xs font-bold mb-2" style={{ color: 'var(--text-dim)' }}>OPP</div>
                   <input value={oppScore} onChange={e => setOppScore(e.target.value)}
                          type="number" min="0" inputMode="numeric"
                          className="w-full text-center text-3xl font-black outline-none bg-transparent"
-                         style={{ color: '#6B7280', WebkitAppearance: 'none' }} />
+                         style={{ color: 'var(--text-dim)', WebkitAppearance: 'none' }} />
                 </div>
               </div>
             </div>
 
             {/* Location */}
             <div className="space-y-2">
-              <label className="text-xs font-semibold tracking-wider" style={{ color: '#6B7280' }}>LOCATION</label>
+              <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>LOCATION</label>
               <Segment<Location> options={['Home', 'Away', 'Neutral']} value={location} onChange={setLocation} />
             </div>
 
             {/* Game Type */}
             <div className="space-y-2">
-              <label className="text-xs font-semibold tracking-wider" style={{ color: '#6B7280' }}>GAME TYPE</label>
+              <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>GAME TYPE</label>
               <div className="grid grid-cols-2 gap-2">
                 {(['Non-Conference','BRAC Conference','Tournament','Playoff'] as GameType[]).map(t => (
                   <button key={t} onClick={() => setGameType(t)}
                           className="py-2.5 rounded-xl text-sm font-semibold"
                           style={gameType === t
                             ? { background: '#3B82F6', color: '#fff' }
-                            : { background: 'var(--bg-raised)', color: '#6B7280' }}>
+                            : { background: 'var(--bg-raised)', color: 'var(--text-dim)' }}>
                     {t}
                   </button>
                 ))}
@@ -269,7 +269,7 @@ export default function AddGameModal({ teamId, players, onSaved, onClose }: Prop
                  style={{ background: 'var(--bg-card)' }}>
               <div>
                 <span className="font-bold text-white text-sm">vs {opponent}</span>
-                <span className="text-xs ml-2" style={{ color: '#6B7280' }}>{gameDate} · {location}</span>
+                <span className="text-xs ml-2" style={{ color: 'var(--text-dim)' }}>{gameDate} · {location}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="font-black text-lg" style={{ color: result === 'W' ? '#10B981' : '#EF4444' }}>
@@ -283,39 +283,39 @@ export default function AddGameModal({ teamId, players, onSaved, onClose }: Prop
               </div>
             </div>
 
-            <p className="px-4 py-2 text-xs shrink-0" style={{ color: '#6B7280' }}>
+            <p className="px-4 py-2 text-xs shrink-0" style={{ color: 'var(--text-dim)' }}>
               Tap a player row to expand stats. Uncheck to exclude from this game.
             </p>
 
             {/* Player rows */}
-            <div className="overflow-y-auto flex-1 divide-y" style={{ borderColor: '#1F2937' }}>
+            <div className="overflow-y-auto flex-1 divide-y" style={{ borderColor: '#0C1D34' }}>
               {sorted.map(p => {
                 const inp = inputs[p.id] ?? emptyInput()
                 return (
-                  <div key={p.id} style={{ borderColor: '#1F2937' }} className="border-b last:border-0">
+                  <div key={p.id} style={{ borderColor: '#0C1D34' }} className="border-b last:border-0">
                     {/* Player header row */}
                     <div className="flex items-center gap-3 px-4 py-3">
                       <input type="checkbox" checked={inp.included}
                              onChange={e => update(p.id, { included: e.target.checked })}
                              className="w-4 h-4 rounded accent-crimson"
-                             style={{ accentColor: '#BE123C' }} />
+                             style={{ accentColor: '#B20000' }} />
                       <button className="flex-1 flex items-center gap-2 text-left"
                               onClick={() => inp.included && update(p.id, { expanded: !inp.expanded })}>
-                        <span className="font-black text-sm w-6 text-center" style={{ color: '#BE123C' }}>
+                        <span className="font-black text-sm w-6 text-center" style={{ color: '#B20000' }}>
                           #{p.number}
                         </span>
                         <span className="font-semibold text-white text-sm flex-1">{p.name}</span>
                         {inp.pts && (
                           <span className="text-sm font-black" style={{ color: '#3B82F6' }}>{inp.pts} pts</span>
                         )}
-                        <span style={{ color: '#6B7280' }}>{inp.included ? (inp.expanded ? '▾' : '›') : ''}</span>
+                        <span style={{ color: 'var(--text-dim)' }}>{inp.included ? (inp.expanded ? '▾' : '›') : ''}</span>
                       </button>
                     </div>
 
                     {/* Expanded stats */}
                     {inp.included && inp.expanded && (
                       <div className="px-4 pb-4 space-y-4"
-                           style={{ background: '#0A0A1480' }}>
+                           style={{ background: '#000A1880' }}>
                         {/* Row: MIN + PTS */}
                         <div className="grid grid-cols-6 gap-2">
                           <StatInput label="MIN" value={inp.minutes} onChange={v => update(p.id, { minutes: v })} />
@@ -354,7 +354,7 @@ export default function AddGameModal({ teamId, players, onSaved, onClose }: Prop
                                       className="flex-1 py-2 rounded-xl text-xs font-bold"
                                       style={inp[a.key]
                                         ? { background: a.color + '33', color: a.color, border: `1px solid ${a.color}66` }
-                                        : { background: 'var(--bg-raised)', color: '#6B7280' }}>
+                                        : { background: 'var(--bg-raised)', color: 'var(--text-dim)' }}>
                                 {a.label}
                               </button>
                             ))}
@@ -368,7 +368,7 @@ export default function AddGameModal({ teamId, players, onSaved, onClose }: Prop
             </div>
 
             {/* Footer */}
-            <div className="px-5 py-4 border-t shrink-0 space-y-2" style={{ borderColor: '#1F2937' }}>
+            <div className="px-5 py-4 border-t shrink-0 space-y-2" style={{ borderColor: '#0C1D34' }}>
               {error && <p className="text-sm text-center" style={{ color: '#EF4444' }}>{error}</p>}
               <button onClick={handleSave} disabled={isSaving}
                       className="w-full py-3.5 rounded-xl font-bold text-white"

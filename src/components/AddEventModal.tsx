@@ -128,9 +128,9 @@ export default function AddEventModal({ teamId, initialDate, event, onSaved, onC
 
         {/* Header */}
         <div className="px-5 pt-5 pb-4 border-b flex items-center justify-between"
-             style={{ borderColor: '#1F2937' }}>
+             style={{ borderColor: '#0C1D34' }}>
           <h2 className="text-lg font-black text-white">{isEditing ? 'Edit Event' : 'New Event'}</h2>
-          <button onClick={onClose} className="text-2xl leading-none" style={{ color: '#6B7280' }}>×</button>
+          <button onClick={onClose} className="text-2xl leading-none" style={{ color: 'var(--text-dim)' }}>×</button>
         </div>
 
         <div className="overflow-y-auto flex-1 px-5 py-4 space-y-5">
@@ -143,7 +143,7 @@ export default function AddEventModal({ teamId, initialDate, event, onSaved, onC
               onChange={e => setTitle(e.target.value)}
               placeholder="e.g. Practice, vs Woodberry Forest"
               className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-              style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }}
+              style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }}
             />
           </FormSection>
 
@@ -157,9 +157,9 @@ export default function AddEventModal({ teamId, initialDate, event, onSaved, onC
                   <button key={t} onClick={() => handleTypeChange(t)}
                           className="py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5"
                           style={{
-                            background: sel ? '#BE123C22' : 'var(--bg-raised)',
-                            color: sel ? '#BE123C' : '#9CA3AF',
-                            border: `1px solid ${sel ? '#BE123C' : '#374151'}`,
+                            background: sel ? '#B2000022' : 'var(--bg-raised)',
+                            color: sel ? '#B20000' : 'var(--text-muted)',
+                            border: `1px solid ${sel ? '#B20000' : '#132340'}`,
                           }}>
                     <span>{meta.icon}</span>
                     <span>{meta.label}</span>
@@ -180,7 +180,7 @@ export default function AddEventModal({ teamId, initialDate, event, onSaved, onC
                           className="py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2"
                           style={{
                             background: sel ? meta.colorHex + '33' : 'var(--bg-raised)',
-                            color: sel ? meta.colorHex : '#9CA3AF',
+                            color: sel ? meta.colorHex : 'var(--text-muted)',
                             border: `1.5px solid ${sel ? meta.colorHex : 'transparent'}`,
                           }}>
                     <span className="w-2 h-2 rounded-full flex-shrink-0"
@@ -194,18 +194,18 @@ export default function AddEventModal({ teamId, initialDate, event, onSaved, onC
 
           {/* Date & Time */}
           <FormSection label="DATE & TIME">
-            <div className="rounded-xl p-3 space-y-3" style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }}>
+            <div className="rounded-xl p-3 space-y-3" style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }}>
               {/* All Day toggle */}
               <label className="flex items-center justify-between cursor-pointer">
                 <span className="text-sm font-semibold text-white">All Day</span>
                 <div onClick={() => { setIsAllDay(v => !v); if (!isAllDay) setHasEnd(true) }}
                      className="relative w-11 h-6 rounded-full transition-colors cursor-pointer"
-                     style={{ background: isAllDay ? '#BE123C' : '#374151' }}>
+                     style={{ background: isAllDay ? '#B20000' : '#132340' }}>
                   <div className="absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform"
                        style={{ transform: isAllDay ? 'translateX(22px)' : 'translateX(2px)' }} />
                 </div>
               </label>
-              <div style={{ borderTop: '1px solid #374151' }} />
+              <div style={{ borderTop: '1px solid #132340' }} />
 
               {/* Start */}
               <div className="flex items-center justify-between gap-3">
@@ -222,10 +222,10 @@ export default function AddEventModal({ teamId, initialDate, event, onSaved, onC
               {/* Has End toggle (non-all-day) */}
               {!isAllDay && (
                 <label className="flex items-center justify-between cursor-pointer">
-                  <span className="text-xs" style={{ color: '#9CA3AF' }}>Has end time</span>
+                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Has end time</span>
                   <div onClick={() => setHasEnd(v => !v)}
                        className="relative w-9 h-5 rounded-full cursor-pointer"
-                       style={{ background: hasEnd ? '#BE123C' : '#374151' }}>
+                       style={{ background: hasEnd ? '#B20000' : '#132340' }}>
                     <div className="absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform"
                          style={{ transform: hasEnd ? 'translateX(18px)' : 'translateX(2px)' }} />
                   </div>
@@ -256,7 +256,7 @@ export default function AddEventModal({ teamId, initialDate, event, onSaved, onC
               onChange={e => setLocation(e.target.value)}
               placeholder="Gym, arena, address…"
               className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-              style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }}
+              style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }}
             />
           </FormSection>
 
@@ -269,7 +269,7 @@ export default function AddEventModal({ teamId, initialDate, event, onSaved, onC
                 onChange={e => setStreamURL(e.target.value)}
                 placeholder="https://youtube.com/live/…"
                 className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                style={{ background: 'var(--bg-raised)', border: `1px solid ${streamURL ? '#BE123C66' : '#1F2937'}` }}
+                style={{ background: 'var(--bg-raised)', border: `1px solid ${streamURL ? '#B2000066' : '#0C1D34'}` }}
               />
               {streamURL && (
                 <p className="text-xs mt-1" style={{ color: '#34D399' }}>
@@ -287,7 +287,7 @@ export default function AddEventModal({ teamId, initialDate, event, onSaved, onC
               placeholder="Additional details…"
               rows={3}
               className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none resize-none"
-              style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }}
+              style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }}
             />
           </FormSection>
 
@@ -307,7 +307,7 @@ export default function AddEventModal({ teamId, initialDate, event, onSaved, onC
               <div className="flex gap-2">
                 <button onClick={() => setShowDeleteConfirm(false)}
                         className="flex-1 py-2 rounded-lg text-sm font-bold"
-                        style={{ background: 'var(--bg-raised)', color: '#9CA3AF' }}>Cancel</button>
+                        style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Cancel</button>
                 <button onClick={handleDelete} disabled={isDeleting}
                         className="flex-1 py-2 rounded-lg text-sm font-bold text-white"
                         style={{ background: '#EF4444', opacity: isDeleting ? 0.5 : 1 }}>
@@ -319,12 +319,12 @@ export default function AddEventModal({ teamId, initialDate, event, onSaved, onC
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-4 border-t flex gap-3" style={{ borderColor: '#1F2937' }}>
+        <div className="px-5 py-4 border-t flex gap-3" style={{ borderColor: '#0C1D34' }}>
           <button onClick={onClose} className="flex-1 py-3 rounded-xl text-sm font-bold"
-                  style={{ background: 'var(--bg-raised)', color: '#9CA3AF' }}>Cancel</button>
+                  style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Cancel</button>
           <button onClick={handleSave} disabled={!canSave}
                   className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
-                  style={{ background: canSave ? '#BE123C' : '#374151' }}>
+                  style={{ background: canSave ? '#B20000' : '#132340' }}>
             {isSaving ? 'Saving…' : isEditing ? 'Save Changes' : 'Add Event'}
           </button>
         </div>
@@ -336,7 +336,7 @@ export default function AddEventModal({ teamId, initialDate, event, onSaved, onC
 function FormSection({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="text-xs font-bold tracking-wider mb-2" style={{ color: '#6B7280' }}>{label}</p>
+      <p className="text-xs font-bold tracking-wider mb-2" style={{ color: 'var(--text-dim)' }}>{label}</p>
       {children}
     </div>
   )

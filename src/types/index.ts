@@ -235,12 +235,12 @@ export interface CollegeTarget {
 }
 
 export const DIVISION_COLOR: Record<CollegeDivision, string> = {
-  D1:      '#BE123C',
+  D1:      '#B20000',
   D2:      '#3B82F6',
   D3:      '#8B5CF6',
   NAIA:    '#F59E0B',
   JUCO:    '#10B981',
-  Unknown: '#6B7280',
+  Unknown: 'var(--text-dim)',
 }
 
 // ─── Team Document ────────────────────────────────────────────────────────────
@@ -287,11 +287,11 @@ export const EVENT_TYPE_META: Record<EventType, { icon: string; label: string; d
 }
 
 export const INTENSITY_META: Record<EventIntensity, { colorHex: string; dotColorHex: string; shortLabel: string }> = {
-  rest:        { colorHex: '#6B7280', dotColorHex: '#9CA3AF', shortLabel: 'Rest' },
+  rest:        { colorHex: 'var(--text-dim)', dotColorHex: 'var(--text-muted)', shortLabel: 'Rest' },
   low:         { colorHex: '#3B82F6', dotColorHex: '#60A5FA', shortLabel: 'Low' },
   medium:      { colorHex: '#F59E0B', dotColorHex: '#FBBF24', shortLabel: 'Medium' },
   high:        { colorHex: '#EF4444', dotColorHex: '#F87171', shortLabel: 'High' },
-  competition: { colorHex: '#BE123C', dotColorHex: '#E11D48', shortLabel: 'Game Day' },
+  competition: { colorHex: '#B20000', dotColorHex: '#E11D48', shortLabel: 'Game Day' },
 }
 
 // ─── Team Messages ───────────────────────────────────────────────────────────
@@ -332,7 +332,7 @@ export interface LudoPrompt {
 // ─── Team Todo ────────────────────────────────────────────────────────────────
 export type TodoPriority = 'normal' | 'high' | 'urgent'
 export const TODO_PRIORITY_META: Record<TodoPriority, { label: string; color: string }> = {
-  normal: { label: 'Normal', color: '#6B7280' },
+  normal: { label: 'Normal', color: 'var(--text-dim)' },
   high:   { label: 'High',   color: '#F59E0B' },
   urgent: { label: 'Urgent', color: '#EF4444' },
 }
@@ -373,7 +373,7 @@ export interface TeamGradeStats {
 
 // ─── Role helpers ─────────────────────────────────────────────────────────────
 export const roleColor: Record<UserRole, string> = {
-  admin:   '#BE123C',
+  admin:   '#B20000',
   coach:   '#8B5CF6',
   manager: '#F59E0B',
   player:  '#3B82F6',

@@ -15,7 +15,7 @@ function posColor(pos: string): string {
   if (p.includes('G'))  return '#3B82F6'
   if (p.includes('F'))  return '#10B981'
   if (p.includes('C'))  return '#8B5CF6'
-  return '#6B7280'
+  return 'var(--text-dim)'
 }
 
 // ─── Class year → grade label ─────────────────────────────────────────────────
@@ -37,12 +37,12 @@ function PlayerCard({ player, onClick }: { player: Player; onClick: () => void }
   return (
     <button onClick={onClick}
             className="w-full text-left rounded-2xl overflow-hidden hover:scale-[1.01] transition-transform"
-            style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+            style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
       {/* Jersey hero strip */}
       <div className="flex items-center px-4 pt-4 pb-3 gap-3">
         {/* Jersey number */}
         <div className="shrink-0 w-14 text-center">
-          <div className="text-3xl font-black leading-none" style={{ color: '#BE123C' }}>
+          <div className="text-3xl font-black leading-none" style={{ color: '#B20000' }}>
             {player.number ? `#${player.number}` : '—'}
           </div>
         </div>
@@ -52,7 +52,7 @@ function PlayerCard({ player, onClick }: { player: Player; onClick: () => void }
              style={{ background: 'var(--bg-raised)' }}>
           {player.profilePhotoURL
             ? <img src={player.profilePhotoURL} alt={player.name} className="w-full h-full object-cover" />
-            : <span className="text-sm font-bold" style={{ color: '#BE123C' }}>{initials}</span>
+            : <span className="text-sm font-bold" style={{ color: '#B20000' }}>{initials}</span>
           }
         </div>
 
@@ -67,12 +67,12 @@ function PlayerCard({ player, onClick }: { player: Player; onClick: () => void }
               </span>
             )}
             {player.classYear && (
-              <span className="text-xs font-semibold" style={{ color: '#6B7280' }}>
+              <span className="text-xs font-semibold" style={{ color: 'var(--text-dim)' }}>
                 {gradeLabel(player.classYear)}
               </span>
             )}
             {player.height && (
-              <span className="text-xs" style={{ color: '#374151' }}>{player.height}</span>
+              <span className="text-xs" style={{ color: '#132340' }}>{player.height}</span>
             )}
           </div>
         </div>
@@ -120,7 +120,7 @@ function PlayerProfileModal({ player, canEdit, onClose }: {
 
         {/* Handle */}
         <div className="flex justify-center pt-3 pb-1 sm:hidden">
-          <div className="w-10 h-1 rounded-full" style={{ background: '#374151' }} />
+          <div className="w-10 h-1 rounded-full" style={{ background: '#132340' }} />
         </div>
 
         <div className="px-5 pb-6 pt-4 space-y-4">
@@ -130,16 +130,16 @@ function PlayerProfileModal({ player, canEdit, onClose }: {
                  style={{ background: 'var(--bg-raised)' }}>
               {player.profilePhotoURL
                 ? <img src={player.profilePhotoURL} alt={player.name} className="w-full h-full object-cover" />
-                : <span className="text-xl font-black" style={{ color: '#BE123C' }}>{initials}</span>
+                : <span className="text-xl font-black" style={{ color: '#B20000' }}>{initials}</span>
               }
             </div>
             <div className="flex-1 min-w-0">
               <h2 className="text-lg font-black text-white leading-tight">{player.name}</h2>
-              <div className="text-3xl font-black leading-tight" style={{ color: '#BE123C' }}>
+              <div className="text-3xl font-black leading-tight" style={{ color: '#B20000' }}>
                 {player.number ? `#${player.number}` : '—'}
               </div>
             </div>
-            <button onClick={onClose} className="text-2xl leading-none shrink-0" style={{ color: '#6B7280' }}>×</button>
+            <button onClick={onClose} className="text-2xl leading-none shrink-0" style={{ color: 'var(--text-dim)' }}>×</button>
           </div>
 
           {/* College destination */}
@@ -164,12 +164,12 @@ function PlayerProfileModal({ player, canEdit, onClose }: {
 
           {/* Bio grid */}
           {bio.length > 0 && (
-            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #1F2937' }}>
+            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #0C1D34' }}>
               {bio.map((item, i) => (
                 <div key={item.label}
                      className="flex items-center justify-between px-4 py-2.5"
-                     style={{ borderTop: i > 0 ? '1px solid #1F2937' : undefined }}>
-                  <span className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>{item.label.toUpperCase()}</span>
+                     style={{ borderTop: i > 0 ? '1px solid #0C1D34' : undefined }}>
+                  <span className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>{item.label.toUpperCase()}</span>
                   <span className="text-sm font-semibold text-white">{item.value}</span>
                 </div>
               ))}
@@ -180,14 +180,14 @@ function PlayerProfileModal({ player, canEdit, onClose }: {
           {canEdit && (
             <button onClick={() => { onClose(); navigate(`/player/${player.id}`) }}
                     className="w-full py-3 rounded-xl text-sm font-bold text-white"
-                    style={{ background: '#BE123C' }}>
+                    style={{ background: '#B20000' }}>
               View Full Dashboard →
             </button>
           )}
 
           <button onClick={onClose}
                   className="w-full py-2.5 rounded-xl text-sm font-semibold"
-                  style={{ background: 'var(--bg-raised)', color: '#6B7280' }}>
+                  style={{ background: 'var(--bg-raised)', color: 'var(--text-dim)' }}>
             Close
           </button>
         </div>
@@ -248,7 +248,7 @@ export default function RosterPage() {
         {canEdit && (
           <button onClick={() => setShowAdd(true)}
                   className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
-                  style={{ background: '#BE123C' }}>
+                  style={{ background: '#B20000' }}>
             + Add Player
           </button>
         )}
@@ -256,7 +256,7 @@ export default function RosterPage() {
 
       {/* Search */}
       <div className="relative mb-4">
-        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm" style={{ color: '#6B7280' }}>🔍</span>
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm" style={{ color: 'var(--text-dim)' }}>🔍</span>
         <input
           type="search"
           placeholder="Search by name, number, position…"
@@ -278,9 +278,9 @@ export default function RosterPage() {
             { label: 'College', value: String(players.filter(p => p.collegeDestination).length) },
           ].filter(t => t.label === 'Players' || Number(t.value) > 0).map(t => (
             <div key={t.label} className="shrink-0 rounded-xl px-3 py-2 text-center"
-                 style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+                 style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
               <div className="text-lg font-black text-white">{t.value}</div>
-              <div className="text-xs font-semibold tracking-wide" style={{ color: '#6B7280' }}>{t.label}</div>
+              <div className="text-xs font-semibold tracking-wide" style={{ color: 'var(--text-dim)' }}>{t.label}</div>
             </div>
           ))}
         </div>
@@ -295,11 +295,11 @@ export default function RosterPage() {
         </div>
       ) : (
         <div className="flex flex-col items-center justify-center py-20 gap-3">
-          <span className="text-4xl" style={{ color: '#374151' }}>🔍</span>
+          <span className="text-4xl" style={{ color: '#132340' }}>🔍</span>
           <p className="font-bold text-white">No players found</p>
           {search && (
             <button onClick={() => setSearch('')} className="text-sm"
-                    style={{ color: '#BE123C' }}>Clear search</button>
+                    style={{ color: '#B20000' }}>Clear search</button>
           )}
         </div>
       )}
@@ -329,7 +329,7 @@ function PageLoading() {
   return (
     <div className="flex items-center justify-center min-h-96">
       <div className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin"
-           style={{ borderColor: '#BE123C', borderTopColor: 'transparent' }} />
+           style={{ borderColor: '#B20000', borderTopColor: 'transparent' }} />
     </div>
   )
 }

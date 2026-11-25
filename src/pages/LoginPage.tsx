@@ -42,7 +42,7 @@ export default function LoginPage() {
               required
               autoComplete="email"
               className="w-full px-4 py-3 rounded-xl text-white text-sm outline-none
-                         border border-transparent focus:border-[#BE123C] transition-colors"
+                         border border-transparent focus:border-[#B20000] transition-colors"
               style={{ background: 'var(--bg-raised)' }}
             />
           </div>
@@ -57,7 +57,7 @@ export default function LoginPage() {
               required
               autoComplete="current-password"
               className="w-full px-4 py-3 rounded-xl text-white text-sm outline-none
-                         border border-transparent focus:border-[#BE123C] transition-colors"
+                         border border-transparent focus:border-[#B20000] transition-colors"
               style={{ background: 'var(--bg-raised)' }}
             />
           </div>
@@ -74,13 +74,13 @@ export default function LoginPage() {
             disabled={isLoading}
             className="w-full py-3.5 rounded-xl font-bold text-white text-sm
                        transition-opacity disabled:opacity-50"
-            style={{ background: isLoading ? 'var(--bg-raised)' : '#BE123C' }}
+            style={{ background: isLoading ? 'var(--bg-raised)' : '#B20000' }}
           >
             {isLoading ? 'Signing in…' : 'Sign In'}
           </button>
         </form>
 
-        <p className="text-center mt-6 font-bold text-sm" style={{ color: '#BE123C' }}>
+        <p className="text-center mt-6 font-bold text-sm" style={{ color: '#B20000' }}>
           #BeLikeMitch
         </p>
 

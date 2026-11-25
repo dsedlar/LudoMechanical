@@ -71,7 +71,7 @@ function Splash() {
       <div className="flex flex-col items-center gap-4">
         <p className="text-xl font-black text-white">Ludo Mechanical</p>
         <div className="w-6 h-6 border-2 border-t-transparent rounded-full animate-spin"
-             style={{ borderColor: '#BE123C', borderTopColor: 'transparent' }} />
+             style={{ borderColor: '#B20000', borderTopColor: 'transparent' }} />
       </div>
     </div>
   )

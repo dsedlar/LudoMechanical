@@ -76,7 +76,7 @@ export default function Sidebar() {
               }`
             }
             style={({ isActive }) => ({
-              background: isActive ? '#BE123C' : 'transparent',
+              background: isActive ? '#B20000' : 'transparent',
               color:      isActive ? '#fff' : 'var(--text-muted)',
             })}
           >

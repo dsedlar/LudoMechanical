@@ -99,7 +99,7 @@ export const PRACTICE_LEVEL_INFO: Record<number, { label: string; standard: stri
 }
 
 export const PRACTICE_TYPE_COLOR: Record<PracticeType, string> = {
-  'Full Contact':  '#BE123C',
+  'Full Contact':  '#B20000',
   'Some Contact':  '#F97316',
   'Non-Contact':   '#34D399',
 }

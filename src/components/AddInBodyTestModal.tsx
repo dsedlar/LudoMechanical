@@ -89,19 +89,19 @@ export default function AddInBodyTestModal({ teamId, players, onSaved, onClose }
       <div className="w-full sm:max-w-lg max-h-[94vh] flex flex-col rounded-t-3xl sm:rounded-2xl overflow-hidden"
            style={{ background: 'var(--bg-card)' }}>
         <div className="px-5 pt-5 pb-4 border-b flex items-center justify-between"
-             style={{ borderColor: '#1F2937' }}>
+             style={{ borderColor: '#0C1D34' }}>
           <h2 className="text-lg font-black text-white">Add InBody Test</h2>
-          <button onClick={onClose} className="text-2xl leading-none" style={{ color: '#6B7280' }}>×</button>
+          <button onClick={onClose} className="text-2xl leading-none" style={{ color: 'var(--text-dim)' }}>×</button>
         </div>
 
         <div className="overflow-y-auto flex-1 px-5 py-4 space-y-5">
           {/* Player + Date */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>PLAYER</label>
+              <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>PLAYER</label>
               <select value={playerId} onChange={e => setPlayerId(e.target.value)}
                       className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                      style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }}>
+                      style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }}>
                 {players.map(p => <option key={p.id} value={p.id}>#{p.number} {p.name}</option>)}
               </select>
             </div>
@@ -163,18 +163,18 @@ export default function AddInBodyTestModal({ teamId, players, onSaved, onClose }
 
           {/* Notes */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>NOTES (optional)</label>
+            <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>NOTES (optional)</label>
             <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2}
                       className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none resize-none"
-                      style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }} />
+                      style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
           </div>
 
           {error && <p className="text-sm text-center" style={{ color: '#EF4444' }}>{error}</p>}
         </div>
 
-        <div className="px-5 py-4 border-t flex gap-3" style={{ borderColor: '#1F2937' }}>
+        <div className="px-5 py-4 border-t flex gap-3" style={{ borderColor: '#0C1D34' }}>
           <button onClick={onClose} className="flex-1 py-3 rounded-xl text-sm font-bold"
-                  style={{ background: 'var(--bg-raised)', color: '#9CA3AF' }}>Cancel</button>
+                  style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Cancel</button>
           <button onClick={handleSave} disabled={isSaving}
                   className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
                   style={{ background: '#3B82F6', opacity: isSaving ? 0.5 : 1 }}>
@@ -189,7 +189,7 @@ export default function AddInBodyTestModal({ teamId, players, onSaved, onClose }
 function Section({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="text-xs font-bold tracking-wider mb-2" style={{ color: '#6B7280' }}>{label}</p>
+      <p className="text-xs font-bold tracking-wider mb-2" style={{ color: 'var(--text-dim)' }}>{label}</p>
       {children}
     </div>
   )
@@ -201,11 +201,11 @@ function NField({ label, type = 'number', value, onChange, placeholder, step }: 
 }) {
   return (
     <div className="space-y-1">
-      <label className="text-xs font-bold tracking-wider" style={{ color: '#6B7280' }}>{label}</label>
+      <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>{label}</label>
       <input type={type} value={value} onChange={e => onChange(e.target.value)}
              placeholder={placeholder} step={step ?? '0.1'}
              className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-             style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937',
+             style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34',
                       colorScheme: type === 'date' ? 'dark' : undefined }} />
     </div>
   )

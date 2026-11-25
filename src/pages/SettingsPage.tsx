@@ -26,13 +26,13 @@ function initials(name: string) {
 
 function SectionLabel({ label }: { label: string }) {
   return (
-    <p className="text-xs font-bold tracking-widest px-1 mt-1" style={{ color: '#6B7280' }}>
+    <p className="text-xs font-bold tracking-widest px-1 mt-1" style={{ color: 'var(--text-dim)' }}>
       {label}
     </p>
   )
 }
 
-function SettingsRow({ icon, iconColor = '#6B7280', title, subtitle, chevron = true, danger = false, onClick }: {
+function SettingsRow({ icon, iconColor = 'var(--text-dim)', title, subtitle, chevron = true, danger = false, onClick }: {
   icon: string; iconColor?: string; title: string; subtitle?: string
   chevron?: boolean; danger?: boolean; onClick?: () => void
 }) {
@@ -52,7 +52,7 @@ function SettingsRow({ icon, iconColor = '#6B7280', title, subtitle, chevron = t
           {title}
         </p>
         {subtitle && (
-          <p className="text-xs mt-0.5 truncate" style={{ color: '#6B7280' }}>{subtitle}</p>
+          <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--text-dim)' }}>{subtitle}</p>
         )}
       </div>
       {chevron && <span className="text-sm flex-shrink-0" style={{ color: '#4B5563' }}>›</span>}
@@ -63,7 +63,7 @@ function SettingsRow({ icon, iconColor = '#6B7280', title, subtitle, chevron = t
 function SettingsCard({ children }: { children: React.ReactNode }) {
   return (
     <div className="rounded-2xl overflow-hidden divide-y"
-         style={{ background: 'var(--bg-card)', border: '1px solid #1F2937', borderColor: '#1F2937' }}>
+         style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34', borderColor: '#0C1D34' }}>
       {children}
     </div>
   )
@@ -71,17 +71,17 @@ function SettingsCard({ children }: { children: React.ReactNode }) {
 
 // ─── Account Card ─────────────────────────────────────────────────────────────
 function AccountCard({ user }: { user: AppUser }) {
-  const color = roleColor[user.role] ?? '#BE123C'
+  const color = roleColor[user.role] ?? '#B20000'
   return (
     <div className="rounded-2xl p-4 flex items-center gap-4"
-         style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+         style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
       <div className="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-black flex-shrink-0"
            style={{ background: color + '33', border: `2px solid ${color}44`, color }}>
         {initials(user.displayName)}
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-lg font-black text-white truncate">{user.displayName}</p>
-        <p className="text-sm truncate" style={{ color: '#6B7280' }}>{user.email}</p>
+        <p className="text-sm truncate" style={{ color: 'var(--text-dim)' }}>{user.email}</p>
         <span className="inline-block mt-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold capitalize"
               style={{ background: color + '22', color }}>
           {user.role}
@@ -129,9 +129,9 @@ function TeamSettingsSection({ teamId }: { teamId: string }) {
   if (!loaded) return null
 
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
-      <div className="px-4 pt-4 pb-3 border-b" style={{ borderColor: '#1F2937' }}>
-        <span className="text-xs font-bold tracking-widest" style={{ color: '#6B7280' }}>TEAM SETTINGS</span>
+    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
+      <div className="px-4 pt-4 pb-3 border-b" style={{ borderColor: '#0C1D34' }}>
+        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>TEAM SETTINGS</span>
       </div>
       <div className="p-4 space-y-4">
         {([
@@ -140,19 +140,19 @@ function TeamSettingsSection({ teamId }: { teamId: string }) {
           { label: 'STATE RANK',     value: stateRank, onChange: setRank, placeholder: 'e.g. #3 in VAIS' },
         ] as const).map(({ label, value, onChange, placeholder }) => (
           <div key={label} className="space-y-1.5">
-            <label className="text-xs font-semibold tracking-wider" style={{ color: '#6B7280' }}>{label}</label>
+            <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>{label}</label>
             <input
               value={value}
               onChange={e => onChange(e.target.value)}
               placeholder={placeholder}
               className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-              style={{ background: 'var(--bg-raised)', border: '1px solid #1F2937' }}
+              style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }}
             />
           </div>
         ))}
         <button onClick={handleSave} disabled={isSaving}
                 className="w-full py-3 rounded-xl font-bold text-sm text-white transition-colors"
-                style={{ background: saved ? '#10B981' : '#BE123C', opacity: isSaving ? 0.5 : 1 }}>
+                style={{ background: saved ? '#10B981' : '#B20000', opacity: isSaving ? 0.5 : 1 }}>
           {saved ? '✓ Saved' : isSaving ? 'Saving…' : 'Save Settings'}
         </button>
       </div>
@@ -191,24 +191,24 @@ function CollegeRecruitingRow({ playerId }: { playerId: string }) {
   return (
     <div className="flex items-center gap-3 px-4 py-3">
       <div className="w-9 h-9 rounded-xl flex items-center justify-center text-sm flex-shrink-0"
-           style={{ background: '#6B728022' }}>
+           style={{ background: 'var(--text-dim)22' }}>
         <span>🎓</span>
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-semibold text-white">Pursuing College Basketball</p>
-        <p className="text-xs mt-0.5" style={{ color: '#6B7280' }}>
+        <p className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>
           {pursuing ? 'Recruiting tab is visible' : 'Recruiting tab is hidden'}
         </p>
       </div>
       {isSaving ? (
         <div className="w-11 h-6 flex items-center justify-center">
           <div className="w-4 h-4 border-2 rounded-full animate-spin flex-shrink-0"
-               style={{ borderColor: '#6B7280', borderTopColor: 'transparent' }} />
+               style={{ borderColor: 'var(--text-dim)', borderTopColor: 'transparent' }} />
         </div>
       ) : (
         <div onClick={toggle}
              className="relative w-11 h-6 rounded-full transition-colors cursor-pointer flex-shrink-0"
-             style={{ background: pursuing ? '#BE123C' : '#374151' }}>
+             style={{ background: pursuing ? '#B20000' : '#132340' }}>
           <div className="absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform"
                style={{ transform: pursuing ? 'translateX(22px)' : 'translateX(2px)' }} />
         </div>
@@ -258,7 +258,7 @@ function ManageAccountsSection({ teamId, currentUserId }: { teamId: string; curr
   const totalOthers = users.filter(u => u.id !== currentUserId).length
 
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
       <button
         onClick={() => setExpanded(v => !v)}
         className="w-full flex items-center justify-between px-4 py-4 text-left hover:opacity-80"
@@ -270,7 +270,7 @@ function ManageAccountsSection({ teamId, currentUserId }: { teamId: string; curr
           </div>
           <div>
             <p className="text-sm font-semibold text-white">Manage Accounts</p>
-            <p className="text-xs" style={{ color: '#6B7280' }}>
+            <p className="text-xs" style={{ color: 'var(--text-dim)' }}>
               {isLoading ? 'Loading…' : `${totalOthers} account${totalOthers !== 1 ? 's' : ''}`}
             </p>
           </div>
@@ -279,35 +279,35 @@ function ManageAccountsSection({ teamId, currentUserId }: { teamId: string; curr
       </button>
 
       {expanded && (
-        <div className="border-t" style={{ borderColor: '#1F2937' }}>
+        <div className="border-t" style={{ borderColor: '#0C1D34' }}>
           {isLoading ? (
             <div className="flex justify-center py-6">
               <div className="w-5 h-5 border-2 rounded-full animate-spin"
-                   style={{ borderColor: '#BE123C', borderTopColor: 'transparent' }} />
+                   style={{ borderColor: '#B20000', borderTopColor: 'transparent' }} />
             </div>
           ) : groups.length === 0 ? (
-            <p className="text-center text-sm py-6" style={{ color: '#6B7280' }}>No other accounts.</p>
+            <p className="text-center text-sm py-6" style={{ color: 'var(--text-dim)' }}>No other accounts.</p>
           ) : (
             groups.map(g => (
               <div key={g.role}>
                 <div className="px-4 py-2" style={{ background: 'var(--bg-raised)' }}>
-                  <span className="text-xs font-bold tracking-widest" style={{ color: roleColor[g.role] ?? '#6B7280' }}>
+                  <span className="text-xs font-bold tracking-widest" style={{ color: roleColor[g.role] ?? 'var(--text-dim)' }}>
                     {ROLE_LABELS[g.role].toUpperCase()} · {g.members.length}
                   </span>
                 </div>
                 {g.members.map((u, i) => {
-                  const color = roleColor[u.role] ?? '#6B7280'
+                  const color = roleColor[u.role] ?? 'var(--text-dim)'
                   return (
                     <div key={u.id}
                          className={`flex items-center gap-3 px-4 py-3 ${i < g.members.length - 1 ? 'border-b' : ''}`}
-                         style={{ borderColor: '#1F2937' }}>
+                         style={{ borderColor: '#0C1D34' }}>
                       <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black flex-shrink-0"
                            style={{ background: color + '33', color }}>
                         {initials(u.displayName)}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold text-white truncate">{u.displayName}</p>
-                        <p className="text-xs truncate" style={{ color: '#6B7280' }}>{u.email}</p>
+                        <p className="text-xs truncate" style={{ color: 'var(--text-dim)' }}>{u.email}</p>
                       </div>
 
                       {editingId === u.id ? (
@@ -317,19 +317,19 @@ function ManageAccountsSection({ teamId, currentUserId }: { teamId: string; curr
                                     className="px-2 py-1 rounded-lg text-xs font-bold"
                                     style={{
                                       background: u.role === r ? roleColor[r] + '33' : 'var(--bg-raised)',
-                                      color: u.role === r ? roleColor[r] : '#9CA3AF',
+                                      color: u.role === r ? roleColor[r] : 'var(--text-muted)',
                                       border: `1px solid ${u.role === r ? roleColor[r] + '55' : 'transparent'}`,
                                     }}>
                               {r}
                             </button>
                           ))}
                           <button onClick={() => setEditingId(null)}
-                                  className="px-2 py-1 rounded-lg text-xs" style={{ color: '#6B7280' }}>✕</button>
+                                  className="px-2 py-1 rounded-lg text-xs" style={{ color: 'var(--text-dim)' }}>✕</button>
                         </div>
                       ) : (
                         <button onClick={() => setEditingId(u.id)}
                                 className="text-xs px-2.5 py-1 rounded-lg font-semibold flex-shrink-0"
-                                style={{ background: 'var(--bg-raised)', color: '#9CA3AF' }}>
+                                style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>
                           {savingId === u.id ? '…' : 'Edit Role'}
                         </button>
                       )}
@@ -370,7 +370,7 @@ function PasswordResetRow({ email }: { email: string }) {
         </div>
         <div>
           <p className="text-sm font-semibold" style={{ color: '#10B981' }}>Reset email sent</p>
-          <p className="text-xs" style={{ color: '#6B7280' }}>Check your inbox at {email}</p>
+          <p className="text-xs" style={{ color: 'var(--text-dim)' }}>Check your inbox at {email}</p>
         </div>
       </div>
     )
@@ -388,7 +388,7 @@ function PasswordResetRow({ email }: { email: string }) {
         </div>
         <div className="flex-1">
           <p className="text-sm font-semibold text-white">Change Password</p>
-          <p className="text-xs" style={{ color: '#6B7280' }}>Send a reset link to your email</p>
+          <p className="text-xs" style={{ color: 'var(--text-dim)' }}>Send a reset link to your email</p>
         </div>
         <span className="text-sm" style={{ color: '#4B5563' }}>›</span>
       </button>
@@ -424,7 +424,7 @@ export default function SettingsPage() {
         <div className="space-y-2">
           <SectionLabel label="QUICK ACTIONS" />
           <SettingsCard>
-            <SettingsRow icon="👥" iconColor="#BE123C" title="Roster" subtitle="View and manage players"
+            <SettingsRow icon="👥" iconColor="#B20000" title="Roster" subtitle="View and manage players"
                          onClick={() => navigate('/roster')} />
             <SettingsRow icon="🏀" iconColor="#3B82F6" title="Enter Game Stats" subtitle="Log box scores for a game"
                          onClick={() => navigate('/games')} />
@@ -483,12 +483,12 @@ export default function SettingsPage() {
       <div className="space-y-3 pb-4">
         <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer"
            className="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold hover:opacity-80"
-           style={{ background: 'var(--bg-card)', color: '#3B82F6', border: '1px solid #1F2937' }}>
+           style={{ background: 'var(--bg-card)', color: '#3B82F6', border: '1px solid #0C1D34' }}>
           <span>🔏</span>
           <span className="flex-1">Privacy Policy</span>
-          <span className="text-xs" style={{ color: '#6B7280' }}>↗</span>
+          <span className="text-xs" style={{ color: 'var(--text-dim)' }}>↗</span>
         </a>
-        <p className="text-center text-xs" style={{ color: '#374151' }}>
+        <p className="text-center text-xs" style={{ color: '#132340' }}>
           Ludo Mechanical · VES Boys Basketball
         </p>
       </div>
@@ -499,18 +499,18 @@ export default function SettingsPage() {
              style={{ background: 'rgba(0,0,0,0.80)' }}
              onClick={e => e.target === e.currentTarget && setShowSignOutConfirm(false)}>
           <div className="w-full max-w-sm rounded-2xl p-6 space-y-4"
-               style={{ background: 'var(--bg-card)', border: '1px solid #1F2937' }}>
+               style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
             <div className="text-center">
               <p className="text-2xl mb-2">↩</p>
               <p className="text-base font-black text-white">Sign Out?</p>
-              <p className="text-sm mt-2" style={{ color: '#9CA3AF' }}>
+              <p className="text-sm mt-2" style={{ color: 'var(--text-muted)' }}>
                 You'll need to sign in again to access your account.
               </p>
             </div>
             <div className="flex gap-3">
               <button onClick={() => setShowSignOutConfirm(false)}
                       className="flex-1 py-3 rounded-xl text-sm font-bold"
-                      style={{ background: 'var(--bg-raised)', color: '#9CA3AF' }}>Cancel</button>
+                      style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Cancel</button>
               <button onClick={signOut}
                       className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
                       style={{ background: '#EF4444' }}>Sign Out</button>

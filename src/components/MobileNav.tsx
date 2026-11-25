@@ -39,7 +39,7 @@ export default function MobileNav() {
           to={to}
           className="flex-1 flex flex-col items-center py-2 gap-0.5 text-xs font-medium transition-colors"
           style={({ isActive }) => ({
-            color: isActive ? '#BE123C' : 'var(--text-dim)',
+            color: isActive ? '#B20000' : 'var(--text-dim)',
           })}
         >
           <span className="text-lg">{icon}</span>
