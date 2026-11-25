@@ -1449,13 +1449,6 @@ export default function CoachToolsPage() {
             <QuickActions navigate={navigate} />
           </div>
 
-          {/* Team Settings — admin only */}
-          {canAdmin && (
-            <div className="space-y-2">
-              <h2 className="text-xs font-bold tracking-widest px-1" style={{ color: '#6B7280' }}>ADMIN</h2>
-              <TeamSettingsCard teamId={teamId} />
-            </div>
-          )}
         </div>
       </div>
     </div>
