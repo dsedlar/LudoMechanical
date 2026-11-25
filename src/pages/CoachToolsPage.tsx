@@ -1296,6 +1296,44 @@ function TeamSettingsCard({ teamId }: { teamId: string }) {
   )
 }
 
+// ─── Quick Actions ────────────────────────────────────────────────────────────
+function QuickActions({ navigate }: { navigate: (to: string) => void }) {
+  return (
+    <>
+      <div className="space-y-2">
+        <h2 className="text-xs font-bold tracking-widest px-1" style={{ color: '#6B7280' }}>ROSTER</h2>
+        <ActionCard icon="👤" title="Add Player"  color="#BE123C"
+                    description="Create a new player profile on the roster"
+                    onClick={() => navigate('/roster')} />
+        <ActionCard icon="✏️" title="Edit Roster" color="#8B5CF6"
+                    description="Update player info, jersey numbers, and positions"
+                    onClick={() => navigate('/roster')} />
+      </div>
+      <div className="space-y-2">
+        <h2 className="text-xs font-bold tracking-widest px-1" style={{ color: '#6B7280' }}>STATS ENTRY</h2>
+        <ActionCard icon="🏆" title="Enter Game Stats"      color="#F59E0B"
+                    description="Manually enter per-player box scores for a game"
+                    onClick={() => navigate('/games')} />
+        <ActionCard icon="🏀" title="Enter Practice Stats"  color="#BE123C"
+                    description="Log a practice session for the whole team"
+                    onClick={() => navigate('/practice')} />
+        <ActionCard icon="🎯" title="Log Shooting Workout"  color="#8B5CF6"
+                    description="Record individual shooting workout makes / attempts"
+                    onClick={() => navigate('/shooting')} />
+      </div>
+      <div className="space-y-2">
+        <h2 className="text-xs font-bold tracking-widest px-1" style={{ color: '#6B7280' }}>REPORTS</h2>
+        <ActionCard icon="📊" title="Season Report" color="#6366F1"
+                    description="View team-wide stats, trends, and player rankings"
+                    onClick={() => navigate('/reports')} />
+        <ActionCard icon="💬" title="Messages"      color="#3B82F6"
+                    description="Post announcements and updates to the team"
+                    onClick={() => navigate('/messages')} />
+      </div>
+    </>
+  )
+}
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function CoachToolsPage() {
   const { currentUser } = useAuth()
@@ -1323,112 +1361,102 @@ export default function CoachToolsPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 space-y-5">
+    <div className="px-4 py-6 max-w-7xl mx-auto">
 
-      {/* Greeting */}
-      <GreetingHeader name={currentUser.displayName} />
-
-      {/* Ludo Prompt */}
-      <LudoPromptCard teamId={teamId} authorName={currentUser.displayName} canEdit={canEdit} />
-
-      {/* Next Event */}
-      <NextEventCard teamId={teamId} onClick={() => navigate('/calendar')} />
-
-      {/* Season record */}
-      <SeasonRecordCard
-        allStats={allStats} allGames={allGames} isLoading={gamesLoading}
-        teamId={teamId} canAdmin={canAdmin}
-        onClick={() => navigate('/games')}
-      />
-
-      {/* Admin: dense team metrics card; non-admin: two mini pulse cards */}
-      {canAdmin ? (
-        <TeamMetricsCard
-          sessions={sessions} workouts={workouts}
-          allStats={allStats} allGames={allGames}
-          onPractice={() => navigate('/practice')}
-          onShooting={() => navigate('/shooting')}
-          onGames={() => navigate('/games')}
-        />
-      ) : (
-        <div className="flex gap-3">
-          <PracticePulseCard sessions={sessions} isLoading={practiceLoading} onClick={() => navigate('/practice')} />
-          <ShootingPulseCard workouts={workouts} isLoading={shootingLoading} onClick={() => navigate('/shooting')} />
-        </div>
-      )}
-
-      {/* Admin: roster summary strip */}
-      {canAdmin && players.length > 0 && (
-        <RosterSummaryStrip players={players} onClick={() => navigate('/roster')} />
-      )}
-
-      {/* Team Grades */}
-      <TeamGradesCard teamId={teamId} />
-
-      {/* Coach Todo */}
-      <CoachTodoCard teamId={teamId} userId={currentUser.id} canManage={canEdit} />
-
-      {/* Weekly Report — admin only */}
-      {canAdmin && (
-        <WeeklyReportCard
-          allStats={allStats}
-          games={allGames}
-          sessions={sessions}
-          workouts={workouts}
-          players={players}
-          currentSeason={currentSeason}
-        />
-      )}
-
-      {/* Quick Actions */}
-      <div className="space-y-4">
-        <div className="space-y-2">
-          <h2 className="text-xs font-bold tracking-widest px-1" style={{ color: '#6B7280' }}>ROSTER</h2>
-          <ActionCard icon="👤" title="Add Player"  color="#BE123C"
-                      description="Create a new player profile on the roster"
-                      onClick={() => navigate('/roster')} />
-          <ActionCard icon="✏️" title="Edit Roster" color="#8B5CF6"
-                      description="Update player info, jersey numbers, and positions"
-                      onClick={() => navigate('/roster')} />
-        </div>
-        <div className="space-y-2">
-          <h2 className="text-xs font-bold tracking-widest px-1" style={{ color: '#6B7280' }}>STATS ENTRY</h2>
-          <ActionCard icon="🏆" title="Enter Game Stats"      color="#F59E0B"
-                      description="Manually enter per-player box scores for a game"
-                      onClick={() => navigate('/games')} />
-          <ActionCard icon="🏀" title="Enter Practice Stats"  color="#BE123C"
-                      description="Log a practice session for the whole team"
-                      onClick={() => navigate('/practice')} />
-          <ActionCard icon="🎯" title="Log Shooting Workout"  color="#8B5CF6"
-                      description="Record individual shooting workout makes / attempts"
-                      onClick={() => navigate('/shooting')} />
-        </div>
-        <div className="space-y-2">
-          <h2 className="text-xs font-bold tracking-widest px-1" style={{ color: '#6B7280' }}>REPORTS</h2>
-          <ActionCard icon="📊" title="Season Report" color="#6366F1"
-                      description="View team-wide stats, trends, and player rankings"
-                      onClick={() => navigate('/reports')} />
-          <ActionCard icon="💬" title="Messages"      color="#3B82F6"
-                      description="Post announcements and updates to the team"
-                      onClick={() => navigate('/messages')} />
-        </div>
+      {/* Greeting — always full width */}
+      <div className="mb-5 max-w-2xl lg:max-w-none">
+        <GreetingHeader name={currentUser.displayName} />
       </div>
 
-      {/* Team Settings — admin only */}
-      {canAdmin && (
-        <div className="space-y-2">
-          <h2 className="text-xs font-bold tracking-widest px-1" style={{ color: '#6B7280' }}>ADMIN</h2>
-          <TeamSettingsCard teamId={teamId} />
-        </div>
-      )}
+      {/* Two-column on desktop, single stack on mobile */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
 
-      {/* Footer */}
-      <div className="pt-1 border-t" style={{ borderColor: '#1F2937' }}>
-        <p className="text-xs text-center" style={{ color: '#374151' }}>
-          Signed in as <span className="text-white font-semibold">{currentUser.displayName}</span>
-          {' '}·{' '}
-          <span className="capitalize" style={{ color: '#BE123C' }}>{currentUser.role}</span>
-        </p>
+        {/* ── Left column: stats & data (2/3) ── */}
+        <div className="lg:col-span-2 space-y-5">
+
+          {/* Season record */}
+          <SeasonRecordCard
+            allStats={allStats} allGames={allGames} isLoading={gamesLoading}
+            teamId={teamId} canAdmin={canAdmin}
+            onClick={() => navigate('/games')}
+          />
+
+          {/* Admin: dense team metrics; non-admin: two mini pulse cards */}
+          {canAdmin ? (
+            <TeamMetricsCard
+              sessions={sessions} workouts={workouts}
+              allStats={allStats} allGames={allGames}
+              onPractice={() => navigate('/practice')}
+              onShooting={() => navigate('/shooting')}
+              onGames={() => navigate('/games')}
+            />
+          ) : (
+            <div className="flex gap-3">
+              <PracticePulseCard sessions={sessions} isLoading={practiceLoading} onClick={() => navigate('/practice')} />
+              <ShootingPulseCard workouts={workouts} isLoading={shootingLoading} onClick={() => navigate('/shooting')} />
+            </div>
+          )}
+
+          {/* Admin: roster summary strip */}
+          {canAdmin && players.length > 0 && (
+            <RosterSummaryStrip players={players} onClick={() => navigate('/roster')} />
+          )}
+
+          {/* Team Grades */}
+          <TeamGradesCard teamId={teamId} />
+
+          {/* Weekly Report — admin only */}
+          {canAdmin && (
+            <WeeklyReportCard
+              allStats={allStats}
+              games={allGames}
+              sessions={sessions}
+              workouts={workouts}
+              players={players}
+              currentSeason={currentSeason}
+            />
+          )}
+
+          {/* Quick Actions — hidden on desktop in favour of right-col shortcuts */}
+          <div className="lg:hidden space-y-4">
+            <QuickActions navigate={navigate} />
+          </div>
+
+          {/* Footer */}
+          <div className="pt-1 border-t" style={{ borderColor: '#1F2937' }}>
+            <p className="text-xs text-center" style={{ color: '#374151' }}>
+              Signed in as <span className="text-white font-semibold">{currentUser.displayName}</span>
+              {' '}·{' '}
+              <span className="capitalize" style={{ color: '#BE123C' }}>{currentUser.role}</span>
+            </p>
+          </div>
+        </div>
+
+        {/* ── Right column: context & actions (1/3) ── */}
+        <div className="space-y-5">
+
+          {/* Ludo Prompt */}
+          <LudoPromptCard teamId={teamId} authorName={currentUser.displayName} canEdit={canEdit} />
+
+          {/* Next Event */}
+          <NextEventCard teamId={teamId} onClick={() => navigate('/calendar')} />
+
+          {/* Coach Todo */}
+          <CoachTodoCard teamId={teamId} userId={currentUser.id} canManage={canEdit} />
+
+          {/* Quick Actions — desktop right col */}
+          <div className="hidden lg:block space-y-4">
+            <QuickActions navigate={navigate} />
+          </div>
+
+          {/* Team Settings — admin only */}
+          {canAdmin && (
+            <div className="space-y-2">
+              <h2 className="text-xs font-bold tracking-widest px-1" style={{ color: '#6B7280' }}>ADMIN</h2>
+              <TeamSettingsCard teamId={teamId} />
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )
