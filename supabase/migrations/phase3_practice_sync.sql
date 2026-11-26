@@ -34,8 +34,8 @@ RETURNS text
 LANGUAGE sql IMMUTABLE AS $$
   SELECT CASE
     WHEN EXTRACT(MONTH FROM d) >= 8
-    THEN EXTRACT(YEAR FROM d)::text || '-' || (EXTRACT(YEAR FROM d) + 1)::text
-    ELSE (EXTRACT(YEAR FROM d) - 1)::text || '-' || EXTRACT(YEAR FROM d)::text
+    THEN EXTRACT(YEAR FROM d)::text || '-' || RIGHT((EXTRACT(YEAR FROM d) + 1)::text, 2)
+    ELSE (EXTRACT(YEAR FROM d) - 1)::text || '-' || RIGHT(EXTRACT(YEAR FROM d)::text, 2)
   END;
 $$;
 
@@ -95,9 +95,11 @@ BEGIN
 
       -- Drill results
       bay,         -- Baylor makes
-      ftm,         -- Free-throw drill makes
-      fta,         -- Free-throw drill attempts
+      nftm,        -- FT drill makes (non-contact drill, attempts not tracked)
       ninety_s,    -- 90-second drill makes
+
+      -- Scrimmage free throws (from events — has individual made/missed tracking)
+      ftm, fta,
 
       -- Shot events (all segments)
       fgm, fga,
@@ -128,15 +130,9 @@ BEGIN
         WHERE practice_id = p_practice_id AND player_id = v_player_id AND drill = 'baylor'
       ), 0),
 
-      -- ── Drill: free throws (makes) ──
+      -- ── Drill: FT makes (drill only — no attempts tracked, stored in nftm) ──
       COALESCE((
         SELECT SUM(makes) FROM drill_results
-        WHERE practice_id = p_practice_id AND player_id = v_player_id AND drill = 'ft'
-      ), 0),
-
-      -- ── Drill: free throws (attempts; fall back to makes if null) ──
-      COALESCE((
-        SELECT SUM(COALESCE(attempts, makes)) FROM drill_results
         WHERE practice_id = p_practice_id AND player_id = v_player_id AND drill = 'ft'
       ), 0),
 
@@ -144,6 +140,20 @@ BEGIN
       COALESCE((
         SELECT SUM(makes) FROM drill_results
         WHERE practice_id = p_practice_id AND player_id = v_player_id AND drill = 'ninetys'
+      ), 0),
+
+      -- ── Scrimmage FT makes (from events, accurate made/missed) ──
+      COALESCE((
+        SELECT COUNT(*) FROM events
+        WHERE practice_id = p_practice_id AND player_id = v_player_id
+          AND type = 'ft' AND made = true
+      ), 0),
+
+      -- ── Scrimmage FT attempts ──
+      COALESCE((
+        SELECT COUNT(*) FROM events
+        WHERE practice_id = p_practice_id AND player_id = v_player_id
+          AND type = 'ft'
       ), 0),
 
       -- ── All FG makes (3s + at-rim + mid-range) ──
@@ -259,6 +269,7 @@ BEGIN
       layups_att       = EXCLUDED.layups_att,
       ftm              = EXCLUDED.ftm,
       fta              = EXCLUDED.fta,
+      nftm             = EXCLUDED.nftm,
       ninety_s         = EXCLUDED.ninety_s,
       bay              = EXCLUDED.bay,
       pts              = EXCLUDED.pts,

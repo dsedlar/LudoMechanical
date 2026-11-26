@@ -473,6 +473,7 @@ export default function PracticeStatsPage() {
   const [selected, setSelected] = useState<PracticeSession | null>(null)
   const [showAdd, setShowAdd]   = useState(false)
   const [tab, setTab]           = useState<'practice' | 'shootaround'>('practice')
+  const [season, setSeason]     = useState<string>('')
 
   if (isLoading) return <PageLoading />
 
@@ -486,8 +487,18 @@ export default function PracticeStatsPage() {
     </div>
   )
 
-  const practices    = sessions.filter(s => s.sessionName.toLowerCase().startsWith('practice'))
-  const shootarounds = sessions.filter(s => s.sessionName.toLowerCase().startsWith('shootaround'))
+  // Derive available seasons sorted newest-first
+  const allSeasons = Array.from(new Set(sessions.map(s => {
+    const stat = s.rawStats[0]
+    return stat?.season ?? ''
+  }).filter(Boolean))).sort((a, b) => b.localeCompare(a))
+
+  // Default to most recent season
+  const activeSeason = season || allSeasons[0] || ''
+  const seasonSessions = activeSeason ? sessions.filter(s => (s.rawStats[0]?.season ?? '') === activeSeason) : sessions
+
+  const practices    = seasonSessions.filter(s => s.sessionName.toLowerCase().startsWith('practice'))
+  const shootarounds = seasonSessions.filter(s => s.sessionName.toLowerCase().startsWith('shootaround'))
   const activeSessions = tab === 'practice' ? practices : shootarounds
 
   return (
@@ -501,13 +512,30 @@ export default function PracticeStatsPage() {
             {practices.length} practices · {shootarounds.length} shootarounds
           </p>
         </div>
-        {canEdit && (
-          <button onClick={() => setShowAdd(true)}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
-                  style={{ background: 'var(--brand)' }}>
-            + Enter Practice
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {allSeasons.length > 1 && (
+            <select value={activeSeason} onChange={e => setSeason(e.target.value)}
+                    className="px-3 py-2 rounded-lg text-sm font-semibold outline-none"
+                    style={{ background: 'var(--bg-raised)', color: 'var(--text)', border: '1px solid var(--border)' }}>
+              {allSeasons.map(s => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          )}
+          {allSeasons.length === 1 && (
+            <span className="text-sm font-bold px-3 py-2 rounded-lg"
+                  style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>
+              {activeSeason}
+            </span>
+          )}
+          {canEdit && (
+            <button onClick={() => setShowAdd(true)}
+                    className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
+                    style={{ background: 'var(--brand)' }}>
+              + Enter Practice
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Tabs */}
