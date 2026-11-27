@@ -1,18 +1,22 @@
 import { useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
-import { useTeamPractice, PRACTICE_LEVEL_INFO, PRACTICE_TYPE_COLOR } from '../hooks/useTeamPractice'
+import { useTeamPractice, PRACTICE_LEVEL_INFO } from '../hooks/useTeamPractice'
 import AddPracticeSessionModal from '../components/AddPracticeSessionModal'
 import type { PracticeSession, PracticeStat, Player } from '../types'
 
 const TEAM_ID = 'ves-basketball'
 
+const C = {
+  cream: '#F5F0E8', card: '#FFFFFF', brand: '#B20000',
+  border: '#E8E3D8', phaseBg: '#EDE8DB',
+  text: '#111827', sub: '#6B7280', muted: '#9CA3AF',
+}
+const NUM_FONT = "'Barlow Condensed', 'Oswald', sans-serif"
+const HDG_FONT = "'Oswald', sans-serif"
+
 function fmt(n: number, dec = 0) { return n.toFixed(dec) }
 function pct(n: number) { return `${(n * 100).toFixed(1)}%` }
-function shortDate(iso: string) {
-  const d = new Date(iso)
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-}
 
 function computePER(s: PracticeStat): number {
   return (
@@ -31,266 +35,176 @@ function computePER(s: PracticeStat): number {
 
 function perColor(per: number): string {
   if (per >= 20) return '#16A34A'
-  if (per >= 15) return '#15803D'
   if (per >= 10) return '#D97706'
-  if (per >= 0)  return 'var(--text-muted)'
+  if (per >= 0)  return C.sub
   return '#DC2626'
 }
 
-function gradePct(val: number, good: number, ok: number): string {
-  if (val >= good) return '#16A34A'
-  if (val >= ok)   return '#D97706'
-  return '#DC2626'
+function typeColor(type: string): string {
+  if (type === 'Full Contact')  return '#DC2626'
+  if (type === 'Some Contact')  return '#D97706'
+  if (type === 'Non-Contact')   return '#16A34A'
+  return '#374151'
 }
 
-const CARD_STYLE = {
-  background: 'var(--bg-card)',
-  border: '1px solid var(--border)',
-  boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
+function niceDate(iso: string) {
+  const d = new Date(iso)
+  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
-function LevelBadge({ level }: { level: number | null }) {
-  if (!level) return null
-  const info = PRACTICE_LEVEL_INFO[level]
-  if (!info) return null
-  return (
-    <span className="text-xs font-bold px-2 py-0.5 rounded-full"
-          style={{ background: info.color + '18', color: info.color }}>
-      {level} · {info.label}
-    </span>
-  )
+const CARD: React.CSSProperties = {
+  background: C.card, border: `1px solid ${C.border}`, borderRadius: 5,
 }
 
-function TypeBadge({ type }: { type: string }) {
-  const color = PRACTICE_TYPE_COLOR[type as keyof typeof PRACTICE_TYPE_COLOR] ?? 'var(--text-dim)'
-  return (
-    <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
-          style={{ background: color + '18', color }}>
-      {type}
-    </span>
-  )
-}
+// ─── Basketball Half-Court SVG ────────────────────────────────────────────────
+function CourtSVG({ zones }: {
+  zones: { x: number; y: number; made: number; att: number }[]
+}) {
+  // viewBox: 400 wide x 230 tall (half court, basket at bottom)
+  // Key dimensions (scaled):
+  //   Lane: 95 wide, 130 tall, centered (x: 152.5–247.5, y: 100–230)
+  //   FT circle: r=47.5, center (200, 100)
+  //   3pt arc: r=165, center (200, 230), clipped by corners (corners at y≈130)
+  //   Basket: (200, 210), r=4
+  //   Backboard: x 185–215, y 220
 
-function StatTile({ label, value, color }: { label: string; value: string; color?: string }) {
-  return (
-    <div className="rounded p-3" style={{ background: 'var(--bg-raised)' }}>
-      <div className="text-xs font-bold tracking-wider mb-1" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif", letterSpacing: '0.08em', textTransform: 'uppercase' }}>{label}</div>
-      <div className="text-lg font-black" style={{ color: color ?? 'var(--text)', fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>{value}</div>
-    </div>
-  )
-}
+  function zoneColor(eff: number): string {
+    if (eff <= 0) return C.phaseBg
+    if (eff >= 0.6) return C.brand
+    if (eff >= 0.45) return '#F87171'
+    return '#FECACA'
+  }
 
-// ─── Team Season Averages ─────────────────────────────────────────────────────
-function TeamSeasonCard({ sessions }: { sessions: PracticeSession[] }) {
-  const allStats = sessions.flatMap(s => s.rawStats)
-  const sessCount = sessions.length
-
-  const totFGM  = allStats.reduce((a, s) => a + (s.fgm  ?? 0), 0)
-  const totFGA  = allStats.reduce((a, s) => a + (s.fga  ?? 0), 0)
-  const totFGM3 = allStats.reduce((a, s) => a + (s.fgm3 ?? 0), 0)
-  const totFGA3 = allStats.reduce((a, s) => a + (s.fga3 ?? 0), 0)
-  const totFTM  = allStats.reduce((a, s) => a + (s.ftm  ?? 0), 0)
-  const totFTA  = allStats.reduce((a, s) => a + (s.fta  ?? 0), 0)
-  const totTO   = allStats.reduce((a, s) => a + (s.to   ?? 0), 0)
-  const totPts  = allStats.reduce((a, s) => a + (s.pts  ?? 0), 0)
-  const totReb  = allStats.reduce((a, s) => a + (s.oreb ?? 0) + (s.dreb ?? 0), 0)
-  const totAst  = allStats.reduce((a, s) => a + (s.ast  ?? 0), 0)
-  const totStl  = allStats.reduce((a, s) => a + (s.stl  ?? 0), 0)
-
-  const fgPct     = totFGA  > 0 ? totFGM  / totFGA  : 0
-  const fg3Pct    = totFGA3 > 0 ? totFGM3 / totFGA3 : 0
-  const ftPct     = totFTA  > 0 ? totFTM  / totFTA  : 0
-  const toPerSess = sessCount > 0 ? totTO / sessCount : 0
-  const ptsPerSess = sessCount > 0 ? totPts / sessCount : 0
-  const rebPerSess = sessCount > 0 ? totReb / sessCount : 0
-  const astPerSess = sessCount > 0 ? totAst / sessCount : 0
-  const stlPerSess = sessCount > 0 ? totStl / sessCount : 0
-
-  const perVals   = allStats.map(s => computePER(s))
-  const avgPER    = perVals.length > 0 ? perVals.reduce((a, b) => a + b, 0) / perVals.length : 0
-  const effortVals = allStats.map(s => s.effortRating).filter((x): x is number => x != null)
-  const avgEffort  = effortVals.length > 0 ? effortVals.reduce((a, b) => a + b, 0) / effortVals.length : null
-  const recentLevel = sessions.find(s => s.practiceLevel != null)?.practiceLevel ?? null
-  const levelInfo   = recentLevel ? PRACTICE_LEVEL_INFO[recentLevel] : null
-  const totTSDen  = allStats.reduce((a, s) => a + 2 * (s.fga ?? 0) + 0.44 * (s.fta ?? 0), 0)
-  const tsVal     = totTSDen > 0 ? totPts / totTSDen : 0
-  const efgVal    = totFGA   > 0 ? (totFGM + 0.5 * totFGM3) / totFGA : 0
+  const hasData = zones.some(z => z.att > 0)
+  const maxAtt  = Math.max(...zones.map(z => z.att), 1)
 
   return (
-    <div className="rounded overflow-hidden mb-4" style={CARD_STYLE}>
-      <div className="px-4 py-3 border-b flex items-center justify-between"
-           style={{ borderColor: 'var(--border)' }}>
-        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-muted)', fontFamily: "'Oswald', sans-serif" }}>
-          SEASON AVERAGES
-        </span>
-        <span className="text-xs" style={{ color: 'var(--text-dim)' }}>
-          {sessCount} sessions
-          {avgEffort != null && ` · Effort ${fmt(avgEffort, 1)}/10`}
-        </span>
-      </div>
+    <svg viewBox="0 0 400 230" width="100%" style={{ display: 'block' }}>
+      {/* Court background */}
+      <rect x="0" y="0" width="400" height="230" fill={C.card} />
 
-      {levelInfo && (
-        <div className="px-4 py-2 border-b flex items-center gap-2"
-             style={{ borderColor: 'var(--border)', background: levelInfo.color + '0D' }}>
-          <div className="w-2 h-2 rounded-full shrink-0" style={{ background: levelInfo.color }} />
-          <span className="text-xs font-bold tracking-widest" style={{ color: levelInfo.color }}>
-            LEVEL {recentLevel} — {levelInfo.label}
-          </span>
-          <span className="text-xs" style={{ color: 'var(--text-dim)' }}>{levelInfo.standard}</span>
-        </div>
+      {/* Outer boundary */}
+      <rect x="1" y="1" width="398" height="228" fill="none" stroke="#D1D5DB" strokeWidth="1.5" />
+
+      {/* Lane / key */}
+      <rect x="152" y="100" width="96" height="130" fill="none" stroke="#D1D5DB" strokeWidth="1" />
+
+      {/* Free-throw circle (top half) */}
+      <path d="M152,100 A48,48 0 0,1 248,100" fill="none" stroke="#D1D5DB" strokeWidth="1" />
+      <path d="M152,100 A48,48 0 0,0 248,100" fill="none" stroke="#D1D5DB" strokeWidth="1" strokeDasharray="4 3" />
+
+      {/* 3-point arc: radius ~165 from basket center (200,230) */}
+      {/* corners: at x=0 and x=400 → corner 3 lines from y≈137 */}
+      <line x1="0"   y1="137" x2="0"   y2="230" stroke="#D1D5DB" strokeWidth="1" />
+      <line x1="400" y1="137" x2="400" y2="230" stroke="#D1D5DB" strokeWidth="1" />
+      <path d="M0,137 A200,200 0 0,1 400,137" fill="none" stroke="#D1D5DB" strokeWidth="1" />
+
+      {/* Backboard */}
+      <line x1="183" y1="220" x2="217" y2="220" stroke="#374151" strokeWidth="2" />
+
+      {/* Basket */}
+      <circle cx="200" cy="210" r="8" fill="none" stroke="#374151" strokeWidth="1.5" />
+
+      {/* Shot zone dots */}
+      {hasData && zones.map((z, i) => {
+        if (z.att === 0) return null
+        const r = Math.max(8, Math.min(32, 8 + (z.att / maxAtt) * 24))
+        const eff = z.made / z.att
+        return (
+          <circle key={i} cx={z.x} cy={z.y} r={r}
+                  fill={zoneColor(eff)} fillOpacity={0.75}
+                  stroke={C.brand} strokeWidth={eff >= 0.5 ? 1.5 : 0} />
+        )
+      })}
+
+      {/* No data label */}
+      {!hasData && (
+        <text x="200" y="118" textAnchor="middle"
+              style={{ fontFamily: HDG_FONT, fontSize: 10, fill: C.muted, letterSpacing: '0.08em' }}>
+          TRACK SHOT ZONES TO UNLOCK
+        </text>
       )}
-
-      <div className="grid grid-cols-4 gap-2 p-3 border-b" style={{ borderColor: 'var(--border)' }}>
-        <StatTile label="FG%"     value={totFGA  > 0 ? pct(fgPct)  : '—'} color={totFGA  > 0 ? gradePct(fgPct,  0.50, 0.40) : undefined} />
-        <StatTile label="3FG%"    value={totFGA3 > 0 ? pct(fg3Pct) : '—'} color={totFGA3 > 0 ? gradePct(fg3Pct, 0.35, 0.28) : undefined} />
-        <StatTile label="FT%"     value={totFTA  > 0 ? pct(ftPct)  : '—'} color={totFTA  > 0 ? gradePct(ftPct,  0.70, 0.55) : undefined} />
-        <StatTile label="TO/SESS" value={sessCount > 0 ? fmt(toPerSess, 1) : '—'}
-                  color={sessCount > 0 ? (toPerSess <= 10 ? '#16A34A' : toPerSess <= 14 ? '#D97706' : '#DC2626') : undefined} />
-      </div>
-
-      <div className="grid grid-cols-4 gap-2 p-3 border-b" style={{ borderColor: 'var(--border)' }}>
-        <StatTile label="PTS/SESS" value={sessCount > 0 ? fmt(ptsPerSess, 1) : '—'} />
-        <StatTile label="REB/SESS" value={sessCount > 0 ? fmt(rebPerSess, 1) : '—'} />
-        <StatTile label="AST/SESS" value={sessCount > 0 ? fmt(astPerSess, 1) : '—'} />
-        <StatTile label="STL/SESS" value={sessCount > 0 ? fmt(stlPerSess, 1) : '—'} color="#16A34A" />
-      </div>
-
-      <div className="grid grid-cols-3 gap-2 p-3">
-        <StatTile label="TS%"     value={tsVal  > 0 ? pct(tsVal)  : '—'} color={tsVal  > 0 ? gradePct(tsVal,  0.60, 0.50) : undefined} />
-        <StatTile label="EFG%"    value={efgVal > 0 ? pct(efgVal) : '—'} color={efgVal > 0 ? gradePct(efgVal, 0.55, 0.45) : undefined} />
-        <StatTile label="AVG PER" value={perVals.length > 0 ? fmt(avgPER, 1) : '—'} color={perVals.length > 0 ? perColor(avgPER) : undefined} />
-      </div>
-    </div>
+    </svg>
   )
 }
 
-// ─── Player Rankings Card ─────────────────────────────────────────────────────
-interface PlayerRanking {
-  playerId: string
-  sessionCount: number
-  wins: number
-  losses: number
-  toPerSess: number
-  avgPer: number
-}
-
-function PlayerRankingsCard({ sessions, players }: { sessions: PracticeSession[]; players: Map<string, Player> }) {
-  const rankings = useMemo<PlayerRanking[]>(() => {
-    const byPlayer = new Map<string, PracticeStat[]>()
-    for (const sess of sessions) {
-      for (const stat of sess.rawStats) {
-        const arr = byPlayer.get(stat.playerId) ?? []
-        arr.push(stat)
-        byPlayer.set(stat.playerId, arr)
-      }
-    }
-    const result: PlayerRanking[] = []
-    byPlayer.forEach((pStats, playerId) => {
-      const wins   = pStats.reduce((a, s) => a + (s.w ?? 0), 0)
-      const losses = pStats.reduce((a, s) => a + (s.l ?? 0), 0)
-      const totTO  = pStats.reduce((a, s) => a + (s.to ?? 0), 0)
-      const sessKeys = new Set(pStats.map(s => `${s.sessionName}|${s.date.slice(0, 10)}`))
-      const sessCount = Math.max(sessKeys.size, 1)
-      const avgPer = pStats.length > 0
-        ? pStats.map(s => computePER(s)).reduce((a, b) => a + b, 0) / pStats.length
-        : 0
-      result.push({ playerId, sessionCount: sessCount, wins, losses, toPerSess: totTO / sessCount, avgPer })
-    })
-    return result.sort((a, b) => {
-      if (b.wins !== a.wins) return b.wins - a.wins
-      if (Math.abs(b.avgPer - a.avgPer) > 0.1) return b.avgPer - a.avgPer
-      return a.toPerSess - b.toPerSess
-    })
+// ─── Practice Level SVG Chart ─────────────────────────────────────────────────
+function LevelChart({ sessions }: { sessions: PracticeSession[] }) {
+  const pts = useMemo(() => {
+    return [...sessions]
+      .filter(s => s.practiceLevel != null)
+      .sort((a, b) => a.date.localeCompare(b.date))
   }, [sessions])
 
-  if (rankings.length === 0) return null
+  if (pts.length === 0) {
+    return (
+      <div style={{ height: 160, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span style={{ fontFamily: HDG_FONT, fontSize: 11, color: C.muted, letterSpacing: '0.08em' }}>
+          NO PRACTICE LEVEL DATA YET
+        </span>
+      </div>
+    )
+  }
 
-  function playerName(id: string) { return players.get(id)?.name ?? id.slice(0, 8) }
-  function playerNum(id: string)  { return players.get(id)?.number ?? '' }
+  const W = 480, H = 160
+  const PAD = { l: 28, r: 12, t: 10, b: 24 }
+  const chartW = W - PAD.l - PAD.r
+  const chartH = H - PAD.t - PAD.b
+
+  function xPos(i: number) { return PAD.l + (pts.length === 1 ? chartW / 2 : (i / (pts.length - 1)) * chartW) }
+  function yPos(level: number) { return PAD.t + ((5 - level) / 4) * chartH }
+
+  const polyline = pts.map((s, i) => `${xPos(i)},${yPos(s.practiceLevel!)}`).join(' ')
+
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+  function xLabel(iso: string) {
+    const d = new Date(iso)
+    return `${months[d.getMonth()]} ${d.getDate()}`
+  }
+
+  // show every Nth label to avoid crowding
+  const step = Math.max(1, Math.ceil(pts.length / 8))
 
   return (
-    <div className="rounded overflow-hidden mb-4" style={CARD_STYLE}>
-      <div className="px-4 py-3 border-b" style={{ borderColor: 'var(--border)', background: 'var(--bg-raised)' }}>
-        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-muted)', fontFamily: "'Oswald', sans-serif" }}>PLAYER RANKINGS</span>
-      </div>
-
-      <div className="grid px-4 py-2 text-xs font-bold tracking-wider border-b"
-           style={{ gridTemplateColumns: '1fr 2.5rem 2.5rem 2.5rem 3rem 3rem', borderColor: 'var(--border)', color: 'var(--text-dim)' }}>
-        <span>PLAYER</span>
-        <span className="text-center">SESS</span>
-        <span className="text-center">W</span>
-        <span className="text-center">L</span>
-        <span className="text-center">TO/S</span>
-        <span className="text-center">PER</span>
-      </div>
-
-      {rankings.map((r, i) => (
-        <div key={r.playerId}
-             className="grid items-center px-4 py-2.5 border-b transition-colors"
-             style={{ gridTemplateColumns: '1fr 2.5rem 2.5rem 2.5rem 3rem 3rem', borderColor: 'var(--border)' }}
-             onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-raised)')}
-             onMouseLeave={e => (e.currentTarget.style.background = '')}>
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="text-xs w-4 font-bold" style={{ color: 'var(--text-dim)' }}>{i + 1}</span>
-            <span className="text-xs w-5 text-center font-mono shrink-0" style={{ color: 'var(--text-dim)' }}>
-              {playerNum(r.playerId)}
-            </span>
-            <span className="text-sm font-semibold truncate" style={{ color: 'var(--brand)' }}>
-              {playerName(r.playerId)}
-            </span>
-          </div>
-          <span className="text-center text-sm" style={{ color: 'var(--text)' }}>{r.sessionCount}</span>
-          <span className="text-center text-sm font-bold" style={{ color: '#16A34A' }}>{r.wins}</span>
-          <span className="text-center text-sm" style={{ color: '#DC2626' }}>{r.losses}</span>
-          <span className="text-center text-sm font-semibold"
-                style={{ color: r.toPerSess <= 2 ? '#16A34A' : r.toPerSess <= 4 ? '#D97706' : '#DC2626' }}>
-            {fmt(r.toPerSess, 1)}
-          </span>
-          <span className="text-center text-sm font-bold" style={{ color: perColor(r.avgPer) }}>
-            {fmt(r.avgPer, 1)}
-          </span>
-        </div>
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block' }}>
+      {/* Y-axis grid + labels */}
+      {[1, 2, 3, 4, 5].map(level => (
+        <g key={level}>
+          <line x1={PAD.l} x2={W - PAD.r} y1={yPos(level)} y2={yPos(level)}
+                stroke={C.border} strokeWidth={1} />
+          <text x={PAD.l - 5} y={yPos(level) + 4} textAnchor="end"
+                style={{ fontFamily: HDG_FONT, fontSize: 9, fill: C.muted }}>{level}</text>
+        </g>
       ))}
-    </div>
+
+      {/* Line */}
+      {pts.length > 1 && (
+        <polyline points={polyline} fill="none" stroke={C.brand} strokeWidth={2} strokeLinejoin="round" />
+      )}
+
+      {/* Points */}
+      {pts.map((s, i) => (
+        <rect key={i}
+              x={xPos(i) - 3} y={yPos(s.practiceLevel!) - 3}
+              width={6} height={6}
+              fill={C.brand} />
+      ))}
+
+      {/* X-axis labels */}
+      {pts.map((s, i) => {
+        if (i % step !== 0 && i !== pts.length - 1) return null
+        return (
+          <text key={i} x={xPos(i)} y={H - 4} textAnchor="middle"
+                style={{ fontFamily: HDG_FONT, fontSize: 8, fill: C.muted }}>
+            {xLabel(s.date)}
+          </text>
+        )
+      })}
+    </svg>
   )
 }
 
-// ─── Session Row ──────────────────────────────────────────────────────────────
-function SessionRow({ session, onClick }: { session: PracticeSession; onClick: () => void }) {
-  return (
-    <button onClick={onClick}
-            className="w-full text-left px-4 py-3 flex items-center gap-3 transition-colors border-b"
-            style={{ borderColor: 'var(--border)' }}
-            onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-raised)')}
-            onMouseLeave={e => (e.currentTarget.style.background = '')}>
-      <div className="w-12 shrink-0 text-center">
-        <div className="text-sm font-black" style={{ color: 'var(--text)' }}>{shortDate(session.date).split(' ')[1]}</div>
-        <div className="text-xs font-medium" style={{ color: 'var(--text-dim)' }}>{shortDate(session.date).split(' ')[0]}</div>
-      </div>
-
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-sm font-bold truncate" style={{ color: 'var(--text)' }}>{session.sessionName}</span>
-          {session.practiceLevel && <LevelBadge level={session.practiceLevel} />}
-        </div>
-        <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-          <TypeBadge type={session.practiceType} />
-          <span className="text-xs" style={{ color: 'var(--text-dim)' }}>{session.playerCount} players</span>
-          {session.teamFGPct > 0 && (
-            <span className="text-xs" style={{ color: 'var(--text-dim)' }}>FG {pct(session.teamFGPct)}</span>
-          )}
-          {session.avgEffort != null && (
-            <span className="text-xs" style={{ color: 'var(--text-dim)' }}>Effort {fmt(session.avgEffort, 1)}/10</span>
-          )}
-        </div>
-      </div>
-
-      <span className="text-lg shrink-0" style={{ color: 'var(--text-dim)' }}>›</span>
-    </button>
-  )
-}
-
-// ─── Session Detail Modal ─────────────────────────────────────────────────────
+// ─── Session Detail Modal (preserved) ────────────────────────────────────────
 function SessionDetailModal({ session, players, onClose }: {
   session: PracticeSession
   players: Map<string, Player>
@@ -301,11 +215,11 @@ function SessionDetailModal({ session, players, onClose }: {
     const ea = a.effortRating ?? 0
     const eb = b.effortRating ?? 0
     if (ea !== eb) return eb - ea
-    return playerName(a.playerId).localeCompare(playerName(b.playerId))
+    return pName(a.playerId).localeCompare(pName(b.playerId))
   })
 
-  function playerName(id: string) { return players.get(id)?.name ?? id.slice(0, 8) }
-  function playerNum(id: string)  { return players.get(id)?.number ?? '' }
+  function pName(id: string) { return players.get(id)?.name ?? id.slice(0, 8) }
+  function pNum(id: string)  { return players.get(id)?.number ?? '' }
 
   const potdId     = session.playerOfDayId
   const potdPlayer = potdId ? players.get(potdId) : null
@@ -317,83 +231,74 @@ function SessionDetailModal({ session, players, onClose }: {
          style={{ background: 'rgba(0,0,0,0.6)' }}
          onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="w-full sm:max-w-3xl max-h-[92vh] flex flex-col rounded-t-xl sm:rounded overflow-hidden"
-           style={CARD_STYLE}>
+           style={{ background: C.card, border: `1px solid ${C.border}` }}>
 
-        {/* Header */}
         <div className="px-5 pt-5 pb-4 border-b flex items-start justify-between gap-4"
-             style={{ borderColor: 'var(--border)' }}>
+             style={{ borderColor: C.border }}>
           <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-lg font-black" style={{ color: 'var(--text)', fontFamily: 'var(--font-compressed)' }}>
-                {session.sessionName.toUpperCase()}
-              </h2>
-              <LevelBadge level={session.practiceLevel} />
-            </div>
+            <h2 className="text-lg font-black"
+                style={{ color: C.text, fontFamily: HDG_FONT, margin: 0 }}>
+              {session.sessionName.toUpperCase()}
+            </h2>
             <div className="flex items-center gap-3 mt-1 flex-wrap">
-              <span className="text-sm" style={{ color: 'var(--text-dim)' }}>
-                {new Date(session.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+              <span style={{ fontSize: 13, color: C.muted }}>
+                {niceDate(session.date)}
               </span>
-              <TypeBadge type={session.practiceType} />
-              <span className="text-sm" style={{ color: 'var(--text-dim)' }}>{session.playerCount} players</span>
+              <span style={{ fontSize: 11, fontFamily: HDG_FONT, fontWeight: 700,
+                             color: typeColor(session.practiceType), letterSpacing: '0.06em' }}>
+                {session.practiceType.toUpperCase()}
+              </span>
+              <span style={{ fontSize: 13, color: C.muted }}>{session.playerCount} players</span>
             </div>
           </div>
-          <button onClick={onClose} className="text-2xl leading-none shrink-0" style={{ color: 'var(--text-dim)' }}>×</button>
+          <button onClick={onClose} style={{ fontSize: 24, lineHeight: 1, color: C.muted, background: 'none', border: 'none', cursor: 'pointer' }}>×</button>
         </div>
 
-        {/* Team summary strip */}
-        <div className="px-5 py-3 grid grid-cols-3 gap-3 border-b" style={{ borderColor: 'var(--border)', background: 'var(--bg-raised)' }}>
-          <div className="text-center">
-            <div className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>TEAM FG%</div>
-            <div className="text-base font-black" style={{ color: 'var(--text)' }}>{pct(session.teamFGPct)}</div>
-          </div>
-          <div className="text-center">
-            <div className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>TEAM FT%</div>
-            <div className="text-base font-black" style={{ color: 'var(--text)' }}>{pct(session.teamFTPct)}</div>
-          </div>
-          <div className="text-center">
-            <div className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>AVG EFFORT</div>
-            <div className="text-base font-black" style={{ color: 'var(--text)' }}>
-              {session.avgEffort != null ? `${fmt(session.avgEffort, 1)}/10` : '—'}
+        <div className="px-5 py-3 grid grid-cols-3 gap-3 border-b"
+             style={{ borderColor: C.border, background: C.phaseBg }}>
+          {[
+            { label: 'TEAM FG%', value: pct(session.teamFGPct) },
+            { label: 'TEAM FT%', value: pct(session.teamFTPct) },
+            { label: 'AVG EFFORT', value: session.avgEffort != null ? `${fmt(session.avgEffort, 1)}/10` : '—' },
+          ].map(({ label, value }) => (
+            <div key={label} className="text-center">
+              <div style={{ fontSize: 9, fontFamily: HDG_FONT, letterSpacing: '0.08em', color: C.muted, textTransform: 'uppercase' }}>{label}</div>
+              <div style={{ fontSize: 18, fontFamily: NUM_FONT, fontWeight: 900, color: C.text }}>{value}</div>
             </div>
-          </div>
+          ))}
         </div>
 
-        {/* POTD highlight */}
         {potdPlayer && potdStat && (
-          <div className="mx-5 my-3 rounded-xl p-3 flex items-center gap-3"
-               style={{ background: '#B2000010', border: '1px solid #B2000030' }}>
-            <div className="text-xl">🏆</div>
-            <div className="flex-1 min-w-0">
-              <span className="text-xs font-bold tracking-widest" style={{ color: '#B20000' }}>PLAYER OF THE DAY</span>
+          <div className="mx-5 my-3 p-3 flex items-center gap-3"
+               style={{ background: '#B2000010', border: '1px solid #B2000030', borderRadius: 5 }}>
+            <div style={{ fontSize: 20 }}>🏆</div>
+            <div>
+              <div style={{ fontSize: 9, fontFamily: HDG_FONT, letterSpacing: '0.1em', color: C.brand, textTransform: 'uppercase' }}>
+                PLAYER OF THE DAY
+              </div>
               <div className="flex items-center gap-3 mt-0.5">
-                <span className="text-sm font-black" style={{ color: 'var(--text)' }}>{potdPlayer.name}</span>
-                <span className="text-xs" style={{ color: 'var(--text-dim)' }}>
-                  {potdStat.pts ?? 0} pts · {(potdStat.oreb ?? 0) + (potdStat.dreb ?? 0)} reb ·{' '}
-                  {potdStat.ast ?? 0} ast
-                  {potdStat.effortRating != null && ` · Effort ${potdStat.effortRating}/10`}
+                <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{potdPlayer.name}</span>
+                <span style={{ fontSize: 11, color: C.muted }}>
+                  {potdStat.pts ?? 0} pts · {(potdStat.oreb ?? 0) + (potdStat.dreb ?? 0)} reb · {potdStat.ast ?? 0} ast
                 </span>
               </div>
             </div>
           </div>
         )}
 
-        {/* Player table */}
         <div className="overflow-auto flex-1">
-          <table className="w-full text-sm" style={{ minWidth: hasBay ? '700px' : '600px' }}>
+          <table className="w-full" style={{ minWidth: hasBay ? '700px' : '600px' }}>
             <thead>
-              <tr style={{ background: 'var(--bg-raised)', borderBottom: '1px solid var(--border)' }}>
-                <th className="text-left px-4 py-2.5 text-xs font-bold tracking-wider sticky left-0"
-                    style={{ color: 'var(--text-dim)', background: 'var(--bg-raised)' }}>PLAYER</th>
+              <tr style={{ background: C.phaseBg, borderBottom: `1px solid ${C.border}` }}>
+                <th className="text-left px-4 py-2 sticky left-0"
+                    style={{ fontSize: 9, fontFamily: HDG_FONT, letterSpacing: '0.08em', color: C.muted,
+                             textTransform: 'uppercase', background: C.phaseBg }}>PLAYER</th>
                 {['PTS','REB','AST','STL','TO','FG','FT','3PT','PER'].map(h => (
-                  <th key={h} className="text-center px-2 py-2.5 text-xs font-bold tracking-wider"
-                      style={{ color: 'var(--text-dim)' }}>{h}</th>
+                  <th key={h} className="text-center px-2 py-2"
+                      style={{ fontSize: 9, fontFamily: HDG_FONT, letterSpacing: '0.08em', color: C.muted, textTransform: 'uppercase' }}>{h}</th>
                 ))}
-                {hasBay && (
-                  <th className="text-center px-2 py-2.5 text-xs font-bold tracking-wider"
-                      style={{ color: 'var(--text-dim)' }}>BAY</th>
-                )}
-                <th className="text-center px-2 py-2.5 text-xs font-bold tracking-wider"
-                    style={{ color: 'var(--text-dim)' }}>EFT</th>
+                {hasBay && <th className="text-center px-2 py-2" style={{ fontSize: 9, fontFamily: HDG_FONT, color: C.muted }}>BAY</th>}
+                <th className="text-center px-2 py-2" style={{ fontSize: 9, fontFamily: HDG_FONT, color: C.muted }}>EFT</th>
               </tr>
             </thead>
             <tbody>
@@ -403,55 +308,45 @@ function SessionDetailModal({ session, players, onClose }: {
                 const fg3Pct = stat.fga3 > 0 ? stat.fgm3 / stat.fga3 : 0
                 const per    = computePER(stat)
                 const isPoTD = stat.isPlayerOfDay
-                const bayPct = (stat.bay ?? 0) > 0 ? (stat.bay! / 75) : null
+                const bayPct = (stat.bay ?? 0) > 0 ? stat.bay! / 75 : null
+                const tdStyle: React.CSSProperties = {
+                  fontSize: 12, color: C.text, padding: '7px 8px',
+                  borderBottom: `1px solid ${C.border}`, textAlign: 'center',
+                }
                 return (
                   <tr key={stat.id}
-                      style={{ borderTop: '1px solid var(--border)', background: isPoTD ? '#B200000A' : undefined }}
-                      onMouseEnter={e => { if (!isPoTD) e.currentTarget.style.background = 'var(--bg-raised)' }}
+                      style={{ background: isPoTD ? '#B200000A' : undefined }}
+                      onMouseEnter={e => { if (!isPoTD) e.currentTarget.style.background = C.phaseBg }}
                       onMouseLeave={e => { e.currentTarget.style.background = isPoTD ? '#B200000A' : '' }}>
-                    <td className="px-4 py-2.5 sticky left-0"
-                        style={{ background: isPoTD ? '#B200000A' : 'var(--bg-card)' }}>
+                    <td className="px-4 sticky left-0"
+                        style={{ ...tdStyle, textAlign: 'left', background: isPoTD ? '#B200000A' : C.card }}>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs w-5 text-center font-mono" style={{ color: 'var(--text-dim)' }}>
-                          {playerNum(stat.playerId)}
-                        </span>
-                        <span className="font-semibold text-sm truncate max-w-[110px]" style={{ color: 'var(--brand)' }}>
-                          {playerName(stat.playerId)}
-                        </span>
-                        {isPoTD && (
-                          <span className="text-xs font-bold px-1.5 py-0.5 rounded-full"
-                                style={{ background: '#B2000018', color: '#B20000' }}>POTD</span>
-                        )}
+                        <span style={{ fontSize: 11, color: C.muted, minWidth: 20, textAlign: 'center' }}>{pNum(stat.playerId)}</span>
+                        <span style={{ fontWeight: 700, color: C.brand }}>{pName(stat.playerId)}</span>
+                        {isPoTD && <span style={{ fontSize: 9, fontFamily: HDG_FONT, background: '#B2000018', color: C.brand, padding: '1px 5px', borderRadius: 3 }}>POTD</span>}
                       </div>
                     </td>
-                    <td className="text-center px-2 py-2.5 font-bold" style={{ color: 'var(--text)' }}>{stat.pts ?? 0}</td>
-                    <td className="text-center px-2 py-2.5" style={{ color: 'var(--text)' }}>{(stat.oreb ?? 0) + (stat.dreb ?? 0)}</td>
-                    <td className="text-center px-2 py-2.5" style={{ color: 'var(--text)' }}>{stat.ast ?? 0}</td>
-                    <td className="text-center px-2 py-2.5" style={{ color: 'var(--text)' }}>{stat.stl ?? 0}</td>
-                    <td className="text-center px-2 py-2.5 font-semibold" style={{ color: '#DC2626' }}>{stat.to ?? 0}</td>
-                    <td className="text-center px-2 py-2.5 text-xs" style={{ color: 'var(--text)' }}>
-                      {stat.fga > 0 ? `${stat.fgm}/${stat.fga}` : '—'}
-                      {stat.fga > 0 && <div style={{ color: 'var(--text-dim)' }}>{pct(fgPct)}</div>}
+                    <td style={{ ...tdStyle, fontFamily: NUM_FONT, fontWeight: 700 }}>{stat.pts ?? 0}</td>
+                    <td style={tdStyle}>{(stat.oreb ?? 0) + (stat.dreb ?? 0)}</td>
+                    <td style={tdStyle}>{stat.ast ?? 0}</td>
+                    <td style={tdStyle}>{stat.stl ?? 0}</td>
+                    <td style={{ ...tdStyle, color: '#DC2626', fontWeight: 700 }}>{stat.to ?? 0}</td>
+                    <td style={{ ...tdStyle, fontSize: 11 }}>
+                      {stat.fga > 0 ? <>{stat.fgm}/{stat.fga}<br/><span style={{ color: C.muted, fontSize: 10 }}>{pct(fgPct)}</span></> : '—'}
                     </td>
-                    <td className="text-center px-2 py-2.5 text-xs" style={{ color: 'var(--text)' }}>
-                      {stat.fta > 0 ? `${stat.ftm}/${stat.fta}` : '—'}
-                      {stat.fta > 0 && <div style={{ color: 'var(--text-dim)' }}>{pct(ftPct)}</div>}
+                    <td style={{ ...tdStyle, fontSize: 11 }}>
+                      {stat.fta > 0 ? <>{stat.ftm}/{stat.fta}<br/><span style={{ color: C.muted, fontSize: 10 }}>{pct(ftPct)}</span></> : '—'}
                     </td>
-                    <td className="text-center px-2 py-2.5 text-xs" style={{ color: 'var(--text)' }}>
-                      {stat.fga3 > 0 ? `${stat.fgm3}/${stat.fga3}` : '—'}
-                      {stat.fga3 > 0 && <div style={{ color: 'var(--text-dim)' }}>{pct(fg3Pct)}</div>}
+                    <td style={{ ...tdStyle, fontSize: 11 }}>
+                      {stat.fga3 > 0 ? <>{stat.fgm3}/{stat.fga3}<br/><span style={{ color: C.muted, fontSize: 10 }}>{pct(fg3Pct)}</span></> : '—'}
                     </td>
-                    <td className="text-center px-2 py-2.5 font-bold text-xs"
-                        style={{ color: perColor(per) }}>{fmt(per, 1)}</td>
+                    <td style={{ ...tdStyle, fontFamily: NUM_FONT, fontWeight: 700, color: perColor(per) }}>{fmt(per, 1)}</td>
                     {hasBay && (
-                      <td className="text-center px-2 py-2.5 text-xs font-semibold"
-                          style={{ color: bayPct != null ? gradePct(bayPct, 0.80, 0.60) : 'var(--text-dim)' }}>
+                      <td style={{ ...tdStyle, fontSize: 11 }}>
                         {bayPct != null ? pct(bayPct) : '—'}
                       </td>
                     )}
-                    <td className="text-center px-2 py-2.5" style={{ color: 'var(--text)' }}>
-                      {stat.effortRating != null ? stat.effortRating : '—'}
-                    </td>
+                    <td style={tdStyle}>{stat.effortRating ?? '—'}</td>
                   </tr>
                 )
               })}
@@ -466,109 +361,534 @@ function SessionDetailModal({ session, players, onClose }: {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function PracticeStatsPage() {
   const { currentUser } = useAuth()
-  const teamId = currentUser?.teamId ?? TEAM_ID
+  const teamId  = currentUser?.teamId ?? TEAM_ID
   const canEdit = currentUser ? isStaff(currentUser.role) : false
 
   const { sessions, players, isLoading, error, reload } = useTeamPractice(teamId)
   const [selected, setSelected] = useState<PracticeSession | null>(null)
   const [showAdd, setShowAdd]   = useState(false)
-  const [tab, setTab]           = useState<'practice' | 'shootaround'>('practice')
-  const [season, setSeason]     = useState<string>('')
+  const [level, setLevel]       = useState<'varsity' | 'jv'>('varsity')
+  const [sortCol, setSortCol]   = useState('cp')
+  const [sortAsc, setSortAsc]   = useState(false)
 
   if (isLoading) return <PageLoading />
-
   if (error) return (
-    <div className="flex flex-col items-center justify-center min-h-96 gap-4">
-      <span className="text-4xl">⚠️</span>
-      <p className="font-bold" style={{ color: 'var(--text)' }}>Could not load practice stats</p>
-      <p className="text-sm" style={{ color: 'var(--text-dim)' }}>{error}</p>
-      <button onClick={reload} className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
-              style={{ background: 'var(--brand)' }}>Retry</button>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 300, gap: 12, background: C.cream }}>
+      <p style={{ fontWeight: 700, color: C.text }}>Could not load practice stats</p>
+      <p style={{ fontSize: 13, color: C.muted }}>{error}</p>
+      <button onClick={reload} style={{ padding: '8px 16px', borderRadius: 5, background: C.brand, color: '#fff', border: 'none', cursor: 'pointer', fontFamily: HDG_FONT, fontWeight: 700 }}>Retry</button>
     </div>
   )
 
-  // Derive available seasons sorted newest-first
-  const allSeasons = Array.from(new Set(sessions.map(s => {
-    const stat = s.rawStats[0]
-    return stat?.season ?? ''
-  }).filter(Boolean))).sort((a, b) => b.localeCompare(a))
+  // Season: use most recent
+  const allSeasons = Array.from(new Set(
+    sessions.flatMap(s => s.rawStats.map(r => r.season ?? '')).filter(Boolean)
+  )).sort((a, b) => b.localeCompare(a))
+  const activeSeason = allSeasons[0] ?? ''
 
-  // Default to most recent season
-  const activeSeason = season || allSeasons[0] || ''
-  const seasonSessions = activeSeason ? sessions.filter(s => (s.rawStats[0]?.season ?? '') === activeSeason) : sessions
+  // Filter to current season's practices
+  const practiceSessions = sessions.filter(s => {
+    const season = s.rawStats[0]?.season ?? ''
+    if (season !== activeSeason) return false
+    return ['Full Contact', 'Some Contact', 'Non-Contact'].includes(s.practiceType)
+  })
 
-  const practices    = seasonSessions.filter(s => s.sessionName.toLowerCase().startsWith('practice'))
-  const shootarounds = seasonSessions.filter(s => s.sessionName.toLowerCase().startsWith('shootaround'))
-  const activeSessions = tab === 'practice' ? practices : shootarounds
+  // Most recent first; for calendar we want chronological
+  const chronoPractices = [...practiceSessions].sort((a, b) => a.date.localeCompare(b.date))
+  const count = practiceSessions.length
+
+  // ── KPI Computations ──────────────────────────────────────────────────────
+  const lastSession  = practiceSessions[0] ?? null
+  const lastGrade    = lastSession?.practiceLevel ?? null
+  const lastGradeInfo = lastGrade ? PRACTICE_LEVEL_INFO[lastGrade] : null
+
+  const allStats = practiceSessions.flatMap(s => s.rawStats)
+
+  const sumFGM  = allStats.reduce((a, s) => a + (s.fgm  ?? 0), 0)
+  const sumFGA  = allStats.reduce((a, s) => a + (s.fga  ?? 0), 0)
+  const sumFGM3 = allStats.reduce((a, s) => a + (s.fgm3 ?? 0), 0)
+  const sumFGA3 = allStats.reduce((a, s) => a + (s.fga3 ?? 0), 0)
+  const sumFTM  = allStats.reduce((a, s) => a + (s.ftm  ?? 0), 0)
+  const sumFTA  = allStats.reduce((a, s) => a + (s.fta  ?? 0), 0)
+  const sumPts  = allStats.reduce((a, s) => a + (s.pts  ?? 0), 0)
+  const sumTO   = allStats.reduce((a, s) => a + (s.to   ?? 0), 0)
+
+  const efgSeason = sumFGA > 0 ? (sumFGM + 0.5 * sumFGM3) / sumFGA : 0
+  const fg3Season = sumFGA3 > 0 ? sumFGM3 / sumFGA3 : 0
+  const toPerPractice = count > 0 ? sumTO / count : 0
+  const ppsDenom = sumFGA + 0.44 * sumFTA
+  const ppsAvg   = ppsDenom > 0 ? sumPts / ppsDenom : 0
+
+  // Last 5 sessions (most recent)
+  const last5 = practiceSessions.slice(0, 5)
+  const l5Stats = last5.flatMap(s => s.rawStats)
+  const l5FGM  = l5Stats.reduce((a, s) => a + (s.fgm  ?? 0), 0)
+  const l5FGA  = l5Stats.reduce((a, s) => a + (s.fga  ?? 0), 0)
+  const l5FGM3 = l5Stats.reduce((a, s) => a + (s.fgm3 ?? 0), 0)
+  const l5FGA3 = l5Stats.reduce((a, s) => a + (s.fga3 ?? 0), 0)
+  const l5TO   = l5Stats.reduce((a, s) => a + (s.to   ?? 0), 0)
+  const efgLast5  = l5FGA > 0  ? (l5FGM + 0.5 * l5FGM3) / l5FGA  : 0
+  const fg3Last5  = l5FGA3 > 0 ? l5FGM3 / l5FGA3 : 0
+  const toLast5   = last5.length > 0 ? l5TO / last5.length : 0
+
+  const efgTrend = efgLast5 - efgSeason   // positive = improving
+  const fg3Trend = fg3Last5 - fg3Season
+  const toTrend  = toLast5 - toPerPractice // positive = more TOs (bad)
+
+  // Casper Points per session
+  const cpPerSession = practiceSessions.map(s =>
+    s.rawStats.reduce((a, r) => a + (r.charges ?? 0) * 4 + (r.stl ?? 0) * 2 + (r.oreb ?? 0) * 1.5, 0)
+  )
+  const cpAvg = cpPerSession.length > 0 ? cpPerSession.reduce((a, b) => a + b, 0) / cpPerSession.length : 0
+
+  // ── Team Records ──────────────────────────────────────────────────────────
+  const totalW = allStats.reduce((a, s) => a + (s.w ?? 0), 0)
+  const totalL = allStats.reduce((a, s) => a + (s.l ?? 0), 0)
+
+  // Simple streak: check last N sessions in order
+  let streakN = 0
+  let streakIsW = true
+  for (const sess of practiceSessions) {
+    const sessW = sess.rawStats.reduce((a, s) => a + (s.w ?? 0), 0)
+    const sessL = sess.rawStats.reduce((a, s) => a + (s.l ?? 0), 0)
+    if (streakN === 0) {
+      streakIsW = sessW >= sessL
+      streakN = 1
+    } else {
+      const isW = sessW >= sessL
+      if (isW === streakIsW) streakN++
+      else break
+    }
+  }
+
+  // ── Shot Zones ───────────────────────────────────────────────────────────
+  // Map stats to approximate court zones
+  const layupMade = allStats.reduce((a, s) => a + (s.layupsMade ?? 0), 0)
+  const layupAtt  = allStats.reduce((a, s) => a + (s.layupsAtt  ?? 0), 0)
+  const fg2Made   = sumFGM - sumFGM3 - layupMade
+  const fg2Att    = sumFGA - sumFGA3 - layupAtt
+  const t3Made    = allStats.reduce((a, s) => a + (s.t3fgm ?? 0), 0)
+  const t3Att     = allStats.reduce((a, s) => a + (s.t3fga ?? 0), 0)
+  const wing3Made = sumFGM3 - t3Made
+  const wing3Att  = sumFGA3 - t3Att
+
+  // SVG coords (viewBox 400×230, basket at 200,210)
+  const shotZones = [
+    { x: 200, y: 195, made: layupMade, att: layupAtt },        // paint / layups
+    { x: 200, y: 145, made: Math.max(0, fg2Made), att: Math.max(0, fg2Att) }, // mid-range
+    { x:  38, y: 160, made: Math.round(t3Made / 2), att: Math.round(t3Att / 2) }, // corner 3 L
+    { x: 362, y: 160, made: Math.round(t3Made / 2), att: Math.round(t3Att / 2) }, // corner 3 R
+    { x: 120, y: 100, made: Math.round(wing3Made / 2), att: Math.round(wing3Att / 2) }, // wing 3 L
+    { x: 280, y: 100, made: Math.round(wing3Made / 2), att: Math.round(wing3Att / 2) }, // wing 3 R
+    { x: 200, y:  70, made: Math.round(wing3Made / 4), att: Math.round(wing3Att / 4) }, // top 3
+  ]
+
+  // ── Player Season Aggregates ──────────────────────────────────────────────
+  interface PlayerRow {
+    id: string; name: string; number: string
+    wins: number; losses: number; sessCount: number
+    fgm: number; fga: number; fgm3: number; fga3: number; ftm: number; fta: number
+    pts: number; oreb: number; dreb: number; ast: number; stl: number; blk: number; to: number
+    charges: number; nftm: number
+  }
+
+  const playerRows = useMemo<PlayerRow[]>(() => {
+    const map = new Map<string, PlayerRow>()
+    for (const sess of practiceSessions) {
+      const sessKey = sess.id
+      void sessKey
+      for (const s of sess.rawStats) {
+        const existing = map.get(s.playerId)
+        const player   = players.get(s.playerId)
+        if (!existing) {
+          map.set(s.playerId, {
+            id: s.playerId, name: player?.name ?? s.playerId.slice(0, 8), number: player?.number ?? '',
+            wins: s.w ?? 0, losses: s.l ?? 0, sessCount: 1,
+            fgm: s.fgm ?? 0, fga: s.fga ?? 0, fgm3: s.fgm3 ?? 0, fga3: s.fga3 ?? 0,
+            ftm: s.ftm ?? 0, fta: s.fta ?? 0,
+            pts: s.pts ?? 0, oreb: s.oreb ?? 0, dreb: s.dreb ?? 0,
+            ast: s.ast ?? 0, stl: s.stl ?? 0, blk: s.blk ?? 0, to: s.to ?? 0,
+            charges: s.charges ?? 0, nftm: s.nftm ?? 0,
+          })
+        } else {
+          existing.wins    += s.w ?? 0
+          existing.losses  += s.l ?? 0
+          existing.sessCount++
+          existing.fgm  += s.fgm  ?? 0; existing.fga  += s.fga  ?? 0
+          existing.fgm3 += s.fgm3 ?? 0; existing.fga3 += s.fga3 ?? 0
+          existing.ftm  += s.ftm  ?? 0; existing.fta  += s.fta  ?? 0
+          existing.pts  += s.pts  ?? 0; existing.oreb += s.oreb ?? 0
+          existing.dreb += s.dreb ?? 0; existing.ast  += s.ast  ?? 0
+          existing.stl  += s.stl  ?? 0; existing.blk  += s.blk  ?? 0
+          existing.to   += s.to   ?? 0; existing.charges += s.charges ?? 0
+          existing.nftm += s.nftm ?? 0
+        }
+      }
+    }
+    return Array.from(map.values())
+  }, [practiceSessions, players])
+
+  function rowEfg(r: PlayerRow)  { return r.fga  > 0 ? (r.fgm + 0.5 * r.fgm3) / r.fga  : -1 }
+  function rowFg3(r: PlayerRow)  { return r.fga3 > 0 ? r.fgm3 / r.fga3 : -1 }
+  function rowFt(r: PlayerRow)   { return r.fta  > 0 ? r.ftm / r.fta : -1 }
+  function rowTs(r: PlayerRow) {
+    const d = 2 * r.fga + 0.44 * r.fta
+    return d > 0 ? r.pts / d : -1
+  }
+  function rowPps(r: PlayerRow) {
+    const d = r.fga + 0.44 * r.fta
+    return d > 0 ? r.pts / d : -1
+  }
+  function rowPer(r: PlayerRow) {
+    return r.pts + 0.4*r.fgm - 0.6*r.fga - 0.4*(r.fta-r.ftm) + 0.7*r.oreb + 0.3*r.dreb + r.stl + r.ast + 0.7*r.blk - 1.2*r.to
+  }
+  function rowCp(r: PlayerRow)  { return r.charges * 4 + r.stl * 2 + r.oreb * 1.5 }
+  function rowTop(r: PlayerRow) { return r.sessCount > 0 ? r.to / r.sessCount : 0 }
+  function rowRep(r: PlayerRow) { return r.sessCount > 0 ? (r.oreb + r.dreb) / r.sessCount : 0 }
+
+  const colGetters: Record<string, (r: PlayerRow) => number> = {
+    num: r => Number(r.number), name: r => 0, wl: r => r.wins - r.losses,
+    efg: rowEfg, fg3: rowFg3, ft: rowFt, ts: rowTs, pps: rowPps,
+    top: rowTop, rep: rowRep, nftm: r => r.nftm, per: rowPer, cp: rowCp,
+  }
+
+  const sortedRows = useMemo(() => {
+    const getter = colGetters[sortCol] ?? rowCp
+    return [...playerRows].sort((a, b) => {
+      const diff = getter(b) - getter(a)
+      return sortAsc ? -diff : diff
+    })
+  }, [playerRows, sortCol, sortAsc])
+
+  function handleSort(col: string) {
+    if (sortCol === col) setSortAsc(a => !a)
+    else { setSortCol(col); setSortAsc(false) }
+  }
+
+  function SortTH({ col, label, right }: { col: string; label: string; right?: boolean }) {
+    const active = sortCol === col
+    return (
+      <th onClick={() => handleSort(col)}
+          style={{
+            fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.08em',
+            color: active ? C.brand : C.muted, fontWeight: active ? 700 : 400,
+            textTransform: 'uppercase', padding: '0 10px 6px 0',
+            textAlign: (right ? 'right' : 'left') as any,
+            borderBottom: `2px solid ${C.border}`,
+            cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap',
+          }}>
+        {label} {active ? (sortAsc ? '▲' : '▼') : ''}
+      </th>
+    )
+  }
+
+  function fmtPct(v: number) { return v < 0 ? '—' : pct(v) }
+
+  // Calendar breakdown
+  const calendarCounts = {
+    red:    chronoPractices.filter(s => s.practiceType === 'Full Contact').length,
+    yellow: chronoPractices.filter(s => s.practiceType === 'Some Contact').length,
+    green:  chronoPractices.filter(s => s.practiceType === 'Non-Contact').length,
+    dark:   chronoPractices.filter(s => !['Full Contact','Some Contact','Non-Contact'].includes(s.practiceType)).length,
+  }
+
+  const firstDate = chronoPractices[0]?.date
+  const sinceLabel = firstDate ? new Date(firstDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'
+
+  const ppsLabel = ppsAvg >= 1.2 ? 'Above avg' : ppsAvg >= 1.0 ? 'Average range' : ppsAvg > 0 ? 'Below avg' : '—'
 
   return (
-    <div className="max-w-4xl mx-auto" style={{ background: 'var(--bg)', minHeight: '100vh', padding: '0 20px 24px', fontFamily: "'Instrument Sans', sans-serif" }}>
-      <div className="flex items-center justify-between" style={{ padding: '12px 0 8px' }}>
+    <div style={{ background: C.cream, minHeight: '100vh', padding: '0 20px 32px', fontFamily: "'Instrument Sans', sans-serif" }}>
+
+      {/* ── Header ── */}
+      <div style={{ padding: '12px 0 6px', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <div>
-          <h1 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 22, fontWeight: 700, color: '#B20000', letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0 }}>
-            PRACTICE STATS
+          <div style={{ fontFamily: HDG_FONT, fontSize: 10, letterSpacing: '0.15em', color: C.muted, textTransform: 'uppercase', marginBottom: 2 }}>
+            Season Dashboard · {activeSeason || '—'} · Every practice, totaled for the season
+          </div>
+          <h1 style={{ fontFamily: NUM_FONT, fontSize: 'clamp(40px, 5vw, 60px)', fontWeight: 900, color: C.brand, textTransform: 'uppercase', margin: 0, lineHeight: 0.95 }}>
+            Practice
           </h1>
-          <p className="text-sm mt-0.5" style={{ color: 'var(--text-dim)' }}>
-            {practices.length} practices · {shootarounds.length} shootarounds
-          </p>
         </div>
-        <div className="flex items-center gap-2">
-          {allSeasons.length > 1 && (
-            <select value={activeSeason} onChange={e => setSeason(e.target.value)}
-                    className="px-3 py-2 rounded-lg text-sm font-semibold outline-none"
-                    style={{ background: 'var(--bg-raised)', color: 'var(--text)', border: '1px solid var(--border)' }}>
-              {allSeasons.map(s => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-          )}
-          {allSeasons.length === 1 && (
-            <span className="text-sm font-bold px-3 py-2 rounded-lg"
-                  style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>
-              {activeSeason}
-            </span>
-          )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10 }}>
+          {/* VARSITY / JV toggle */}
+          {(['varsity', 'jv'] as const).map(l => (
+            <button key={l} onClick={() => setLevel(l)}
+                    style={{
+                      fontFamily: HDG_FONT, fontSize: 11, fontWeight: 700,
+                      letterSpacing: '0.08em', textTransform: 'uppercase',
+                      padding: '6px 14px', borderRadius: 4, cursor: 'pointer',
+                      border: `1px solid ${C.brand}`,
+                      background: level === l ? C.brand : 'transparent',
+                      color: level === l ? '#fff' : C.brand,
+                    }}>
+              {l.toUpperCase()}
+            </button>
+          ))}
           {canEdit && (
             <button onClick={() => setShowAdd(true)}
-                    className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
-                    style={{ background: 'var(--brand)' }}>
-              + Enter Practice
+                    style={{ marginLeft: 8, fontFamily: HDG_FONT, fontSize: 11, fontWeight: 700,
+                             letterSpacing: '0.06em', padding: '6px 14px', borderRadius: 4,
+                             background: C.brand, color: '#fff', border: 'none', cursor: 'pointer' }}>
+              + ENTER PRACTICE
             </button>
           )}
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-1 mb-5 p-1 rounded" style={{ background: 'var(--bg-raised)', width: 'fit-content' }}>
-        {(['practice', 'shootaround'] as const).map(t => (
-          <button key={t} onClick={() => setTab(t)}
-                  className="px-4 py-1.5 rounded text-sm font-semibold transition-colors capitalize"
-                  style={{
-                    background: tab === t ? 'var(--bg-card)' : 'transparent',
-                    color: tab === t ? 'var(--brand)' : 'var(--text-dim)',
-                    boxShadow: tab === t ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-                  }}>
-            {t === 'practice' ? `Practices (${practices.length})` : `Shootarounds (${shootarounds.length})`}
-          </button>
-        ))}
-      </div>
-
-      {activeSessions.length === 0 ? (
+      {level === 'jv' ? (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 200, gap: 8 }}>
+          <span style={{ fontFamily: HDG_FONT, fontSize: 13, color: C.muted, letterSpacing: '0.08em' }}>NO JV DATA AVAILABLE</span>
+        </div>
+      ) : count === 0 ? (
         <EmptyState onAdd={canEdit ? () => setShowAdd(true) : undefined} />
       ) : (
         <>
-          <TeamSeasonCard sessions={activeSessions} />
-          <PlayerRankingsCard sessions={activeSessions} players={players} />
+          {/* ── KPI Row ── */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 8, marginBottom: 12 }}>
 
-          <div className="rounded overflow-hidden" style={CARD_STYLE}>
-            <div className="px-4 py-3 border-b flex items-center justify-between"
-                 style={{ borderColor: 'var(--border)', background: 'var(--bg-raised)' }}>
-              <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-muted)', fontFamily: "'Oswald', sans-serif" }}>SESSION LOG</span>
-              <span className="text-xs" style={{ color: 'var(--text-dim)' }}>{activeSessions.length} sessions</span>
+            {/* Tile 1: Last Grade (garnet) */}
+            <div style={{ background: C.brand, borderRadius: 5, padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 90 }}>
+              <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase' }}>
+                Last Practice Grade
+              </div>
+              <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 'clamp(18px, 2vw, 26px)', color: '#fff', lineHeight: 1.1, margin: '6px 0 4px' }}>
+                {lastGrade != null ? `${lastGrade} · ${lastGradeInfo?.label ?? ''}` : '—'}
+              </div>
+              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.6)' }}>
+                {lastSession ? `${lastSession.sessionName}, ${niceDate(lastSession.date).split(', ').slice(0,1)[0]} ${niceDate(lastSession.date).split(', ').slice(-1)[0]}` : '—'}
+              </div>
             </div>
-            {activeSessions.map(s => (
-              <SessionRow key={s.id} session={s} onClick={() => setSelected(s)} />
-            ))}
+
+            {/* Tile 2: Casper Points */}
+            <div style={{ ...CARD, padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 90 }}>
+              <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', color: C.muted, textTransform: 'uppercase' }}>Casper Points</div>
+              <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 'clamp(26px, 3vw, 40px)', color: C.text, lineHeight: 1 }}>
+                {fmt(cpAvg, 1)}
+              </div>
+              <div style={{ fontSize: 10, color: C.muted }}>Season avg {fmt(cpAvg, 1)}</div>
+            </div>
+
+            {/* Tile 3: EFG% */}
+            <div style={{ ...CARD, padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 90 }}>
+              <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', color: C.muted, textTransform: 'uppercase' }}>EFG%</div>
+              <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 'clamp(22px, 2.5vw, 36px)', color: C.text, lineHeight: 1 }}>
+                {efgLast5 > 0 ? pct(efgLast5) : '—'}
+                {efgTrend !== 0 && efgLast5 > 0 && (
+                  <span style={{ fontSize: 14, marginLeft: 4, color: efgTrend > 0 ? '#16A34A' : '#DC2626' }}>
+                    {efgTrend > 0 ? '▲' : '▼'}
+                  </span>
+                )}
+              </div>
+              <div style={{ fontSize: 10, color: C.muted }}>vs last 5 practices</div>
+            </div>
+
+            {/* Tile 4: 3FG% */}
+            <div style={{ ...CARD, padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 90 }}>
+              <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', color: C.muted, textTransform: 'uppercase' }}>3FG%</div>
+              <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 'clamp(22px, 2.5vw, 36px)', color: C.text, lineHeight: 1 }}>
+                {fg3Last5 > 0 ? pct(fg3Last5) : '—'}
+                {fg3Trend !== 0 && fg3Last5 > 0 && (
+                  <span style={{ fontSize: 14, marginLeft: 4, color: fg3Trend > 0 ? '#16A34A' : '#DC2626' }}>
+                    {fg3Trend > 0 ? '▲' : '▼'}
+                  </span>
+                )}
+              </div>
+              <div style={{ fontSize: 10, color: C.muted }}>vs last 5 practices</div>
+            </div>
+
+            {/* Tile 5: TO / Practice */}
+            <div style={{ ...CARD, padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 90 }}>
+              <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', color: C.muted, textTransform: 'uppercase' }}>TO / Practice</div>
+              <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 'clamp(22px, 2.5vw, 36px)', color: C.text, lineHeight: 1 }}>
+                {fmt(toLast5, 1)}
+                {toTrend !== 0 && (
+                  <span style={{ fontSize: 14, marginLeft: 4, color: toTrend > 0 ? '#DC2626' : '#16A34A' }}>
+                    {toTrend > 0 ? '▲' : '▼'}
+                  </span>
+                )}
+              </div>
+              <div style={{ fontSize: 10, color: C.muted }}>Up is bad here</div>
+            </div>
+
+            {/* Tile 6: Live Play PPS */}
+            <div style={{ ...CARD, padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 90 }}>
+              <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', color: C.muted, textTransform: 'uppercase' }}>Live Play PPS</div>
+              <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 'clamp(22px, 2.5vw, 36px)', color: C.text, lineHeight: 1 }}>
+                {ppsAvg > 0 ? fmt(ppsAvg, 2) : '—'}
+              </div>
+              <div style={{ fontSize: 10, color: C.muted }}>{ppsLabel}</div>
+            </div>
+          </div>
+
+          {/* ── Two-Column Middle ── */}
+          <div style={{ display: 'grid', gridTemplateColumns: '58fr 42fr', gap: 12, marginBottom: 12 }}>
+
+            {/* Left: Practice Level */}
+            <div style={{ ...CARD, padding: '14px 16px' }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4 }}>
+                <span style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 700, color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                  Practice Level
+                </span>
+              </div>
+              <div style={{ fontSize: 10, color: C.muted, marginBottom: 10, fontFamily: HDG_FONT, letterSpacing: '0.04em' }}>
+                Overall practice grade · 1 Reset · 3 Up and Down · 5 Championship standard
+              </div>
+
+              <LevelChart sessions={practiceSessions} />
+
+              {/* Team record tiles */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 12 }}>
+                {[
+                  { label: 'TEAM GARNET', borderColor: C.brand, w: totalW, l: totalL },
+                  { label: 'TEAM GREY',   borderColor: C.muted, w: totalL, l: totalW },
+                ].map(({ label, borderColor, w, l }) => (
+                  <div key={label} style={{ ...CARD, borderLeft: `3px solid ${borderColor}`, padding: '10px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div>
+                      <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', color: borderColor, textTransform: 'uppercase', marginBottom: 2 }}>{label}</div>
+                      <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 28, color: C.text, lineHeight: 1 }}>{w}-{l}</div>
+                    </div>
+                    <div style={{
+                      fontFamily: HDG_FONT, fontSize: 11, fontWeight: 700,
+                      background: '#1F2937', color: '#fff',
+                      padding: '2px 7px', borderRadius: 3, letterSpacing: '0.04em',
+                    }}>
+                      {streakIsW && label.includes('GARNET') ? `W${streakN}` : !streakIsW && label.includes('GREY') ? `W${streakN}` : 'L1'}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Season Calendar */}
+              <div style={{ marginTop: 14 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
+                  <span style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.12em', color: C.muted, textTransform: 'uppercase' }}>
+                    Season Calendar · Since {sinceLabel}
+                  </span>
+                  <span style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 16, color: C.brand }}>
+                    {count} practices so far
+                  </span>
+                </div>
+                {/* Color bar */}
+                <div style={{ display: 'flex', height: 10, borderRadius: 3, overflow: 'hidden', gap: 1 }}>
+                  {chronoPractices.map((s, i) => (
+                    <div key={i} style={{ flex: 1, background: typeColor(s.practiceType) }} title={s.sessionName} />
+                  ))}
+                </div>
+                {/* Legend */}
+                <div style={{ display: 'flex', gap: 16, marginTop: 8, flexWrap: 'wrap' }}>
+                  {[
+                    { color: '#DC2626', label: 'High intensity', n: calendarCounts.red,    tag: 'RED' },
+                    { color: '#D97706', label: 'Moderate',       n: calendarCounts.yellow, tag: 'YELLOW' },
+                    { color: '#16A34A', label: 'Off days',       n: calendarCounts.green,  tag: 'GREEN' },
+                    { color: '#374151', label: 'Game days',      n: calendarCounts.dark,   tag: 'SHOOTAROUND' },
+                  ].map(({ color, label, n, tag }) => n > 0 ? (
+                    <div key={tag} style={{ display: 'flex', alignItems: 'flex-start', gap: 5 }}>
+                      <div style={{ width: 10, height: 10, background: color, borderRadius: 2, marginTop: 1, flexShrink: 0 }} />
+                      <div>
+                        <div style={{ fontFamily: HDG_FONT, fontSize: 9, color, letterSpacing: '0.08em', textTransform: 'uppercase' }}>{tag}</div>
+                        <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 20, color: C.text, lineHeight: 1 }}>{n}</div>
+                        <div style={{ fontSize: 9, color: C.muted }}>{label}</div>
+                      </div>
+                    </div>
+                  ) : null)}
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Shot Chart */}
+            <div style={{ ...CARD, padding: '14px 16px' }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4 }}>
+                <span style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 700, color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                  Team Shot Chart
+                </span>
+                <span style={{ fontFamily: NUM_FONT, fontWeight: 700, fontSize: 14, color: C.sub }}>
+                  {sumFGA > 0 ? pct(sumFGM / sumFGA) : '—'} · {sumFGA} FG
+                </span>
+              </div>
+
+              <CourtSVG zones={shotZones} />
+
+              {/* Legend */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, justifyContent: 'center' }}>
+                <span style={{ fontSize: 9, fontFamily: HDG_FONT, color: C.muted }}>Cold</span>
+                {['#F5F0E8','#FECACA','#F87171','#EF4444','#B20000'].map((c, i) => (
+                  <div key={i} style={{ width: 14, height: 8, background: c, borderRadius: 1 }} />
+                ))}
+                <span style={{ fontSize: 9, fontFamily: HDG_FONT, color: C.muted }}>Hot · size = volume</span>
+              </div>
+            </div>
+          </div>
+
+          {/* ── Season Player Stats Table ── */}
+          <div style={{ ...CARD, padding: '14px 16px' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 12 }}>
+              <span style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 700, color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                Season Player Stats
+              </span>
+              <span style={{ fontSize: 10, color: C.muted }}>
+                Click a player to see sessions · tap a column to sort · sorted by {sortCol.toUpperCase()}
+              </span>
+            </div>
+
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>
+                <thead>
+                  <tr>
+                    <th style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase',
+                                 padding: '0 10px 6px 0', textAlign: 'left', borderBottom: `2px solid ${C.border}`, letterSpacing: '0.08em' }}>#</th>
+                    <SortTH col="name" label="Player" />
+                    <SortTH col="wl"   label="W-L" />
+                    <SortTH col="efg"  label="EFG%" right />
+                    <SortTH col="fg3"  label="3FG%" right />
+                    <SortTH col="ft"   label="FT%"  right />
+                    <SortTH col="ts"   label="TS%"  right />
+                    <SortTH col="pps"  label="PPS"  right />
+                    <SortTH col="top"  label="TO/P" right />
+                    <SortTH col="rep"  label="REB/P" right />
+                    <SortTH col="nftm" label="Clutch FT" right />
+                    <SortTH col="per"  label="PER"  right />
+                    <SortTH col="cp"   label="CP Total" right />
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedRows.map(r => {
+                    const efg = rowEfg(r), fg3 = rowFg3(r), ft = rowFt(r), ts = rowTs(r)
+                    const pps = rowPps(r), top = rowTop(r), rep = rowRep(r), per = rowPer(r)
+                    const cp  = rowCp(r)
+                    const tdS: React.CSSProperties = {
+                      padding: '7px 10px 7px 0', borderBottom: `1px solid ${C.border}`,
+                      fontSize: 12, color: C.text, textAlign: 'right',
+                      fontFamily: NUM_FONT, fontWeight: 700,
+                    }
+                    return (
+                      <tr key={r.id}
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => {
+                            const sess = practiceSessions.find(s => s.rawStats.some(st => st.playerId === r.id))
+                            if (sess) setSelected(sess)
+                          }}
+                          onMouseEnter={e => e.currentTarget.style.background = C.phaseBg}
+                          onMouseLeave={e => e.currentTarget.style.background = ''}>
+                        <td style={{ ...tdS, textAlign: 'left', fontSize: 11, color: C.muted, fontWeight: 400, fontFamily: 'inherit' }}>{r.number}</td>
+                        <td style={{ ...tdS, textAlign: 'left', color: C.brand, fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: 13 }}>{r.name}</td>
+                        <td style={{ ...tdS, fontFamily: NUM_FONT }}>{r.wins}-{r.losses}</td>
+                        <td style={tdS}>{fmtPct(efg)}</td>
+                        <td style={tdS}>{fmtPct(fg3)}</td>
+                        <td style={tdS}>{fmtPct(ft)}</td>
+                        <td style={tdS}>{fmtPct(ts)}</td>
+                        <td style={tdS}>{pps >= 0 ? fmt(pps, 2) : '—'}</td>
+                        <td style={tdS}>{fmt(top, 1)}</td>
+                        <td style={tdS}>{fmt(rep, 1)}</td>
+                        <td style={tdS}>{r.nftm > 0 ? `${r.nftm} made` : '—'}</td>
+                        <td style={{ ...tdS, color: perColor(per) }}>{fmt(per, 1)}</td>
+                        <td style={{ ...tdS, color: C.brand, fontWeight: 900 }}>{fmt(cp, 1)}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         </>
       )}
@@ -591,14 +911,16 @@ export default function PracticeStatsPage() {
 
 function EmptyState({ onAdd }: { onAdd?: () => void }) {
   return (
-    <div className="flex flex-col items-center justify-center py-24 gap-4">
-      <span className="text-5xl" style={{ color: 'var(--text-dim)' }}>📋</span>
-      <p className="text-lg font-bold" style={{ color: 'var(--text)' }}>No practice stats yet</p>
-      <p className="text-sm" style={{ color: 'var(--text-dim)' }}>Enter a practice session to get started</p>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 240, gap: 12 }}>
+      <span style={{ fontSize: 48, color: C.muted }}>📋</span>
+      <p style={{ fontFamily: HDG_FONT, fontSize: 16, fontWeight: 700, color: C.text, margin: 0, letterSpacing: '0.04em' }}>NO PRACTICE STATS YET</p>
+      <p style={{ fontSize: 13, color: C.muted, margin: 0 }}>Enter a practice session to get started</p>
       {onAdd && (
-        <button onClick={onAdd} className="mt-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white"
-                style={{ background: 'var(--brand)' }}>
-          + Enter Practice
+        <button onClick={onAdd}
+                style={{ marginTop: 8, padding: '10px 20px', borderRadius: 5, background: C.brand,
+                         color: '#fff', border: 'none', cursor: 'pointer', fontFamily: HDG_FONT,
+                         fontWeight: 700, letterSpacing: '0.06em', fontSize: 12 }}>
+          + ENTER PRACTICE
         </button>
       )}
     </div>
@@ -607,9 +929,8 @@ function EmptyState({ onAdd }: { onAdd?: () => void }) {
 
 function PageLoading() {
   return (
-    <div className="flex items-center justify-center min-h-96">
-      <div className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin"
-           style={{ borderColor: 'var(--brand)', borderTopColor: 'transparent' }} />
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
+      <div style={{ width: 32, height: 32, border: `2px solid ${C.brand}`, borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
     </div>
   )
 }
