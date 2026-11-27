@@ -17,6 +17,7 @@ import CalendarPage from './pages/CalendarPage'
 import MessagesPage from './pages/MessagesPage'
 import PlaceholderPage from './pages/PlaceholderPage'
 import CoachToolsPage from './pages/CoachToolsPage'
+import ProgramDashboardPage from './pages/ProgramDashboardPage'
 
 function Router() {
   const { currentUser, isLoading } = useAuth()
@@ -38,7 +39,8 @@ function Router() {
         <Route index element={<Navigate to={defaultRoute} replace />} />
 
         {/* Staff routes */}
-        <Route path="/coach"     element={<CoachToolsPage />} />
+        <Route path="/coach"     element={<ProgramDashboardPage />} />
+        <Route path="/tools"     element={<CoachToolsPage />} />
         <Route path="/roster"    element={<RosterPage />} />
         <Route path="/games"     element={<GamesPage />} />
         <Route path="/practice"  element={<PracticeStatsPage />} />

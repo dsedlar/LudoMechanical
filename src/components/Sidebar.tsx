@@ -4,7 +4,7 @@ import { isStaff } from '../types'
 import {
   LayoutDashboard, Users, Trophy, ClipboardList, BarChart2,
   MessageSquare, Calendar, FolderOpen, Settings,
-  Target, Dumbbell, Activity, GraduationCap, Home,
+  Target, Dumbbell, Activity, GraduationCap, Home, Wrench,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -13,6 +13,7 @@ interface NavItem { to: string; label: string; Icon: LucideIcon }
 function staffNav(): NavItem[] {
   return [
     { to: '/coach',     label: 'Dashboard', Icon: LayoutDashboard },
+    { to: '/tools',     label: 'Tools',     Icon: Wrench          },
     { to: '/roster',    label: 'Roster',    Icon: Users           },
     { to: '/games',     label: 'Games',     Icon: Trophy          },
     { to: '/practice',  label: 'Practice',  Icon: ClipboardList   },
