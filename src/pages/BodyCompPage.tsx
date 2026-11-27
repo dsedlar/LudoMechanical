@@ -34,7 +34,7 @@ function segColor(pct: number): string {
 // ── Stat Cell ─────────────────────────────────────────────────────────────────
 function StatCell({ label, value, unit, color }: { label: string; value: string; unit?: string; color?: string }) {
   return (
-    <div className="rounded-xl p-3 text-center" style={{ background: 'var(--bg-raised)' }}>
+    <div className="rounded p-3 text-center" style={{ background: 'var(--bg-raised)' }}>
       <div className="text-xs font-bold tracking-wider mb-1" style={{ color: 'var(--text-dim)' }}>{label}</div>
       <div className="text-lg font-black" style={{ color: color ?? '#fff' }}>{value}</div>
       {unit && <div className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>{unit}</div>}
@@ -68,7 +68,7 @@ function TestDetailModal({ test, playerName, onClose }: {
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
          style={{ background: 'rgba(0,0,0,0.75)' }}
          onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="w-full sm:max-w-lg max-h-[92vh] flex flex-col rounded-t-3xl sm:rounded-2xl overflow-hidden"
+      <div className="w-full sm:max-w-lg max-h-[92vh] flex flex-col rounded-t-3xl sm:rounded overflow-hidden"
            style={{ background: 'var(--bg-card)' }}>
         <div className="px-5 pt-5 pb-4 border-b flex items-start justify-between"
              style={{ borderColor: '#0C1D34' }}>
@@ -111,7 +111,7 @@ function TestDetailModal({ test, playerName, onClose }: {
           {/* Segmental */}
           <div>
             <p className="text-xs font-bold tracking-wider mb-3" style={{ color: 'var(--text-dim)' }}>SEGMENTAL LEAN MASS (% of norm)</p>
-            <div className="rounded-xl p-4 space-y-3" style={{ background: 'var(--bg-raised)' }}>
+            <div className="rounded p-4 space-y-3" style={{ background: 'var(--bg-raised)' }}>
               <SegBar label="Right Arm" pct={test.rightArm.percentage} />
               <SegBar label="Left Arm"  pct={test.leftArm.percentage} />
               <SegBar label="Trunk"     pct={test.trunk.percentage} />
@@ -134,7 +134,7 @@ function TestDetailModal({ test, playerName, onClose }: {
           </div>
 
           {test.notes && (
-            <div className="rounded-xl p-3" style={{ background: 'var(--bg-raised)' }}>
+            <div className="rounded p-3" style={{ background: 'var(--bg-raised)' }}>
               <div className="text-xs font-bold tracking-wider mb-1" style={{ color: 'var(--text-dim)' }}>NOTES</div>
               <p className="text-sm text-white">{test.notes}</p>
             </div>
@@ -142,7 +142,7 @@ function TestDetailModal({ test, playerName, onClose }: {
         </div>
 
         <div className="px-5 py-4 border-t" style={{ borderColor: '#0C1D34' }}>
-          <button onClick={onClose} className="w-full py-3 rounded-xl text-sm font-bold"
+          <button onClick={onClose} className="w-full py-3 rounded text-sm font-bold"
                   style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Close</button>
         </div>
       </div>
@@ -190,17 +190,17 @@ function TeamSummary({ tests }: { tests: InBodyTest[] }) {
 
   return (
     <div className="grid grid-cols-3 gap-3 mb-5">
-      <div className="rounded-xl p-3 text-center" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
+      <div className="rounded p-3 text-center" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
         <div className="text-xs font-bold tracking-wider mb-1" style={{ color: 'var(--text-dim)' }}>AVG WEIGHT</div>
         <div className="text-lg font-black text-white">{fmt1(avgWt)}</div>
         <div className="text-xs" style={{ color: 'var(--text-dim)' }}>lbs</div>
       </div>
-      <div className="rounded-xl p-3 text-center" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
+      <div className="rounded p-3 text-center" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
         <div className="text-xs font-bold tracking-wider mb-1" style={{ color: 'var(--text-dim)' }}>AVG SMM</div>
         <div className="text-lg font-black text-white">{fmt1(avgSMM)}</div>
         <div className="text-xs" style={{ color: 'var(--text-dim)' }}>lbs</div>
       </div>
-      <div className="rounded-xl p-3 text-center" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
+      <div className="rounded p-3 text-center" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
         <div className="text-xs font-bold tracking-wider mb-1" style={{ color: 'var(--text-dim)' }}>AVG BODY FAT</div>
         <div className="text-lg font-black" style={{ color: bfColor(avgBF) }}>{fmt1(avgBF)}%</div>
         <div className="text-xs" style={{ color: 'var(--text-dim)' }}>{latests.length} players</div>
@@ -224,15 +224,15 @@ export default function BodyCompPage() {
   if (error) return <ErrorState msg={error} onRetry={reload} />
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6">
+    <div className="max-w-4xl mx-auto" style={{ background: 'var(--bg)', minHeight: '100vh', padding: '0 20px 24px', fontFamily: "'Instrument Sans', sans-serif" }}>
       <div className="flex items-center justify-between mb-5">
         <div>
-          <h1 className="text-2xl font-black text-white">Body Composition</h1>
+          <h1 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 22, fontWeight: 700, color: '#B20000', letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0, paddingTop: 12 }}>BODY COMPOSITION</h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--text-dim)' }}>InBody test history</p>
         </div>
         {canStaff && (
           <button onClick={() => setShowAdd(true)}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
+                  className="px-4 py-2 rounded text-sm font-semibold text-white"
                   style={{ background: '#3B82F6' }}>
             + Add Test
           </button>
@@ -244,7 +244,7 @@ export default function BodyCompPage() {
       ) : (
         <>
           {canStaff && <TeamSummary tests={tests} />}
-          <div className="rounded-2xl overflow-hidden"
+          <div className="rounded overflow-hidden"
                style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
             <div className="px-4 py-3 border-b flex items-center justify-between"
                  style={{ borderColor: '#0C1D34' }}>
@@ -284,7 +284,7 @@ function EmptyState({ onAdd }: { onAdd?: () => void }) {
       <p className="text-lg font-bold text-white">No InBody tests yet</p>
       <p className="text-sm" style={{ color: 'var(--text-dim)' }}>Record body composition data from InBody scans</p>
       {onAdd && (
-        <button onClick={onAdd} className="mt-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white"
+        <button onClick={onAdd} className="mt-2 px-5 py-2.5 rounded text-sm font-bold text-white"
                 style={{ background: '#3B82F6' }}>+ Add Test</button>
       )}
     </div>
@@ -304,7 +304,7 @@ function ErrorState({ msg, onRetry }: { msg: string; onRetry: () => void }) {
       <span className="text-4xl">⚠️</span>
       <p className="font-bold text-white">Could not load tests</p>
       <p className="text-sm" style={{ color: 'var(--text-dim)' }}>{msg}</p>
-      <button onClick={onRetry} className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
+      <button onClick={onRetry} className="px-4 py-2 rounded text-sm font-semibold text-white"
               style={{ background: '#3B82F6' }}>Retry</button>
     </div>
   )

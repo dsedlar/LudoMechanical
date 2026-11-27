@@ -47,7 +47,7 @@ function DayCell({ date, isSelected, isToday, dayEvents, onClick }: {
 
   return (
     <button onClick={onClick}
-            className="flex flex-col items-center gap-1 py-2 rounded-xl transition-colors"
+            className="flex flex-col items-center gap-1 py-2 rounded transition-colors"
             style={{ background: isSelected ? '#B20000' : isToday ? '#B200001A' : 'transparent' }}>
       <span className="text-sm font-bold leading-none"
             style={{ color: isSelected ? '#fff' : isToday ? '#B20000' : isCurrentMonth ? 'var(--text)' : 'var(--text-dim)' }}>
@@ -77,7 +77,7 @@ function EventRow({ event, onClick }: { event: CalendarEvent; onClick: () => voi
       <div className="w-1 self-stretch rounded-full flex-shrink-0" style={{ background: intMeta.colorHex }} />
 
       {/* Type icon */}
-      <div className="w-9 h-9 flex items-center justify-center rounded-xl flex-shrink-0"
+      <div className="w-9 h-9 flex items-center justify-center rounded flex-shrink-0"
            style={{ background: intMeta.colorHex + '33' }}>
         <span className="text-base">{typeMeta.icon}</span>
       </div>
@@ -112,7 +112,7 @@ function EventDetailSheet({ event, canEdit, onEdit, onClose }: {
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
          style={{ background: 'rgba(0,0,0,0.80)' }}
          onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl overflow-hidden"
+      <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded overflow-hidden"
            style={{ background: 'var(--bg-card)' }}>
 
         {/* Hero */}
@@ -120,7 +120,7 @@ function EventDetailSheet({ event, canEdit, onEdit, onClose }: {
           <button onClick={onClose}
                   className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full text-sm"
                   style={{ background: 'rgba(0,0,0,0.3)', color: '#fff' }}>×</button>
-          <div className="w-14 h-14 flex items-center justify-center rounded-2xl mb-3"
+          <div className="w-14 h-14 flex items-center justify-center rounded mb-3"
                style={{ background: intMeta.colorHex + '55' }}>
             <span className="text-3xl">{typeMeta.icon}</span>
           </div>
@@ -182,7 +182,7 @@ function EventDetailSheet({ event, canEdit, onEdit, onClose }: {
         {canEdit && (
           <div className="px-5 py-4 border-t" style={{ borderColor: 'var(--border)' }}>
             <button onClick={onEdit}
-                    className="w-full py-3 rounded-xl text-sm font-bold text-white"
+                    className="w-full py-3 rounded text-sm font-bold text-white"
                     style={{ background: '#B20000' }}>
               Edit Event
             </button>
@@ -266,14 +266,14 @@ export default function CalendarPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 space-y-4">
+    <div className="max-w-2xl mx-auto space-y-4" style={{ background: 'var(--bg)', minHeight: '100vh', padding: '0 20px 24px', fontFamily: "'Instrument Sans', sans-serif" }}>
 
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-black" style={{ color: 'var(--text)', fontFamily: 'var(--font-compressed)' }}>CALENDAR</h1>
+        <h1 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 22, fontWeight: 700, color: '#B20000', letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0, paddingTop: 12 }}>CALENDAR</h1>
         {canEdit && (
           <button onClick={() => openAdd(selectedDay)}
-                  className="px-4 py-2 rounded-xl text-sm font-bold text-white flex items-center gap-2"
+                  className="px-4 py-2 rounded text-sm font-bold text-white flex items-center gap-2"
                   style={{ background: '#B20000' }}>
             <span>+</span> Add
           </button>
@@ -281,7 +281,7 @@ export default function CalendarPage() {
       </div>
 
       {/* Month nav */}
-      <div className="rounded-2xl p-4 space-y-3" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
+      <div className="rounded p-4 space-y-3" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
         <div className="flex items-center justify-between">
           <button onClick={prevMonth} className="w-9 h-9 flex items-center justify-center rounded-full text-lg font-bold"
                   style={{ color: 'var(--text-muted)', background: 'var(--bg-raised)' }}>‹</button>
@@ -322,7 +322,7 @@ export default function CalendarPage() {
       </div>
 
       {/* Selected day events */}
-      <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid var(--border)', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
+      <div className="rounded overflow-hidden" style={{ border: '1px solid var(--border)', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
         {/* Day header */}
         <div className="flex items-center justify-between px-4 py-3"
              style={{ background: 'var(--bg-raised)', borderBottom: '1px solid var(--border)' }}>
@@ -336,7 +336,7 @@ export default function CalendarPage() {
           </div>
           {canEdit && (
             <button onClick={() => openAdd(selectedDay)}
-                    className="text-xs font-bold px-3 py-1.5 rounded-lg"
+                    className="text-xs font-bold px-3 py-1.5 rounded"
                     style={{ color: '#B20000', background: '#B200001A' }}>
               + Event
             </button>
@@ -416,7 +416,7 @@ function UpcomingStrip({ events, today, selectedDay, onSelect }: {
   if (upcoming.length === 0) return null
 
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid var(--border)', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
+    <div className="rounded overflow-hidden" style={{ border: '1px solid var(--border)', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
       <div className="px-4 py-3 border-b" style={{ background: 'var(--bg-raised)', borderColor: 'var(--border)' }}>
         <span className="text-sm font-bold" style={{ color: 'var(--text)' }}>Upcoming</span>
       </div>
@@ -430,7 +430,7 @@ function UpcomingStrip({ events, today, selectedDay, onSelect }: {
                     style={{ borderBottom: '1px solid var(--border)' }}>
               <div className="w-1 self-stretch rounded-full flex-shrink-0 min-h-[36px]"
                    style={{ background: intMeta.colorHex }} />
-              <div className="w-9 h-9 flex items-center justify-center rounded-xl flex-shrink-0"
+              <div className="w-9 h-9 flex items-center justify-center rounded flex-shrink-0"
                    style={{ background: intMeta.colorHex + '33' }}>
                 <span>{typeMeta.icon}</span>
               </div>

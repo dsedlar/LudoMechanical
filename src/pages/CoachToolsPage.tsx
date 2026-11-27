@@ -1385,7 +1385,7 @@ export default function CoachToolsPage() {
   }
 
   return (
-    <div className="px-4 py-6 max-w-7xl mx-auto">
+    <div className="max-w-7xl mx-auto" style={{ background: 'var(--bg)', minHeight: '100vh', padding: '0 20px 24px', fontFamily: "'Instrument Sans', sans-serif" }}>
 
       {/* Greeting — always full width */}
       <div className="mb-5 max-w-2xl lg:max-w-none">

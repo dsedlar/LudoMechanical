@@ -75,7 +75,7 @@ function MessageCard({ msg, currentUserId, canManage, onOpenThread, onPin, onDel
   const isNew = Date.now() - new Date(msg.createdAt).getTime() < 86400000
 
   return (
-    <div className="rounded-2xl overflow-hidden relative"
+    <div className="rounded overflow-hidden relative"
          style={{ background: 'var(--bg-card)', border: `1px solid ${msg.pinned ? '#B2000044' : '#0C1D34'}` }}>
 
       {/* Pinned indicator */}
@@ -110,12 +110,12 @@ function MessageCard({ msg, currentUserId, canManage, onOpenThread, onPin, onDel
           {(canManage || mine) && (
             <div className="relative">
               <button onClick={() => setShowMenu(v => !v)}
-                      className="w-7 h-7 flex items-center justify-center rounded-lg text-sm"
+                      className="w-7 h-7 flex items-center justify-center rounded text-sm"
                       style={{ color: 'var(--text-dim)', background: showMenu ? 'var(--bg-raised)' : 'transparent' }}>
                 ⋯
               </button>
               {showMenu && (
-                <div className="absolute right-0 top-8 z-20 rounded-xl overflow-hidden shadow-xl min-w-[140px]"
+                <div className="absolute right-0 top-8 z-20 rounded overflow-hidden shadow-xl min-w-[140px]"
                      style={{ background: 'var(--bg-raised)', border: '1px solid #132340' }}>
                   {(canManage || mine) && (
                     <button onClick={() => { onEdit(); setShowMenu(false) }}
@@ -223,7 +223,7 @@ function ThreadSheet({ msg, currentUser, onClose }: {
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
          style={{ background: 'rgba(0,0,0,0.80)' }}
          onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="w-full sm:max-w-lg h-[90vh] sm:max-h-[80vh] flex flex-col rounded-t-3xl sm:rounded-2xl overflow-hidden"
+      <div className="w-full sm:max-w-lg h-[90vh] sm:max-h-[80vh] flex flex-col rounded-t-3xl sm:rounded overflow-hidden"
            style={{ background: 'var(--bg-card)' }}>
 
         {/* Header */}
@@ -281,7 +281,7 @@ function ThreadSheet({ msg, currentUser, onClose }: {
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendReply() } }}
               placeholder="Write a reply…"
               rows={1}
-              className="w-full px-3 py-2.5 rounded-2xl text-sm text-white outline-none resize-none"
+              className="w-full px-3 py-2.5 rounded text-sm text-white outline-none resize-none"
               style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34', maxHeight: 100 }}
             />
           </div>
@@ -339,7 +339,7 @@ function ComposeModal({ teamId, currentUser, onSaved, onClose }: {
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
          style={{ background: 'rgba(0,0,0,0.80)' }}
          onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-2xl overflow-hidden"
+      <div className="w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded overflow-hidden"
            style={{ background: 'var(--bg-card)' }}>
 
         {/* Header */}
@@ -352,7 +352,7 @@ function ComposeModal({ teamId, currentUser, onSaved, onClose }: {
         <div className="overflow-y-auto flex-1 px-5 py-4 space-y-5">
 
           {/* Author preview */}
-          <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl"
+          <div className="flex items-center gap-3 px-3 py-2.5 rounded"
                style={{ background: 'var(--bg-raised)' }}>
             <Avatar name={currentUser.displayName} role={currentUser.role} />
             <div>
@@ -369,7 +369,7 @@ function ComposeModal({ teamId, currentUser, onSaved, onClose }: {
               onChange={e => setBody(e.target.value)}
               placeholder="What do you want to say to the team?"
               rows={5}
-              className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none resize-none"
+              className="w-full px-3 py-2.5 rounded text-sm text-white outline-none resize-none"
               style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }}
             />
           </div>
@@ -377,7 +377,7 @@ function ComposeModal({ teamId, currentUser, onSaved, onClose }: {
           {/* Audience */}
           <div>
             <p className="text-xs font-bold tracking-wider mb-2" style={{ color: 'var(--text-dim)' }}>WHO CAN SEE THIS?</p>
-            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid #0C1D34' }}>
+            <div className="rounded overflow-hidden" style={{ border: '1px solid #0C1D34' }}>
               <div className="flex items-center gap-3 px-4 py-3 border-b" style={{ borderColor: '#0C1D34' }}>
                 <span style={{ color: '#B20000' }}>🔑</span>
                 <span className="text-sm font-semibold text-white flex-1">Coaches & Admins</span>
@@ -401,7 +401,7 @@ function ComposeModal({ teamId, currentUser, onSaved, onClose }: {
           </div>
 
           {/* Pin toggle */}
-          <label className="flex items-center justify-between cursor-pointer px-4 py-3 rounded-xl"
+          <label className="flex items-center justify-between cursor-pointer px-4 py-3 rounded"
                  style={{ background: 'var(--bg-raised)' }}>
             <div className="flex items-center gap-3">
               <span className="text-base">📌</span>
@@ -423,10 +423,10 @@ function ComposeModal({ teamId, currentUser, onSaved, onClose }: {
 
         {/* Footer */}
         <div className="px-5 py-4 border-t flex gap-3" style={{ borderColor: '#0C1D34' }}>
-          <button onClick={onClose} className="flex-1 py-3 rounded-xl text-sm font-bold"
+          <button onClick={onClose} className="flex-1 py-3 rounded text-sm font-bold"
                   style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Cancel</button>
           <button onClick={handleSave} disabled={!body.trim() || isSaving}
-                  className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
+                  className="flex-1 py-3 rounded text-sm font-bold text-white"
                   style={{ background: body.trim() ? '#B20000' : '#132340' }}>
             {isSaving ? 'Posting…' : 'Post Message'}
           </button>
@@ -462,7 +462,7 @@ function EditMessageModal({ msg, onSaved, onClose }: {
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
          style={{ background: 'rgba(0,0,0,0.80)' }}
          onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="w-full sm:max-w-lg flex flex-col rounded-t-3xl sm:rounded-2xl overflow-hidden"
+      <div className="w-full sm:max-w-lg flex flex-col rounded-t-3xl sm:rounded overflow-hidden"
            style={{ background: 'var(--bg-card)' }}>
         <div className="px-5 pt-5 pb-4 border-b flex items-center justify-between"
              style={{ borderColor: '#0C1D34' }}>
@@ -474,16 +474,16 @@ function EditMessageModal({ msg, onSaved, onClose }: {
             value={body}
             onChange={e => setBody(e.target.value)}
             rows={5}
-            className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none resize-none"
+            className="w-full px-3 py-2.5 rounded text-sm text-white outline-none resize-none"
             style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }}
           />
           {error && <p className="text-sm mt-2" style={{ color: '#EF4444' }}>{error}</p>}
         </div>
         <div className="px-5 pb-5 flex gap-3">
-          <button onClick={onClose} className="flex-1 py-3 rounded-xl text-sm font-bold"
+          <button onClick={onClose} className="flex-1 py-3 rounded text-sm font-bold"
                   style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Cancel</button>
           <button onClick={handleSave} disabled={!body.trim() || isSaving}
-                  className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
+                  className="flex-1 py-3 rounded text-sm font-bold text-white"
                   style={{ background: body.trim() ? '#B20000' : '#132340' }}>
             {isSaving ? 'Saving…' : 'Save Changes'}
           </button>
@@ -501,7 +501,7 @@ function DeleteConfirm({ onConfirm, onCancel, isDeleting }: {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
          style={{ background: 'rgba(0,0,0,0.80)' }}
          onClick={e => e.target === e.currentTarget && onCancel()}>
-      <div className="w-full max-w-sm rounded-2xl p-6 space-y-4"
+      <div className="w-full max-w-sm rounded p-6 space-y-4"
            style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
         <div className="text-center">
           <p className="text-2xl mb-2">🗑️</p>
@@ -511,10 +511,10 @@ function DeleteConfirm({ onConfirm, onCancel, isDeleting }: {
           </p>
         </div>
         <div className="flex gap-3">
-          <button onClick={onCancel} className="flex-1 py-3 rounded-xl text-sm font-bold"
+          <button onClick={onCancel} className="flex-1 py-3 rounded text-sm font-bold"
                   style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Cancel</button>
           <button onClick={onConfirm} disabled={isDeleting}
-                  className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
+                  className="flex-1 py-3 rounded text-sm font-bold text-white"
                   style={{ background: '#EF4444', opacity: isDeleting ? 0.5 : 1 }}>
             {isDeleting ? 'Deleting…' : 'Delete'}
           </button>
@@ -575,19 +575,19 @@ export default function MessagesPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 space-y-4">
+    <div className="max-w-2xl mx-auto space-y-4" style={{ background: 'var(--bg)', minHeight: '100vh', padding: '0 20px 24px', fontFamily: "'Instrument Sans', sans-serif" }}>
 
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-black text-white">Messages</h1>
+          <h1 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 22, fontWeight: 700, color: '#B20000', letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0, paddingTop: 12 }}>MESSAGES</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-dim)' }}>
             {messages.length === 0 ? 'No messages yet' : `${messages.length} message${messages.length !== 1 ? 's' : ''}`}
           </p>
         </div>
         {canPost && (
           <button onClick={() => setShowCompose(true)}
-                  className="px-4 py-2 rounded-xl text-sm font-bold text-white flex items-center gap-2"
+                  className="px-4 py-2 rounded text-sm font-bold text-white flex items-center gap-2"
                   style={{ background: '#B20000' }}>
             <span>+</span> Post
           </button>

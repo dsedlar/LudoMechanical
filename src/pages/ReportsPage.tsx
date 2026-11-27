@@ -68,7 +68,7 @@ function NoteCard({ icon, color, title, placeholder, value, onChange }: {
   value: string; onChange: (v: string) => void
 }) {
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+    <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
       <div className="px-4 py-3 flex items-center justify-between border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="flex items-center gap-2">
           <span className="text-sm">{icon}</span>
@@ -97,7 +97,7 @@ function LeaderboardCard({ icon, title, color, rows, cols }: {
   cols: Array<{ key: string; label: string }>
 }) {
   if (rows.length === 0) return (
-    <div className="rounded-2xl p-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+    <div className="rounded p-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
       <div className="flex items-center gap-2 mb-3">
         <span>{icon}</span>
         <span className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>{title}</span>
@@ -106,7 +106,7 @@ function LeaderboardCard({ icon, title, color, rows, cols }: {
     </div>
   )
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+    <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
       <div className="px-4 py-3 flex items-center gap-2 border-b" style={{ borderColor: 'var(--border)' }}>
         <span>{icon}</span>
         <span className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>{title}</span>
@@ -630,19 +630,19 @@ export default function ReportsPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 space-y-5">
-      <div>
-        <h1 className="text-2xl font-black" style={{ color: 'var(--brand)', fontFamily: 'var(--font-compressed)' }}>PROGRAM REPORT</h1>
+    <div className="max-w-2xl mx-auto space-y-5" style={{ background: 'var(--bg)', minHeight: '100vh', padding: '0 20px 24px', fontFamily: "'Instrument Sans', sans-serif" }}>
+      <div style={{ paddingTop: 12 }}>
+        <h1 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 22, fontWeight: 700, color: '#B20000', letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0 }}>PROGRAM REPORT</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-dim)' }}>Generate a printable 5-page PDF for any date range</p>
       </div>
 
       {/* Date range card */}
-      <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+      <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
         <div className="p-3">
-          <div className="flex gap-1 p-1 rounded-xl" style={{ background: 'var(--bg-raised)' }}>
+          <div className="flex gap-1 p-1 rounded" style={{ background: 'var(--bg-raised)' }}>
             {(['week', 'custom'] as const).map(m => (
               <button key={m} onClick={() => setMode(m)}
-                      className="flex-1 py-2 rounded-lg text-sm font-bold"
+                      className="flex-1 py-2 rounded text-sm font-bold"
                       style={{ background: mode === m ? '#B20000' : 'transparent', color: mode === m ? '#fff' : 'var(--text-dim)' }}>
                 {m === 'week' ? 'This Week' : 'Custom Range'}
               </button>
@@ -682,7 +682,7 @@ export default function ReportsPage() {
       </div>
 
       {/* Snapshot */}
-      <div className="rounded-2xl" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+      <div className="rounded" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
         <div className="flex items-center justify-between px-5 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
           <span className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>RANGE SNAPSHOT</span>
           {isLoading && (
@@ -779,7 +779,7 @@ export default function ReportsPage() {
 
       {/* Generate */}
       <button onClick={handleGenerate} disabled={isLoading}
-              className="w-full py-4 rounded-2xl text-base font-black text-white flex items-center justify-center gap-3"
+              className="w-full py-4 rounded text-base font-black text-white flex items-center justify-center gap-3"
               style={{ background: isLoading ? '#8C0000' : '#B20000' }}>
         <span>📄</span>
         {isLoading ? 'Loading data…' : 'Generate PDF Report'}

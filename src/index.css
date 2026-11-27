@@ -1,7 +1,6 @@
-@import "tailwindcss";
-
 /* ── VES Typography (Google Fonts fallbacks for Chromatic Pro & Baskerville) ── */
 @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800;900&family=Instrument+Sans:wght@400;500;600;700&family=Libre+Baskerville:wght@400;700&family=Syncopate:wght@400;700&display=swap');
+@import "tailwindcss";
 
 :root {
   /* ── Brand — official VES palette ── */
@@ -10,22 +9,23 @@
   --brand-deep:  #3C0019;   /* VES Deep Garnet (PMS 7421 C) */
   --brand-navy:  #00142D;   /* VES Navy (PMS 289 C) */
 
-  /* ── Surfaces — clean white theme ── */
-  --bg:          #F8F9FA;   /* Light gray page ground */
+  /* ── Surfaces — cream parchment theme ── */
+  --bg:          #F5F0E8;   /* Cream parchment ground */
   --bg-card:     #FFFFFF;   /* Pure white cards */
-  --bg-raised:   #F3F4F6;   /* Table rows / inputs / raised surfaces */
-  --bg-accent:   #E5E7EB;   /* Hover / subtle highlights */
+  --bg-raised:   #EDE8DB;   /* Phase / raised surfaces */
+  --bg-accent:   #E8E3D8;   /* Hover / subtle highlights */
 
   /* ── Text ── */
   --text:        #111827;   /* Near-black — primary */
-  --text-muted:  #374151;   /* Strong secondary — headings, labels */
-  --text-dim:    #6B7280;   /* Tertiary — captions, metadata */
+  --text-muted:  #6B7280;   /* Secondary — captions, metadata */
+  --text-dim:    #9CA3AF;   /* Tertiary — placeholders */
 
   /* ── Borders ── */
-  --border:      #E5E7EB;   /* Clean light border */
+  --border:      #E8E3D8;   /* Warm parchment border */
 
   /* ── Typography stacks (VES Chromatic Pro → Google Fonts → system) ── */
   --font-compressed: "Oswald", "Franklin Gothic Medium", "Franklin Gothic", sans-serif;
+  --font-num:        "Barlow Condensed", "Oswald", sans-serif;
   --font-gothic:     "Syncopate", Arial, sans-serif;
   --font-grotesque:  "Instrument Sans", "Arial", sans-serif;
   --font-serif:      "Libre Baskerville", "Times New Roman", serif;

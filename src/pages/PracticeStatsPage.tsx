@@ -73,9 +73,9 @@ function TypeBadge({ type }: { type: string }) {
 
 function StatTile({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
-    <div className="rounded-xl p-3" style={{ background: 'var(--bg-raised)' }}>
-      <div className="text-xs font-bold tracking-wider mb-1" style={{ color: 'var(--text-dim)' }}>{label}</div>
-      <div className="text-lg font-black" style={{ color: color ?? 'var(--text)' }}>{value}</div>
+    <div className="rounded p-3" style={{ background: 'var(--bg-raised)' }}>
+      <div className="text-xs font-bold tracking-wider mb-1" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif", letterSpacing: '0.08em', textTransform: 'uppercase' }}>{label}</div>
+      <div className="text-lg font-black" style={{ color: color ?? 'var(--text)', fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>{value}</div>
     </div>
   )
 }
@@ -117,10 +117,10 @@ function TeamSeasonCard({ sessions }: { sessions: PracticeSession[] }) {
   const efgVal    = totFGA   > 0 ? (totFGM + 0.5 * totFGM3) / totFGA : 0
 
   return (
-    <div className="rounded-2xl overflow-hidden mb-4" style={CARD_STYLE}>
+    <div className="rounded overflow-hidden mb-4" style={CARD_STYLE}>
       <div className="px-4 py-3 border-b flex items-center justify-between"
            style={{ borderColor: 'var(--border)' }}>
-        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-muted)' }}>
+        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-muted)', fontFamily: "'Oswald', sans-serif" }}>
           SEASON AVERAGES
         </span>
         <span className="text-xs" style={{ color: 'var(--text-dim)' }}>
@@ -209,9 +209,9 @@ function PlayerRankingsCard({ sessions, players }: { sessions: PracticeSession[]
   function playerNum(id: string)  { return players.get(id)?.number ?? '' }
 
   return (
-    <div className="rounded-2xl overflow-hidden mb-4" style={CARD_STYLE}>
+    <div className="rounded overflow-hidden mb-4" style={CARD_STYLE}>
       <div className="px-4 py-3 border-b" style={{ borderColor: 'var(--border)', background: 'var(--bg-raised)' }}>
-        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-muted)' }}>PLAYER RANKINGS</span>
+        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-muted)', fontFamily: "'Oswald', sans-serif" }}>PLAYER RANKINGS</span>
       </div>
 
       <div className="grid px-4 py-2 text-xs font-bold tracking-wider border-b"
@@ -316,7 +316,7 @@ function SessionDetailModal({ session, players, onClose }: {
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
          style={{ background: 'rgba(0,0,0,0.6)' }}
          onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="w-full sm:max-w-3xl max-h-[92vh] flex flex-col rounded-t-3xl sm:rounded-2xl overflow-hidden"
+      <div className="w-full sm:max-w-3xl max-h-[92vh] flex flex-col rounded-t-xl sm:rounded overflow-hidden"
            style={CARD_STYLE}>
 
         {/* Header */}
@@ -502,11 +502,11 @@ export default function PracticeStatsPage() {
   const activeSessions = tab === 'practice' ? practices : shootarounds
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6">
-      <div className="flex items-center justify-between mb-5">
+    <div className="max-w-4xl mx-auto" style={{ background: 'var(--bg)', minHeight: '100vh', padding: '0 20px 24px', fontFamily: "'Instrument Sans', sans-serif" }}>
+      <div className="flex items-center justify-between" style={{ padding: '12px 0 8px' }}>
         <div>
-          <h1 className="text-3xl font-black uppercase" style={{ color: 'var(--brand)', fontFamily: 'var(--font-compressed)' }}>
-            Practice Stats
+          <h1 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 22, fontWeight: 700, color: '#B20000', letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0 }}>
+            PRACTICE STATS
           </h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--text-dim)' }}>
             {practices.length} practices · {shootarounds.length} shootarounds
@@ -539,10 +539,10 @@ export default function PracticeStatsPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-5 p-1 rounded-xl" style={{ background: 'var(--bg-raised)', width: 'fit-content' }}>
+      <div className="flex gap-1 mb-5 p-1 rounded" style={{ background: 'var(--bg-raised)', width: 'fit-content' }}>
         {(['practice', 'shootaround'] as const).map(t => (
           <button key={t} onClick={() => setTab(t)}
-                  className="px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors capitalize"
+                  className="px-4 py-1.5 rounded text-sm font-semibold transition-colors capitalize"
                   style={{
                     background: tab === t ? 'var(--bg-card)' : 'transparent',
                     color: tab === t ? 'var(--brand)' : 'var(--text-dim)',
@@ -560,10 +560,10 @@ export default function PracticeStatsPage() {
           <TeamSeasonCard sessions={activeSessions} />
           <PlayerRankingsCard sessions={activeSessions} players={players} />
 
-          <div className="rounded-2xl overflow-hidden" style={CARD_STYLE}>
+          <div className="rounded overflow-hidden" style={CARD_STYLE}>
             <div className="px-4 py-3 border-b flex items-center justify-between"
                  style={{ borderColor: 'var(--border)', background: 'var(--bg-raised)' }}>
-              <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-muted)' }}>SESSION LOG</span>
+              <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-muted)', fontFamily: "'Oswald', sans-serif" }}>SESSION LOG</span>
               <span className="text-xs" style={{ color: 'var(--text-dim)' }}>{activeSessions.length} sessions</span>
             </div>
             {activeSessions.map(s => (

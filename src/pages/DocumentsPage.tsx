@@ -52,7 +52,7 @@ function DocRow({ doc, onDelete, canManage }: {
          style={{ borderBottom: '1px solid #0C1D34' }}>
       {/* Type icon */}
       <button onClick={open}
-              className="w-11 h-11 flex items-center justify-center rounded-xl flex-shrink-0"
+              className="w-11 h-11 flex items-center justify-center rounded flex-shrink-0"
               style={{ background: color + '1A' }}>
         <span className="text-lg">{icon}</span>
       </button>
@@ -78,14 +78,14 @@ function DocRow({ doc, onDelete, canManage }: {
       {/* Actions */}
       <div className="flex items-center gap-1 flex-shrink-0">
         <button onClick={open}
-                className="p-2 rounded-lg text-sm"
+                className="p-2 rounded text-sm"
                 style={{ color: 'var(--text-dim)' }}
                 title={isPdf ? 'Open PDF' : 'Open Link'}>
           {isPdf ? '↗' : '↗'}
         </button>
         {canManage && (
           <button onClick={onDelete}
-                  className="p-2 rounded-lg text-sm opacity-0 group-hover:opacity-100 transition-opacity"
+                  className="p-2 rounded text-sm opacity-0 group-hover:opacity-100 transition-opacity"
                   style={{ color: '#EF4444' }}
                   title="Delete">
             🗑
@@ -104,7 +104,7 @@ function DeleteConfirm({ doc, onConfirm, onCancel, isDeleting }: {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
          style={{ background: 'rgba(0,0,0,0.80)' }}
          onClick={e => e.target === e.currentTarget && onCancel()}>
-      <div className="w-full max-w-sm rounded-2xl p-6 space-y-4"
+      <div className="w-full max-w-sm rounded p-6 space-y-4"
            style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
         <div className="text-center">
           <p className="text-2xl mb-2">🗑️</p>
@@ -114,10 +114,10 @@ function DeleteConfirm({ doc, onConfirm, onCancel, isDeleting }: {
           </p>
         </div>
         <div className="flex gap-3">
-          <button onClick={onCancel} className="flex-1 py-3 rounded-xl text-sm font-bold"
+          <button onClick={onCancel} className="flex-1 py-3 rounded text-sm font-bold"
                   style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Cancel</button>
           <button onClick={onConfirm} disabled={isDeleting}
-                  className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
+                  className="flex-1 py-3 rounded text-sm font-bold text-white"
                   style={{ background: '#EF4444', opacity: isDeleting ? 0.5 : 1 }}>
             {isDeleting ? 'Deleting…' : 'Delete'}
           </button>
@@ -167,18 +167,18 @@ export default function DocumentsPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 space-y-5">
+    <div className="max-w-2xl mx-auto space-y-5" style={{ background: 'var(--bg)', minHeight: '100vh', padding: '0 20px 24px', fontFamily: "'Instrument Sans', sans-serif" }}>
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-black text-white">Documents</h1>
+          <h1 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 22, fontWeight: 700, color: '#B20000', letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0, paddingTop: 12 }}>DOCUMENTS</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-dim)' }}>
             {totalDocs === 0 ? 'No documents yet' : `${totalDocs} document${totalDocs !== 1 ? 's' : ''} in ${categories.length} folder${categories.length !== 1 ? 's' : ''}`}
           </p>
         </div>
         {canManage && (
           <button onClick={() => setShowAdd(true)}
-                  className="px-4 py-2 rounded-xl text-sm font-bold text-white flex items-center gap-2"
+                  className="px-4 py-2 rounded text-sm font-bold text-white flex items-center gap-2"
                   style={{ background: '#B20000' }}>
             <span>+</span> Add
           </button>
@@ -210,7 +210,7 @@ export default function DocumentsPage() {
 
       {/* Category groups */}
       {categories.map(cat => (
-        <div key={cat.name} className="rounded-2xl overflow-hidden"
+        <div key={cat.name} className="rounded overflow-hidden"
              style={{ border: '1px solid #0C1D34' }}>
           {/* Folder header */}
           <div className="flex items-center gap-2 px-4 py-3 border-b"

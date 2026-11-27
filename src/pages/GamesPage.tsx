@@ -63,12 +63,12 @@ function SeasonRecordCard({ games, stats, season }: {
   const margin  = ownPPG - oppPPG
 
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)' }}>
+    <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)' }}>
       {/* W-L Header */}
       <div className="flex items-center gap-4 px-5 py-4"
            style={{ background: 'var(--bg-raised)', borderBottom: '1px solid var(--border)' }}>
         <div className="text-center">
-          <div className="text-4xl font-black" style={{ color: 'var(--brand)' }}>{wins}–{losses}</div>
+          <div className="text-4xl font-black" style={{ color: 'var(--brand)', fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>{wins}–{losses}</div>
           <div className="text-xs font-semibold tracking-widest mt-0.5" style={{ color: 'var(--text-dim)' }}>
             {season}
           </div>
@@ -118,7 +118,7 @@ function GameLogRow({ game, onClick }: { game: GameEntry; onClick: () => void })
     <button onClick={onClick}
             className="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors">
       {/* W/L Badge */}
-      <div className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-lg shrink-0"
+      <div className="w-10 h-10 rounded flex items-center justify-center font-black text-lg shrink-0"
            style={{ background: isWin ? '#10B98120' : '#EF444420',
                     color: isWin ? '#10B981' : '#EF4444' }}>
         {game.result}
@@ -176,7 +176,7 @@ function GameDetailModal({ game, stats, players, onClose }: {
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4"
          style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}
          onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="w-full md:max-w-2xl max-h-[90vh] overflow-y-auto rounded-t-2xl md:rounded-2xl"
+      <div className="w-full md:max-w-2xl max-h-[90vh] overflow-y-auto rounded-t-xl md:rounded"
            style={{ background: 'var(--bg)' }}>
         {/* Handle bar (mobile) */}
         <div className="flex justify-center pt-3 pb-1 md:hidden">
@@ -185,10 +185,10 @@ function GameDetailModal({ game, stats, players, onClose }: {
 
         <div className="px-4 pb-8 space-y-4 pt-2 md:pt-4">
           {/* Score Header */}
-          <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)' }}>
+          <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)' }}>
             <div className="flex items-center px-5 pt-5 pb-4">
               {/* W/L */}
-              <div className="w-14 h-14 rounded-xl flex items-center justify-center font-black text-2xl shrink-0"
+              <div className="w-14 h-14 rounded flex items-center justify-center font-black text-2xl shrink-0"
                    style={{ background: isWin ? '#10B98120' : '#EF444420',
                             color: isWin ? '#10B981' : '#EF4444' }}>
                 {game.result}
@@ -259,9 +259,9 @@ function GameDetailModal({ game, stats, players, onClose }: {
           </div>
 
           {/* Team Totals */}
-          <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)' }}>
+          <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)' }}>
             <div className="px-4 pt-3 pb-2">
-              <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>TEAM BOX SCORE</span>
+              <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>TEAM BOX SCORE</span>
             </div>
             {/* Efficiency row */}
             <div className="flex border-t" style={{ borderColor: 'var(--border)', background: 'var(--bg-raised)' }}>
@@ -331,9 +331,9 @@ function GameDetailModal({ game, stats, players, onClose }: {
           </div>
 
           {/* Player Box Score */}
-          <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)' }}>
+          <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)' }}>
             <div className="px-4 pt-3 pb-2">
-              <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>PLAYER BOX SCORE</span>
+              <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>PLAYER BOX SCORE</span>
             </div>
             <div className="border-t overflow-x-auto" style={{ borderColor: 'var(--border)' }}>
               <table className="w-full text-xs" style={{ minWidth: 580 }}>
@@ -393,7 +393,7 @@ function GameDetailModal({ game, stats, players, onClose }: {
 
           {/* Close button */}
           <button onClick={onClose}
-                  className="w-full py-3 rounded-xl font-bold text-sm"
+                  className="w-full py-3 rounded font-bold text-sm"
                   style={{ background: 'var(--bg-card)', color: 'var(--text-muted)' }}>
             Close
           </button>
@@ -438,10 +438,10 @@ function TeamShootingCard({ stats }: { stats: GameStat[] }) {
   ]
 
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)' }}>
+    <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)' }}>
       <div className="px-4 py-3 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
         <span className="text-base">🎯</span>
-        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>TEAM SHOOTING</span>
+        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>TEAM SHOOTING</span>
       </div>
       <div className="flex border-b" style={{ borderColor: 'var(--border)' }}>
         {cells.map((c, i) => {
@@ -483,11 +483,11 @@ function QuarterAvgsCard({ stats }: { stats: GameStat[] }) {
   ]
 
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)' }}>
+    <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)' }}>
       <div className="px-4 py-3 border-b flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
         <div className="flex items-center gap-2">
           <span className="text-base">📈</span>
-          <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>QUARTER AVERAGES</span>
+          <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>QUARTER AVERAGES</span>
         </div>
         <span className="text-xs" style={{ color: 'var(--text-dim)' }}>{g} games</span>
       </div>
@@ -540,10 +540,10 @@ function OffensiveBreakdownCard({ stats }: { stats: GameStat[] }) {
   ].filter(Boolean) as { label: string; value: string; color: string }[]
 
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)' }}>
+    <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)' }}>
       <div className="px-4 py-3 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
         <span className="text-base">⚡</span>
-        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-muted)' }}>OFFENSIVE BREAKDOWN</span>
+        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-muted)', fontFamily: "'Oswald', sans-serif" }}>OFFENSIVE BREAKDOWN</span>
       </div>
       <div className="flex">
         {tiles.map((t, i) => (
@@ -608,9 +608,9 @@ function PlayerEfficiencyCard({ stats, players }: { stats: GameStat[]; players: 
   const playerMap = new Map(players.map(p => [p.id, p]))
 
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)' }}>
+    <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)' }}>
       <div className="px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
-        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-muted)' }}>PLAYER EFFICIENCY</span>
+        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-muted)', fontFamily: "'Oswald', sans-serif" }}>PLAYER EFFICIENCY</span>
       </div>
 
       {/* Column headers */}
@@ -700,13 +700,13 @@ export default function GamesPage() {
   )
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 space-y-4">
+    <div className="max-w-2xl mx-auto space-y-4" style={{ background: 'var(--bg)', minHeight: '100vh', padding: '0 20px 24px', fontFamily: "'Instrument Sans', sans-serif" }}>
       {/* Top bar */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-black" style={{ color: 'var(--text)', fontFamily: 'var(--font-compressed)' }}>GAMES</h1>
+      <div className="flex items-center justify-between" style={{ padding: '12px 0 8px' }}>
+        <h1 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 22, fontWeight: 700, color: '#B20000', letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0 }}>GAMES</h1>
         {canEdit && (
           <button onClick={() => setShowAddGame(true)}
-                  className="px-3 py-2 rounded-xl text-sm font-semibold text-white"
+                  className="px-3 py-2 rounded text-sm font-semibold text-white"
                   style={{ background: '#3B82F6' }}>
             + Add Game
           </button>
@@ -732,7 +732,7 @@ export default function GamesPage() {
       {seasonGames.length > 0 ? (
         <SeasonRecordCard games={seasonGames} stats={seasonStats} season={activeSeason} />
       ) : (
-        <div className="rounded-2xl flex flex-col items-center justify-center py-16 gap-3"
+        <div className="rounded flex flex-col items-center justify-center py-16 gap-3"
              style={{ background: 'var(--bg-card)' }}>
           <span className="text-5xl">🏆</span>
           <p className="font-bold" style={{ color: 'var(--text)' }}>No games yet</p>
@@ -756,12 +756,12 @@ export default function GamesPage() {
 
       {/* Game Log */}
       {seasonGames.length > 0 && (
-        <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)' }}>
+        <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)' }}>
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b"
                style={{ borderColor: 'var(--border)' }}>
             <span className="text-xs font-bold tracking-widest uppercase"
-                  style={{ color: 'var(--text-dim)' }}>
+                  style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>
               {activeSeason} · {wins}W – {losses}L
             </span>
             <span className="text-xs" style={{ color: 'var(--text-dim)' }}>

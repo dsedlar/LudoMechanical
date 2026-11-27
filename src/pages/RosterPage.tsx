@@ -35,13 +35,13 @@ function PlayerCard({ player, onClick }: { player: Player; onClick: () => void }
 
   return (
     <button onClick={onClick}
-            className="w-full text-left rounded-2xl overflow-hidden hover:scale-[1.01] transition-transform"
+            className="w-full text-left rounded overflow-hidden hover:scale-[1.01] transition-transform"
             style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
       {/* Jersey hero strip */}
       <div className="flex items-center px-4 pt-4 pb-3 gap-3">
         {/* Jersey number */}
         <div className="shrink-0 w-14 text-center">
-          <div className="text-3xl font-black leading-none" style={{ color: '#B20000' }}>
+          <div className="text-3xl font-black leading-none" style={{ color: '#B20000', fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>
             {player.number ? `#${player.number}` : '—'}
           </div>
         </div>
@@ -79,7 +79,7 @@ function PlayerCard({ player, onClick }: { player: Player; onClick: () => void }
 
       {/* College destination */}
       {hasCollege && (
-        <div className="mx-3 mb-3 px-3 py-1.5 rounded-xl flex items-center gap-2"
+        <div className="mx-3 mb-3 px-3 py-1.5 rounded flex items-center gap-2"
              style={{ background: '#10B98112', border: '1px solid #10B98130' }}>
           <span className="text-xs">🎓</span>
           <span className="text-xs font-semibold truncate" style={{ color: '#34D399' }}>
@@ -114,7 +114,7 @@ function PlayerProfileModal({ player, canEdit, onClose }: {
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
          style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}
          onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="w-full sm:max-w-sm max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl"
+      <div className="w-full sm:max-w-sm max-h-[90vh] overflow-y-auto rounded-t-xl sm:rounded"
            style={{ background: 'var(--bg-card)' }}>
 
         {/* Handle */}
@@ -125,7 +125,7 @@ function PlayerProfileModal({ player, canEdit, onClose }: {
         <div className="px-5 pb-6 pt-4 space-y-4">
           {/* Header */}
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 overflow-hidden"
+            <div className="w-16 h-16 rounded flex items-center justify-center shrink-0 overflow-hidden"
                  style={{ background: 'var(--bg-raised)' }}>
               {player.profilePhotoURL
                 ? <img src={player.profilePhotoURL} alt={player.name} className="w-full h-full object-cover" />
@@ -134,7 +134,7 @@ function PlayerProfileModal({ player, canEdit, onClose }: {
             </div>
             <div className="flex-1 min-w-0">
               <h2 className="text-lg font-black leading-tight" style={{ color: 'var(--text)' }}>{player.name}</h2>
-              <div className="text-3xl font-black leading-tight" style={{ color: '#B20000' }}>
+              <div className="text-3xl font-black leading-tight" style={{ color: '#B20000', fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>
                 {player.number ? `#${player.number}` : '—'}
               </div>
             </div>
@@ -143,7 +143,7 @@ function PlayerProfileModal({ player, canEdit, onClose }: {
 
           {/* College destination */}
           {player.collegeDestination && (
-            <div className="rounded-xl px-4 py-3 flex items-center gap-3"
+            <div className="rounded px-4 py-3 flex items-center gap-3"
                  style={{ background: '#10B98112', border: '1px solid #10B98130' }}>
               <span className="text-2xl">🎓</span>
               <div>
@@ -154,7 +154,7 @@ function PlayerProfileModal({ player, canEdit, onClose }: {
           )}
 
           {player.pursuingCollege && !player.collegeDestination && (
-            <div className="rounded-xl px-4 py-2.5 flex items-center gap-2"
+            <div className="rounded px-4 py-2.5 flex items-center gap-2"
                  style={{ background: '#3B82F612', border: '1px solid #3B82F630' }}>
               <span className="text-sm">🏀</span>
               <span className="text-xs font-semibold" style={{ color: '#60A5FA' }}>Pursuing college basketball</span>
@@ -163,7 +163,7 @@ function PlayerProfileModal({ player, canEdit, onClose }: {
 
           {/* Bio grid */}
           {bio.length > 0 && (
-            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--border)' }}>
+            <div className="rounded overflow-hidden" style={{ border: '1px solid var(--border)' }}>
               {bio.map((item, i) => (
                 <div key={item.label}
                      className="flex items-center justify-between px-4 py-2.5"
@@ -178,14 +178,14 @@ function PlayerProfileModal({ player, canEdit, onClose }: {
           {/* View stats button (staff only or self) */}
           {canEdit && (
             <button onClick={() => { onClose(); navigate(`/player/${player.id}`) }}
-                    className="w-full py-3 rounded-xl text-sm font-bold text-white"
+                    className="w-full py-3 rounded text-sm font-bold text-white"
                     style={{ background: '#B20000' }}>
               View Full Dashboard →
             </button>
           )}
 
           <button onClick={onClose}
-                  className="w-full py-2.5 rounded-xl text-sm font-semibold"
+                  className="w-full py-2.5 rounded text-sm font-semibold"
                   style={{ background: 'var(--bg-raised)', color: 'var(--text-dim)' }}>
             Close
           </button>
@@ -254,18 +254,18 @@ export default function RosterPage() {
   if (isLoading) return <PageLoading />
 
   return (
-    <div className="p-4 max-w-4xl mx-auto">
+    <div className="max-w-4xl mx-auto" style={{ background: 'var(--bg)', minHeight: '100vh', padding: '0 20px 24px', fontFamily: "'Instrument Sans', sans-serif" }}>
       {/* Page header */}
-      <div className="flex items-center justify-between mb-5">
+      <div className="flex items-center justify-between" style={{ padding: '12px 0 8px' }}>
         <div>
-          <h1 className="text-2xl font-black" style={{ color: 'var(--text)', fontFamily: 'var(--font-compressed)' }}>ROSTER</h1>
+          <h1 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 22, fontWeight: 700, color: '#B20000', letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0 }}>ROSTER</h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--text-dim)' }}>
             {players.length} active players
           </p>
         </div>
         {canEdit && (
           <button onClick={() => setShowAdd(true)}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
+                  className="px-4 py-2 rounded text-sm font-semibold text-white"
                   style={{ background: '#B20000' }}>
             + Add Player
           </button>
@@ -280,7 +280,7 @@ export default function RosterPage() {
           placeholder="Search by name, number, position…"
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="w-full pl-9 pr-4 py-2.5 rounded-xl text-sm outline-none"
+          className="w-full pl-9 pr-4 py-2.5 rounded text-sm outline-none"
           style={{ color: 'var(--text)', border: '1px solid var(--border)', background: 'var(--bg-raised)' }}
         />
       </div>
@@ -295,10 +295,10 @@ export default function RosterPage() {
             { label: 'Centers', value: String(players.filter(p => p.position?.toUpperCase().includes('C')).length) },
             { label: 'College', value: String(players.filter(p => p.collegeDestination).length) },
           ].filter(t => t.label === 'Players' || Number(t.value) > 0).map(t => (
-            <div key={t.label} className="shrink-0 rounded-xl px-3 py-2 text-center"
+            <div key={t.label} className="shrink-0 rounded px-3 py-2 text-center"
                  style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
-              <div className="text-lg font-black" style={{ color: 'var(--text)' }}>{t.value}</div>
-              <div className="text-xs font-semibold tracking-wide" style={{ color: 'var(--text-dim)' }}>{t.label}</div>
+              <div className="text-lg font-black" style={{ color: 'var(--text)', fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>{t.value}</div>
+              <div className="text-xs font-semibold tracking-wide" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif", letterSpacing: '0.08em', textTransform: 'uppercase' }}>{t.label}</div>
             </div>
           ))}
         </div>

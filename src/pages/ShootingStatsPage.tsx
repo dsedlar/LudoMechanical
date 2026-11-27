@@ -61,7 +61,7 @@ function TeamOverviewCard({ workouts, summaries }: {
   const topStreakPlayer = summaries.find(s => s.currentStreak === topStreak && topStreak > 0)
 
   return (
-    <div className="rounded-2xl overflow-hidden mb-4"
+    <div className="rounded overflow-hidden mb-4"
          style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
       {/* Header */}
       <div className="px-4 py-3 border-b flex items-center justify-between" style={{ borderColor: '#0C1D34' }}>
@@ -116,7 +116,7 @@ function TeamOverviewCard({ workouts, summaries }: {
 
 function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-xl p-3" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
+    <div className="rounded p-3" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
       <div className="text-xs font-bold tracking-wider mb-1" style={{ color: 'var(--text-dim)' }}>{label}</div>
       <div className="text-lg font-black text-white">{value}</div>
       {sub && <div className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>{sub}</div>}
@@ -190,7 +190,7 @@ function WorkoutDetailModal({ workout, playerName, onClose }: {
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
          style={{ background: 'rgba(0,0,0,0.75)' }}
          onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl overflow-hidden"
+      <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded overflow-hidden"
            style={{ background: 'var(--bg-card)' }}>
         {/* Header */}
         <div className="px-5 pt-5 pb-4 border-b flex items-start justify-between"
@@ -276,7 +276,7 @@ function WorkoutDetailModal({ workout, playerName, onClose }: {
 
         <div className="px-5 pb-5">
           <button onClick={onClose}
-                  className="w-full py-3 rounded-xl text-sm font-bold"
+                  className="w-full py-3 rounded text-sm font-bold"
                   style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>
             Close
           </button>
@@ -327,7 +327,7 @@ function TabbedLeaderboard({ summaries, players }: {
   const rows = tab === 'active' ? mostActive : byMakes
 
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
+    <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
       {/* Tab header */}
       <div className="flex border-b" style={{ borderColor: '#0C1D34' }}>
         {([
@@ -417,23 +417,23 @@ export default function ShootingStatsPage() {
       <span className="text-4xl">⚠️</span>
       <p className="font-bold text-white">Could not load shooting workouts</p>
       <p className="text-sm" style={{ color: 'var(--text-dim)' }}>{error}</p>
-      <button onClick={reload} className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
+      <button onClick={reload} className="px-4 py-2 rounded text-sm font-semibold text-white"
               style={{ background: '#8B5CF6' }}>Retry</button>
     </div>
   )
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6">
+    <div className="max-w-4xl mx-auto" style={{ background: 'var(--bg)', minHeight: '100vh', padding: '0 20px 24px', fontFamily: "'Instrument Sans', sans-serif" }}>
       {/* Header */}
       <div className="flex items-center justify-between mb-5">
         <div>
-          <h1 className="text-2xl font-black text-white">Shooting</h1>
+          <h1 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 22, fontWeight: 700, color: '#B20000', letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0, paddingTop: 12 }}>SHOOTING</h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--text-dim)' }}>
             {workouts.length} workouts logged
           </p>
         </div>
         <button onClick={() => setShowLog(true)}
-                className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
+                className="px-4 py-2 rounded text-sm font-semibold text-white"
                 style={{ background: '#8B5CF6' }}>
           + Log Workout
         </button>
@@ -461,7 +461,7 @@ export default function ShootingStatsPage() {
           </div>
 
           {/* Workout log */}
-          <div className="rounded-2xl overflow-hidden mb-5"
+          <div className="rounded overflow-hidden mb-5"
                style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
             <div className="px-4 py-3 border-b flex items-center justify-between"
                  style={{ borderColor: '#0C1D34' }}>
@@ -512,7 +512,7 @@ function EmptyState({ onLog }: { onLog: () => void }) {
       <span className="text-5xl" style={{ color: '#132340' }}>🎯</span>
       <p className="text-lg font-bold text-white">No shooting workouts yet</p>
       <p className="text-sm" style={{ color: 'var(--text-dim)' }}>Log a Baylor drill, free throws, or HomeCourt+ session</p>
-      <button onClick={onLog} className="mt-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white"
+      <button onClick={onLog} className="mt-2 px-5 py-2.5 rounded text-sm font-bold text-white"
               style={{ background: '#8B5CF6' }}>
         + Log Workout
       </button>

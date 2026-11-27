@@ -39,7 +39,7 @@ function SettingsRow({ icon, iconColor = 'var(--text-dim)', title, subtitle, che
       className="w-full flex items-center gap-3 px-4 py-3 text-left hover:opacity-80 transition-opacity"
       style={{ cursor: onClick ? 'pointer' : 'default' }}
     >
-      <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 text-sm"
+      <div className="w-9 h-9 rounded flex items-center justify-center flex-shrink-0 text-sm"
            style={{ background: iconColor + '22' }}>
         <span>{icon}</span>
       </div>
@@ -59,7 +59,7 @@ function SettingsRow({ icon, iconColor = 'var(--text-dim)', title, subtitle, che
 
 function SettingsCard({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl overflow-hidden divide-y"
+    <div className="rounded overflow-hidden divide-y"
          style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
       {children}
     </div>
@@ -70,7 +70,7 @@ function SettingsCard({ children }: { children: React.ReactNode }) {
 function AccountCard({ user }: { user: AppUser }) {
   const color = roleColor[user.role] ?? '#B20000'
   return (
-    <div className="rounded-2xl p-4 flex items-center gap-4"
+    <div className="rounded p-4 flex items-center gap-4"
          style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
       <div className="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-black flex-shrink-0"
            style={{ background: color + '33', border: `2px solid ${color}44`, color }}>
@@ -121,9 +121,9 @@ function TeamSettingsSection({ teamId }: { teamId: string }) {
   if (!loaded) return null
 
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+    <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
       <div className="px-4 pt-4 pb-3 border-b" style={{ borderColor: 'var(--border)' }}>
-        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>TEAM INFO</span>
+        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>TEAM INFO</span>
       </div>
       <div className="p-4 space-y-4">
         {([
@@ -679,8 +679,8 @@ export default function SettingsPage() {
   const canAdmin = role === 'admin' || role === 'coach'
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 space-y-5">
-      <h1 className="text-2xl font-black" style={{ color: 'var(--text)', fontFamily: 'var(--font-compressed)' }}>SETTINGS</h1>
+    <div className="max-w-2xl mx-auto space-y-5" style={{ background: 'var(--bg)', minHeight: '100vh', padding: '0 20px 24px', fontFamily: "'Instrument Sans', sans-serif" }}>
+      <h1 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 22, fontWeight: 700, color: '#B20000', letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0, paddingTop: 12 }}>SETTINGS</h1>
 
       {/* Account */}
       <AccountCard user={currentUser} />

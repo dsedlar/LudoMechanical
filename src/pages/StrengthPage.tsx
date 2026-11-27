@@ -30,7 +30,7 @@ function sprintColor(s?: number): string {
 // ── Stat Cell ─────────────────────────────────────────────────────────────────
 function StatCell({ label, value, unit, color }: { label: string; value: string; unit?: string; color?: string }) {
   return (
-    <div className="rounded-xl p-3 text-center" style={{ background: 'var(--bg-raised)' }}>
+    <div className="rounded p-3 text-center" style={{ background: 'var(--bg-raised)' }}>
       <div className="text-xs font-bold tracking-wider mb-1" style={{ color: 'var(--text-dim)' }}>{label}</div>
       <div className="text-lg font-black" style={{ color: color ?? '#fff' }}>{value}</div>
       {unit && <div className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>{unit}</div>}
@@ -46,7 +46,7 @@ function TestDetailModal({ test, playerName, onClose }: {
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
          style={{ background: 'rgba(0,0,0,0.75)' }}
          onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl overflow-hidden"
+      <div className="w-full sm:max-w-sm rounded-t-3xl sm:rounded overflow-hidden"
            style={{ background: 'var(--bg-card)' }}>
         <div className="px-5 pt-5 pb-4 border-b flex items-start justify-between"
              style={{ borderColor: '#0C1D34' }}>
@@ -73,7 +73,7 @@ function TestDetailModal({ test, playerName, onClose }: {
                       color={sprintColor(test.fly10)} />
           </div>
           {test.notes && (
-            <div className="rounded-xl p-3" style={{ background: 'var(--bg-raised)' }}>
+            <div className="rounded p-3" style={{ background: 'var(--bg-raised)' }}>
               <div className="text-xs font-bold tracking-wider mb-1" style={{ color: 'var(--text-dim)' }}>NOTES</div>
               <p className="text-sm text-white">{test.notes}</p>
             </div>
@@ -81,7 +81,7 @@ function TestDetailModal({ test, playerName, onClose }: {
         </div>
 
         <div className="px-5 pb-5">
-          <button onClick={onClose} className="w-full py-3 rounded-xl text-sm font-bold"
+          <button onClick={onClose} className="w-full py-3 rounded text-sm font-bold"
                   style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Close</button>
         </div>
       </div>
@@ -131,7 +131,7 @@ function TeamLeaderboard({ tests, players }: { tests: BaselineTest[]; players: M
   const getName = (id: string) => players.get(id)?.name ?? id.slice(0, 8)
 
   return (
-    <div className="rounded-2xl overflow-hidden mb-5"
+    <div className="rounded overflow-hidden mb-5"
          style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
       <div className="px-4 py-3 border-b" style={{ borderColor: '#0C1D34' }}>
         <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>
@@ -184,15 +184,15 @@ export default function StrengthPage() {
   if (error) return <ErrorState msg={error} onRetry={reload} />
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6">
+    <div className="max-w-4xl mx-auto" style={{ background: 'var(--bg)', minHeight: '100vh', padding: '0 20px 24px', fontFamily: "'Instrument Sans', sans-serif" }}>
       <div className="flex items-center justify-between mb-5">
         <div>
-          <h1 className="text-2xl font-black text-white">Strength & Testing</h1>
+          <h1 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 22, fontWeight: 700, color: '#B20000', letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0, paddingTop: 12 }}>STRENGTH &amp; TESTING</h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--text-dim)' }}>{tests.length} tests recorded</p>
         </div>
         {canStaff && (
           <button onClick={() => setShowAdd(true)}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
+                  className="px-4 py-2 rounded text-sm font-semibold text-white"
                   style={{ background: '#B20000' }}>
             + Add Test
           </button>
@@ -205,7 +205,7 @@ export default function StrengthPage() {
         <>
           {canStaff && <TeamLeaderboard tests={tests} players={players} />}
 
-          <div className="rounded-2xl overflow-hidden"
+          <div className="rounded overflow-hidden"
                style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
             <div className="px-4 py-3 border-b flex items-center justify-between"
                  style={{ borderColor: '#0C1D34' }}>
@@ -245,7 +245,7 @@ function EmptyState({ onAdd }: { onAdd?: () => void }) {
       <p className="text-lg font-bold text-white">No athletic tests yet</p>
       <p className="text-sm" style={{ color: 'var(--text-dim)' }}>Record vertical jump, bench max, and sprint times</p>
       {onAdd && (
-        <button onClick={onAdd} className="mt-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white"
+        <button onClick={onAdd} className="mt-2 px-5 py-2.5 rounded text-sm font-bold text-white"
                 style={{ background: '#B20000' }}>+ Add Test</button>
       )}
     </div>
@@ -265,7 +265,7 @@ function ErrorState({ msg, onRetry }: { msg: string; onRetry: () => void }) {
       <span className="text-4xl">⚠️</span>
       <p className="font-bold text-white">Could not load tests</p>
       <p className="text-sm" style={{ color: 'var(--text-dim)' }}>{msg}</p>
-      <button onClick={onRetry} className="px-4 py-2 rounded-lg text-sm font-semibold text-white"
+      <button onClick={onRetry} className="px-4 py-2 rounded text-sm font-semibold text-white"
               style={{ background: '#B20000' }}>Retry</button>
     </div>
   )
