@@ -371,22 +371,13 @@ export default function PracticeStatsPage() {
   const [sortCol, setSortCol]   = useState('cp')
   const [sortAsc, setSortAsc]   = useState(false)
 
-  if (isLoading) return <PageLoading />
-  if (error) return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 300, gap: 12, background: C.cream }}>
-      <p style={{ fontWeight: 700, color: C.text }}>Could not load practice stats</p>
-      <p style={{ fontSize: 13, color: C.muted }}>{error}</p>
-      <button onClick={reload} style={{ padding: '8px 16px', borderRadius: 5, background: C.brand, color: '#fff', border: 'none', cursor: 'pointer', fontFamily: HDG_FONT, fontWeight: 700 }}>Retry</button>
-    </div>
-  )
-
-  // Season: use most recent
+  // Season: use most recent (computed unconditionally so hooks below are always called)
   const allSeasons = Array.from(new Set(
     sessions.flatMap(s => s.rawStats.map(r => r.season ?? '')).filter(Boolean)
   )).sort((a, b) => b.localeCompare(a))
   const activeSeason = allSeasons[0] ?? ''
 
-  // Filter to current season's practices
+  // Filter to current season's practices (unconditional — returns empty array while loading)
   const practiceSessions = sessions.filter(s => {
     const season = s.rawStats[0]?.season ?? ''
     if (season !== activeSeason) return false
@@ -559,6 +550,16 @@ export default function PracticeStatsPage() {
       return sortAsc ? -diff : diff
     })
   }, [playerRows, sortCol, sortAsc])
+
+  // Early returns AFTER all hooks and memos
+  if (isLoading) return <PageLoading />
+  if (error) return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 300, gap: 12, background: C.cream }}>
+      <p style={{ fontWeight: 700, color: C.text }}>Could not load practice stats</p>
+      <p style={{ fontSize: 13, color: C.muted }}>{error}</p>
+      <button onClick={reload} style={{ padding: '8px 16px', borderRadius: 5, background: C.brand, color: '#fff', border: 'none', cursor: 'pointer', fontFamily: HDG_FONT, fontWeight: 700 }}>Retry</button>
+    </div>
+  )
 
   function handleSort(col: string) {
     if (sortCol === col) setSortAsc(a => !a)
