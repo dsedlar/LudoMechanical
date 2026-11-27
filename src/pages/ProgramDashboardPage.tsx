@@ -78,7 +78,7 @@ function GradeTrendChart({ data }: { data: { label: string; value: number }[] })
           <line x1={PAD.l} x2={PAD.l + iW} y1={toY(g)} y2={toY(g)}
                 stroke="#E5E7EB" strokeWidth="1" />
           <text x={PAD.l - 6} y={toY(g)} fontSize="9" fill="#9CA3AF"
-                textAnchor="end" dominantBaseline="middle" fontFamily="Oswald, sans-serif">{g}</text>
+                textAnchor="end" dominantBaseline="middle" fontFamily="'Oswald', sans-serif">{g}</text>
         </g>
       ))}
       <path d={areaPath} fill="url(#chartGrad)" />
@@ -91,7 +91,7 @@ function GradeTrendChart({ data }: { data: { label: string; value: number }[] })
       {/* Last value label */}
       {pts.length > 0 && (
         <text x={pts[pts.length - 1].x + 6} y={pts[pts.length - 1].y}
-              fontSize="9" fill="#B20000" fontWeight="700" fontFamily="Oswald, sans-serif"
+              fontSize="9" fill="#B20000" fontWeight="700" fontFamily="'Oswald', sans-serif"
               dominantBaseline="middle">
           {data[data.length - 1].value.toFixed(1)}
         </text>
@@ -140,7 +140,7 @@ function EffBadge({ value, type }: { value: number; type: 'pps' | 'ts' | 'ato' }
   return (
     <span style={{ display: 'inline-block', padding: '2px 7px', borderRadius: 3,
                    background: c.bg, color: c.color, border: c.border,
-                   fontSize: 12, fontWeight: 700, fontFamily: 'Oswald, sans-serif',
+                   fontSize: 12, fontWeight: 700, fontFamily: "'Oswald', sans-serif",
                    letterSpacing: '0.03em', minWidth: 40, textAlign: 'center' }}>
       {label}
     </span>
@@ -374,7 +374,7 @@ export default function ProgramDashboardPage() {
       <div style={{ textAlign: 'center' }}>
         <div style={{ width: 28, height: 28, borderRadius: '50%', border: `2px solid ${C.brand}`,
                       borderTopColor: 'transparent', animation: 'spin 0.8s linear infinite', margin: '0 auto 10px' }} />
-        <p style={{ fontFamily: 'Oswald, sans-serif', fontSize: 11, color: C.brand, letterSpacing: '0.12em' }}>LOADING DASHBOARD</p>
+        <p style={{ fontFamily: "'Oswald', sans-serif", fontSize: 11, color: C.brand, letterSpacing: '0.12em' }}>LOADING DASHBOARD</p>
       </div>
     </div>
   )
@@ -398,7 +398,7 @@ export default function ProgramDashboardPage() {
       {/* ── Top bar ─────────────────────────────────────────────────────── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                     padding: '18px 24px 6px' }}>
-        <p style={{ fontSize: 10, color: C.muted, fontFamily: 'Oswald, sans-serif',
+        <p style={{ fontSize: 10, color: C.muted, fontFamily: "'Oswald', sans-serif",
                     letterSpacing: '0.15em', textTransform: 'uppercase' }}>
           LUDOLYTICS · PROGRAM DASHBOARD · {displaySeason}
         </p>
@@ -406,7 +406,7 @@ export default function ProgramDashboardPage() {
           {(['program','varsity','jv','last7'] as TabKey[]).map(t => (
             <button key={t} onClick={() => setTab(t)} style={{
               padding: '5px 12px', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em',
-              fontFamily: 'Oswald, sans-serif', textTransform: 'uppercase', cursor: 'pointer',
+              fontFamily: "'Oswald', sans-serif", textTransform: 'uppercase', cursor: 'pointer',
               borderRadius: 2, transition: 'all 0.15s',
               background: tab === t ? C.brand : 'transparent',
               color: tab === t ? '#fff' : C.text,
@@ -420,33 +420,33 @@ export default function ProgramDashboardPage() {
 
       {/* ── Hero ────────────────────────────────────────────────────────── */}
       <div style={{ padding: '4px 24px 10px' }}>
-        <h1 style={{ fontFamily: 'Oswald, sans-serif', fontSize: 44, fontWeight: 700,
+        <h1 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 52, fontWeight: 700,
                      color: C.brand, letterSpacing: '-0.01em', lineHeight: 1,
                      textTransform: 'uppercase', margin: 0 }}>
           VES BOYS BASKETBALL
         </h1>
-        <p style={{ fontSize: 12, color: C.sub, fontStyle: 'italic', marginTop: 2 }}>
+        <p style={{ fontSize: 13, color: C.sub, fontStyle: 'italic', marginTop: 4 }}>
           Measure the work. Relentless growth.
         </p>
       </div>
 
       {/* ── Phase tracker ───────────────────────────────────────────────── */}
-      <div style={{ padding: '0 24px 16px', display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 4 }}>
+      <div style={{ padding: '0 24px 14px', display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 3 }}>
         {PHASES.map(p => {
           const active = p.n === phase
           return (
             <div key={p.n} style={{
-              borderRadius: 4, padding: '10px 12px',
+              borderRadius: 3, padding: '9px 14px',
               background: active ? C.brand : C.phaseBg,
               border: `1px solid ${active ? C.brand : '#DDD7C9'}`,
             }}>
-              <p style={{ fontSize: 9, fontFamily: 'Oswald, sans-serif', letterSpacing: '0.1em',
-                           textTransform: 'uppercase', margin: '0 0 3px',
-                           color: active ? 'rgba(255,255,255,0.65)' : '#9CA3AF' }}>
+              <p style={{ fontSize: 9, fontFamily: "'Oswald', sans-serif", fontWeight: 400,
+                           letterSpacing: '0.08em', textTransform: 'uppercase', margin: '0 0 2px',
+                           color: active ? 'rgba(255,255,255,0.6)' : '#9CA3AF' }}>
                 {p.prefix}
               </p>
-              <p style={{ fontSize: 11, fontFamily: 'Oswald, sans-serif', fontWeight: 600,
-                           letterSpacing: '0.03em', textTransform: 'uppercase', margin: 0,
+              <p style={{ fontSize: 13, fontFamily: "'Oswald', sans-serif", fontWeight: 700,
+                           letterSpacing: '0.02em', textTransform: 'uppercase', margin: 0,
                            color: active ? '#fff' : '#374151' }}>
                 {p.name}
               </p>
@@ -489,7 +489,7 @@ export default function ProgramDashboardPage() {
         {/* Practice Grade Trend */}
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 6, padding: 16 }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 10 }}>
-            <h2 style={{ fontFamily: 'Oswald, sans-serif', fontSize: 15, fontWeight: 700,
+            <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 17, fontWeight: 700,
                           color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0 }}>
               PRACTICE GRADE TREND
             </h2>
@@ -508,9 +508,9 @@ export default function ProgramDashboardPage() {
               { label: 'SKILL BLOCK', val: '—' },
             ].map(({ label, val }) => (
               <div key={label} style={{ textAlign: 'center' }}>
-                <p style={{ fontSize: 9, fontFamily: 'Oswald, sans-serif', letterSpacing: '0.08em',
+                <p style={{ fontSize: 9, fontFamily: "'Oswald', sans-serif", letterSpacing: '0.08em',
                              textTransform: 'uppercase', color: C.muted, margin: '0 0 2px' }}>{label}</p>
-                <p style={{ fontFamily: 'Oswald, sans-serif', fontSize: 22, fontWeight: 600,
+                <p style={{ fontFamily: "'Oswald', sans-serif", fontSize: 30, fontWeight: 700,
                              color: C.text, margin: 0 }}>{val}</p>
               </div>
             ))}
@@ -519,7 +519,7 @@ export default function ProgramDashboardPage() {
 
         {/* Eligibility Watch */}
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 6, padding: 16 }}>
-          <h2 style={{ fontFamily: 'Oswald, sans-serif', fontSize: 15, fontWeight: 700,
+          <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 17, fontWeight: 700,
                         color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: '0 0 2px' }}>
             ELIGIBILITY WATCH
           </h2>
@@ -547,7 +547,7 @@ export default function ProgramDashboardPage() {
                 <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <p style={{ fontSize: 11, color: '#374151', margin: 0 }}>{e.player_name}</p>
                   <span style={{
-                    fontSize: 14, fontWeight: 700, fontFamily: 'Oswald, sans-serif',
+                    fontSize: 14, fontWeight: 700, fontFamily: "'Oswald', sans-serif",
                     color: e.grade_pct < 70 ? '#374151' : '#F59E0B',
                   }}>{Math.round(e.grade_pct)}</span>
                 </div>
@@ -560,7 +560,7 @@ export default function ProgramDashboardPage() {
       <div style={{ padding: '0 24px 16px' }}>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 6, padding: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-            <h2 style={{ fontFamily: 'Oswald, sans-serif', fontSize: 15, fontWeight: 700,
+            <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 17, fontWeight: 700,
                           color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0 }}>
               VARSITY EFFICIENCY BOARD
             </h2>
@@ -574,7 +574,7 @@ export default function ProgramDashboardPage() {
               ].map(b => (
                 <span key={b.label} style={{
                   padding: '3px 8px', borderRadius: 3, fontSize: 10, fontWeight: 700,
-                  fontFamily: 'Oswald, sans-serif', letterSpacing: '0.03em',
+                  fontFamily: "'Oswald', sans-serif", letterSpacing: '0.03em',
                   background: b.bg, color: b.fg,
                   border: `1px ${b.dashed ? 'dashed' : 'solid'} ${b.border}`,
                 }}>
@@ -592,7 +592,7 @@ export default function ProgramDashboardPage() {
                     {['PLAYER','ROLE','PPS','TS%','A/TO','FT%','CASPER PTS/G','HOMECOURT MAKES'].map(h => (
                       <th key={h} style={{ padding: '0 12px 8px 0', textAlign: 'left',
                                            fontSize: 9, letterSpacing: '0.08em', color: C.muted,
-                                           fontFamily: 'Oswald, sans-serif', textTransform: 'uppercase',
+                                           fontFamily: "'Oswald', sans-serif", textTransform: 'uppercase',
                                            fontWeight: 400 }}>{h}</th>
                     ))}
                   </tr>
@@ -630,12 +630,12 @@ export default function ProgramDashboardPage() {
 
         {/* Hunt Mentality */}
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 6, padding: 16 }}>
-          <h2 style={{ fontFamily: 'Oswald, sans-serif', fontSize: 15, fontWeight: 700,
+          <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 17, fontWeight: 700,
                         color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: '0 0 8px' }}>
             HUNT MENTALITY
           </h2>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 6 }}>
-            <span style={{ fontFamily: 'Oswald, sans-serif', fontSize: 44, fontWeight: 700,
+            <span style={{ fontFamily: "'Oswald', sans-serif", fontSize: 52, fontWeight: 700,
                             color: C.text, lineHeight: 1 }}>
               {noGames ? '—' : f1(hunt.killsG)}
             </span>
@@ -651,7 +651,7 @@ export default function ProgramDashboardPage() {
 
         {/* Brody Performance Center */}
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 6, padding: 16 }}>
-          <h2 style={{ fontFamily: 'Oswald, sans-serif', fontSize: 15, fontWeight: 700,
+          <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 17, fontWeight: 700,
                         color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: '0 0 12px' }}>
             BRODY PERFORMANCE CENTER
           </h2>
@@ -663,9 +663,9 @@ export default function ProgramDashboardPage() {
             ].map(({ label, value }) => (
               <div key={label} style={{ background: C.cream, border: `1px solid ${C.border}`,
                                         borderRadius: 4, padding: '8px 6px', textAlign: 'center' }}>
-                <p style={{ fontFamily: 'Oswald, sans-serif', fontSize: 24, fontWeight: 700,
+                <p style={{ fontFamily: "'Oswald', sans-serif", fontSize: 28, fontWeight: 700,
                               color: C.text, margin: '0 0 2px', lineHeight: 1 }}>{value}</p>
-                <p style={{ fontSize: 9, fontFamily: 'Oswald, sans-serif', letterSpacing: '0.08em',
+                <p style={{ fontSize: 9, fontFamily: "'Oswald', sans-serif", letterSpacing: '0.08em',
                               textTransform: 'uppercase', color: C.muted, margin: 0 }}>{label}</p>
               </div>
             ))}
@@ -690,11 +690,11 @@ export default function ProgramDashboardPage() {
 
         {/* Casper Points Leaders (dark card) */}
         <div style={{ background: '#1A1A1A', borderRadius: 6, padding: 16 }}>
-          <p style={{ fontSize: 9, fontFamily: 'Oswald, sans-serif', letterSpacing: '0.15em',
+          <p style={{ fontSize: 9, fontFamily: "'Oswald', sans-serif", letterSpacing: '0.15em',
                        textTransform: 'uppercase', color: '#4B5563', margin: '0 0 4px' }}>
             #BELIKEMITCH
           </p>
-          <h2 style={{ fontFamily: 'Oswald, sans-serif', fontSize: 15, fontWeight: 700,
+          <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 17, fontWeight: 700,
                         color: '#fff', letterSpacing: '0.05em', textTransform: 'uppercase', margin: '0 0 16px' }}>
             CASPER POINTS LEADERS
           </h2>
@@ -707,7 +707,7 @@ export default function ProgramDashboardPage() {
                     <span style={{ color: '#4B5563', marginRight: 8 }}>{i + 1}.</span>
                     {r.name}
                   </p>
-                  <span style={{ fontFamily: 'Oswald, sans-serif', fontSize: 22, fontWeight: 700, color: '#fff' }}>
+                  <span style={{ fontFamily: "'Oswald', sans-serif", fontSize: 26, fontWeight: 700, color: '#fff' }}>
                     {Math.round(r.casperTotal)}
                   </span>
                 </div>
@@ -721,7 +721,7 @@ export default function ProgramDashboardPage() {
 
       {/* ── Footer ──────────────────────────────────────────────────────── */}
       <div style={{ padding: '0 24px 20px', textAlign: 'center' }}>
-        <p style={{ fontSize: 9, fontFamily: 'Oswald, sans-serif', letterSpacing: '0.12em',
+        <p style={{ fontSize: 9, fontFamily: "'Oswald', sans-serif", letterSpacing: '0.12em',
                      textTransform: 'uppercase', color: '#C4BDB0', margin: 0 }}>
           COMMIT TO THE PROCESS · EMBRACE CHALLENGES · CREATE LEGACY · SOURCES: LUDOLYTICS · HUDL · HOMECOURT · TEAMBUILDR · INBODY · ONCAMPUS
         </p>
@@ -735,11 +735,12 @@ export default function ProgramDashboardPage() {
 // ─── Sub-components ───────────────────────────────────────────────────────────
 function KpiCard({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
-    <div style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 6, padding: '10px 12px' }}>
-      <p style={{ fontSize: 9, color: '#9CA3AF', fontFamily: 'Oswald, sans-serif',
-                   letterSpacing: '0.08em', textTransform: 'uppercase', margin: '0 0 4px' }}>{label}</p>
-      <p style={{ fontFamily: 'Oswald, sans-serif', fontSize: 34, fontWeight: 700,
-                   color: '#111827', lineHeight: 1, margin: '0 0 4px' }}>{value}</p>
+    <div style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 4,
+                  padding: '10px 14px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+      <p style={{ fontSize: 9, color: '#9CA3AF', fontFamily: "'Oswald', sans-serif",
+                   letterSpacing: '0.1em', textTransform: 'uppercase', margin: '0 0 3px', fontWeight: 400 }}>{label}</p>
+      <p style={{ fontFamily: "'Oswald', sans-serif", fontSize: 42, fontWeight: 700,
+                   color: '#111827', lineHeight: 1, margin: '0 0 3px', letterSpacing: '-0.01em' }}>{value}</p>
       <p style={{ fontSize: 10, color: '#9CA3AF', margin: 0, lineHeight: 1.3 }}>{sub}</p>
     </div>
   )
@@ -748,9 +749,9 @@ function KpiCard({ label, value, sub }: { label: string; value: string; sub: str
 function EligStat({ value, label, color }: { value: number; label: string; color: string }) {
   return (
     <div>
-      <p style={{ fontFamily: 'Oswald, sans-serif', fontSize: 30, fontWeight: 700,
+      <p style={{ fontFamily: "'Oswald', sans-serif", fontSize: 36, fontWeight: 700,
                    color, lineHeight: 1, margin: '0 0 2px' }}>{value}</p>
-      <p style={{ fontSize: 9, fontFamily: 'Oswald, sans-serif', letterSpacing: '0.06em',
+      <p style={{ fontSize: 9, fontFamily: "'Oswald', sans-serif", letterSpacing: '0.06em',
                    textTransform: 'uppercase', color: '#9CA3AF', margin: 0 }}>{label}</p>
     </div>
   )

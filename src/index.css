@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ── VES Typography (Google Fonts fallbacks for Chromatic Pro & Baskerville) ── */
-@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=Instrument+Sans:wght@400;500;600;700&family=Libre+Baskerville:wght@400;700&family=Syncopate:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=Libre+Baskerville:wght@400;700&family=Syncopate:wght@400;700&display=swap');
 
 :root {
   /* ── Brand — official VES palette ── */
