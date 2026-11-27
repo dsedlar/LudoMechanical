@@ -1,588 +1,619 @@
 import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '../lib/supabase'
 
-// ─── Season / Phase ──────────────────────────────────────────────────────────
+// ─── Helpers ─────────────────────────────────────────────────────────────────
 function computeCurrentSeason(): string {
-  const now = new Date()
-  const y = now.getFullYear()
-  const m = now.getMonth() // 0-indexed
+  const y = new Date().getFullYear(), m = new Date().getMonth()
   return m >= 7 ? `${y}-${String(y + 1).slice(2)}` : `${y - 1}-${String(y).slice(2)}`
 }
-
-type Phase = 1 | 2 | 3 | 4
-function currentPhase(): Phase {
-  const m = new Date().getMonth() // 0-indexed
-  if (m >= 7 && m <= 9) return 1   // Aug-Oct  Pre-Season
-  if (m >= 10 || m <= 1) return 2  // Nov-Feb  Season
-  if (m >= 2 && m <= 4) return 3   // Mar-May  Post-Season
-  return 4                          // Jun-Jul  Summer
+function seasonWeek(): number {
+  // Season starts early November; each week is 7 days
+  const now = new Date()
+  const seasonStart = new Date(now.getFullYear(), 10, 1) // Nov 1
+  if (now < seasonStart) return 1
+  return Math.min(Math.ceil((now.getTime() - seasonStart.getTime()) / (7 * 86400000)) + 1, 20)
+}
+function currentPhase(): 1 | 2 | 3 | 4 {
+  const m = new Date().getMonth()
+  if (m >= 7 && m <= 9)  return 1
+  if (m >= 10 || m <= 1) return 2
+  if (m >= 2 && m <= 4)  return 3
+  return 4
 }
 
-const PHASES = [
-  { n: 1, label: 'PRE-SEASON · BUILD THE BASE', prefix: 'PHASE I' },
-  { n: 2, label: 'SEASON · COMPETE AND GROW',   prefix: 'PHASE II · NOW · WEEK 4' },
-  { n: 3, label: 'POST-SEASON (AAU)',            prefix: 'PHASE III' },
-  { n: 4, label: 'SUMMER · DEVELOP',            prefix: 'PHASE IV' },
-]
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-function fmt1(n: number) { return isNaN(n) ? '—' : n.toFixed(1) }
-function fmtPct(n: number) { return isNaN(n) || !isFinite(n) ? '—' : `${Math.round(n * 100)}%` }
-function fmtN(n: number) { return isNaN(n) ? '—' : Math.round(n).toLocaleString() }
-
-function casperPts(charges: number, deflections: number, oreb: number): number {
-  return charges * 4 + deflections * 2 + oreb * 1.5
-}
-
-// ─── Data Types ───────────────────────────────────────────────────────────────
+// ─── Types ───────────────────────────────────────────────────────────────────
 interface RawGame {
   date: string; opponent: string; result: 'W' | 'L'; team_score: number; opp_score: number
-  player_id: string; player_name?: string; season: string; game_type: string; location: string
-  pts: number; fgm: number; fga: number; fga3: number; ftm: number; fta: number
-  oreb: number; dreb: number; ast: number; stl: number; blk: number; to: number
-  charges: number; deflections: number; minutes: number; casper_award: boolean
+  player_id: string; season: string; game_type: string
+  pts: number; fgm: number; fga: number; fga3: number; fta: number; ftm: number
+  oreb: number; ast: number; to: number
+  charges: number; deflections: number
 }
 interface RawPractice {
   date: string; session_name: string; practice_level: number | null
-  effort_rating: number | null; player_id: string
-  live_play?: number; shooting_grade?: number; hunt_drills?: number; skill_block?: number
 }
-interface RawGrade { player_name: string; grade_pct: number; gpa: number }
-interface RawInBody { player_id: string; date: string; lean_body_mass: number; weight: number; pbf: number }
-interface RawShoot { workout_type: string; baylor_makes: number | null; baylor_attempts: number | null; hcm: number | null; ft_makes: number | null }
-interface RawPlayer { id: string; name: string; jersey: string; is_active: boolean; position: string | null }
+interface RawGrade { player_name: string; grade_pct: number; import_date: string }
+interface RawInBody { player_id: string; date: string; lean_body_mass: number; weight: number }
+interface RawShoot { workout_type: string; baylor_makes: number | null; hcm: number | null; ft_makes: number | null }
+interface RawPlayer { id: string; name: string; jersey: string; position: string | null; is_active: boolean }
 
-// ─── SVG Line Chart ───────────────────────────────────────────────────────────
-function LineChart({ points, color = '#B20000', w = 580, h = 160 }: {
-  points: number[]; color?: string; w?: number; h?: number
-}) {
-  if (points.length < 2) return <div style={{ height: h, color: '#94A3B8' }} className="flex items-center justify-center text-xs">Not enough data</div>
-  const pad = { t: 12, b: 24, l: 28, r: 12 }
-  const iW = w - pad.l - pad.r
-  const iH = h - pad.t - pad.b
-  const minV = Math.min(...points)
-  const maxV = Math.max(...points)
-  const range = maxV - minV || 1
-  const toX = (i: number) => pad.l + (i / (points.length - 1)) * iW
-  const toY = (v: number) => pad.t + iH - ((v - minV) / range) * iH
+// ─── SVG Chart ───────────────────────────────────────────────────────────────
+function GradeTrendChart({ data }: { data: { label: string; value: number }[] }) {
+  const W = 580, H = 160
+  const PAD = { t: 16, b: 8, l: 24, r: 24 }
+  const iW = W - PAD.l - PAD.r
+  const iH = H - PAD.t - PAD.b
+  const MIN = 2, MAX = 5
 
-  const path = points.map((v, i) => `${i === 0 ? 'M' : 'L'}${toX(i).toFixed(1)},${toY(v).toFixed(1)}`).join(' ')
-  const area = `${path} L${toX(points.length - 1).toFixed(1)},${(pad.t + iH).toFixed(1)} L${pad.l.toFixed(1)},${(pad.t + iH).toFixed(1)} Z`
+  if (data.length < 2) {
+    return (
+      <div style={{ height: H, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    color: '#9CA3AF', fontSize: 12 }}>
+        {data.length === 0 ? 'No practice sessions yet' : 'Need 2+ sessions for a trend'}
+      </div>
+    )
+  }
 
-  // y gridlines at 1,2,3,4,5
-  const ticks = [1, 2, 3, 4, 5].filter(t => t >= minV - 0.5 && t <= maxV + 0.5)
+  const toX = (i: number) => PAD.l + (i / (data.length - 1)) * iW
+  const toY = (v: number) => PAD.t + iH - ((v - MIN) / (MAX - MIN)) * iH
+
+  const pts = data.map((d, i) => ({ x: toX(i), y: toY(d.value) }))
+  const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
+  const areaPath = linePath
+    + ` L${pts[pts.length - 1].x.toFixed(1)},${(PAD.t + iH).toFixed(1)}`
+    + ` L${pts[0].x.toFixed(1)},${(PAD.t + iH).toFixed(1)} Z`
+
+  const gridYs = [2, 3, 4, 5]
 
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} width="100%" style={{ display: 'block' }}>
-      {ticks.map(t => (
-        <g key={t}>
-          <line x1={pad.l} x2={pad.l + iW} y1={toY(t)} y2={toY(t)} stroke="#E5E7EB" strokeWidth="1" />
-          <text x={pad.l - 4} y={toY(t)} fontSize="9" fill="#94A3B8" textAnchor="end" dominantBaseline="middle">{t}</text>
-        </g>
-      ))}
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', overflow: 'visible' }}>
       <defs>
-        <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.15" />
-          <stop offset="100%" stopColor={color} stopOpacity="0.02" />
+        <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#B20000" stopOpacity="0.12" />
+          <stop offset="100%" stopColor="#B20000" stopOpacity="0.01" />
         </linearGradient>
       </defs>
-      <path d={area} fill="url(#areaGrad)" />
-      <path d={path} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-      {points.map((v, i) => (
-        <circle key={i} cx={toX(i)} cy={toY(v)} r="3" fill={color} />
+      {gridYs.map(g => (
+        <g key={g}>
+          <line x1={PAD.l} x2={PAD.l + iW} y1={toY(g)} y2={toY(g)}
+                stroke="#E5E7EB" strokeWidth="1" />
+          <text x={PAD.l - 6} y={toY(g)} fontSize="9" fill="#9CA3AF"
+                textAnchor="end" dominantBaseline="middle" fontFamily="Oswald, sans-serif">{g}</text>
+        </g>
+      ))}
+      <path d={areaPath} fill="url(#chartGrad)" />
+      <path d={linePath} fill="none" stroke="#B20000" strokeWidth="2.5"
+            strokeLinejoin="round" strokeLinecap="round" />
+      {pts.map((p, i) => (
+        <circle key={i} cx={p.x} cy={p.y} r={i === pts.length - 1 ? 4.5 : 3}
+                fill="#B20000" />
       ))}
       {/* Last value label */}
-      <text x={toX(points.length - 1) + 5} y={toY(points[points.length - 1])}
-            fontSize="9" fill={color} dominantBaseline="middle" fontWeight="700">
-        {points[points.length - 1].toFixed(1)}
-      </text>
+      {pts.length > 0 && (
+        <text x={pts[pts.length - 1].x + 6} y={pts[pts.length - 1].y}
+              fontSize="9" fill="#B20000" fontWeight="700" fontFamily="Oswald, sans-serif"
+              dominantBaseline="middle">
+          {data[data.length - 1].value.toFixed(1)}
+        </text>
+      )}
     </svg>
   )
 }
 
-// ─── Main Page ────────────────────────────────────────────────────────────────
+// ─── Segmented Progress Bar (Hunt Mentality) ──────────────────────────────────
+function SegmentBar({ value, goal, segments = 10 }: { value: number; goal: number; segments?: number }) {
+  const filled = Math.min(Math.floor((value / goal) * segments), segments)
+  const partial = ((value / goal) * segments) % 1
+  return (
+    <div style={{ display: 'flex', gap: 3 }}>
+      {Array.from({ length: segments }).map((_, i) => {
+        const isFilled = i < filled
+        const isPartial = i === filled && partial > 0.1
+        return (
+          <div key={i} style={{
+            flex: 1, height: 14, borderRadius: 2,
+            background: isFilled ? '#B20000' : 'transparent',
+            border: isFilled ? 'none' : `1.5px ${isPartial ? 'dashed' : 'dashed'} #D1D5DB`,
+            opacity: isFilled ? 1 : 0.6,
+          }} />
+        )
+      })}
+    </div>
+  )
+}
+
+// ─── Efficiency Badge ─────────────────────────────────────────────────────────
+function EffBadge({ value, type }: { value: number; type: 'pps' | 'ts' | 'ato' }) {
+  if (!value || value <= 0) return <span style={{ color: '#9CA3AF', fontSize: 12 }}>—</span>
+  let tier = 'avg'
+  if (type === 'pps')  { if (value >= 1.5) tier = 'elite'; else if (value >= 1.3) tier = 'high'; else if (value < 1.0) tier = 'below' }
+  if (type === 'ts')   { if (value >= 0.65) tier = 'elite'; else if (value >= 0.57) tier = 'high'; else if (value < 0.48) tier = 'below' }
+  if (type === 'ato')  { if (value >= 3) tier = 'elite'; else if (value >= 2) tier = 'high'; else if (value < 1.2) tier = 'below' }
+  const configs = {
+    elite: { bg: '#B20000', color: '#fff', border: 'none', dashed: false },
+    high:  { bg: '#1D4ED8', color: '#fff', border: 'none', dashed: false },
+    avg:   { bg: 'transparent', color: '#374151', border: '1px solid #D1D5DB', dashed: false },
+    below: { bg: 'transparent', color: '#374151', border: '1px dashed #D1D5DB', dashed: true },
+  }
+  const c = configs[tier as keyof typeof configs]
+  const label = type === 'pps' ? value.toFixed(2) : type === 'ts' ? `${Math.round(value * 100)}%` : value.toFixed(1)
+  return (
+    <span style={{ display: 'inline-block', padding: '2px 7px', borderRadius: 3,
+                   background: c.bg, color: c.color, border: c.border,
+                   fontSize: 12, fontWeight: 700, fontFamily: 'Oswald, sans-serif',
+                   letterSpacing: '0.03em', minWidth: 40, textAlign: 'center' }}>
+      {label}
+    </span>
+  )
+}
+
+// ─── MAIN PAGE ────────────────────────────────────────────────────────────────
 type TabKey = 'program' | 'varsity' | 'jv' | 'last7'
 
-export default function ProgramDashboardPage() {
-  const season = computeCurrentSeason()
-  const phase  = currentPhase()
+const C = {
+  cream:  '#F5F1E8',
+  card:   '#FFFFFF',
+  brand:  '#B20000',
+  border: '#E5E7EB',
+  phaseBg:'#EDE8DB',
+  muted:  '#9CA3AF',
+  text:   '#111827',
+  sub:    '#6B7280',
+}
 
+export default function ProgramDashboardPage() {
+  const season  = computeCurrentSeason()
+  const phase   = currentPhase()
+  const week    = seasonWeek()
   const [tab, setTab] = useState<TabKey>('program')
-  const [games,     setGames]     = useState<RawGame[]>([])
-  const [practices, setPractices] = useState<RawPractice[]>([])
-  const [grades,    setGrades]    = useState<RawGrade[]>([])
-  const [inbodies,  setInbodies]  = useState<RawInBody[]>([])
-  const [shooting,  setShooting]  = useState<RawShoot[]>([])
-  const [players,   setPlayers]   = useState<RawPlayer[]>([])
-  const [loading,   setLoading]   = useState(true)
+
+  const [games,    setGames]    = useState<RawGame[]>([])
+  const [pracs,    setPracs]    = useState<RawPractice[]>([])
+  const [grades,   setGrades]   = useState<RawGrade[]>([])
+  const [inbodies, setInbodies] = useState<RawInBody[]>([])
+  const [shooting, setShooting] = useState<RawShoot[]>([])
+  const [players,  setPlayers]  = useState<RawPlayer[]>([])
+  const [stateRank,setStateRank] = useState<string | null>(null)
+  const [loading,  setLoading]  = useState(true)
+
+  // Show previous season data if current season has no games
+  const [displaySeason, setDisplaySeason] = useState(season)
 
   useEffect(() => {
     async function load() {
       setLoading(true)
-      const [g, pr, gr, ib, sh, pl] = await Promise.all([
-        supabase.from('game_stats')
-          .select('date,opponent,result,team_score,opp_score,player_id,season,game_type,location,pts,fgm,fga,fga3,ftm,fta,oreb,dreb,ast,stl,blk,to,charges,deflections,minutes,casper_award')
-          .eq('season', season),
-        supabase.from('practice_stats')
-          .select('date,session_name,practice_level,effort_rating,player_id')
-          .eq('season', season)
-          .order('date', { ascending: true }),
-        supabase.from('team_grades')
-          .select('player_name,grade_pct,gpa,import_date')
-          .order('import_date', { ascending: false }),
-        supabase.from('inbody_tests')
-          .select('player_id,date,lean_body_mass,weight,pbf')
-          .order('date', { ascending: false }),
-        supabase.from('shooting_workouts')
-          .select('workout_type,baylor_makes,baylor_attempts,hcm,ft_makes')
-          .eq('season', season),
-        supabase.from('players')
-          .select('id,name,jersey,is_active,position')
-          .eq('is_active', true),
+      const [g26, g25, pr, gr, ib, sh, pl, tm] = await Promise.all([
+        supabase.from('game_stats').select('date,opponent,result,team_score,opp_score,player_id,season,game_type,pts,fgm,fga,fga3,fta,ftm,oreb,ast,"to",charges,deflections').eq('season', season),
+        supabase.from('game_stats').select('date,opponent,result,team_score,opp_score,player_id,season,game_type,pts,fgm,fga,fga3,fta,ftm,oreb,ast,"to",charges,deflections').eq('season', '2025-26'),
+        supabase.from('practice_stats').select('date,session_name,practice_level').eq('season', season).order('date'),
+        supabase.from('team_grades').select('player_name,grade_pct,import_date').order('import_date', { ascending: false }),
+        supabase.from('inbody_tests').select('player_id,date,lean_body_mass,weight').order('date', { ascending: false }),
+        supabase.from('shooting_workouts').select('workout_type,baylor_makes,hcm,ft_makes'),
+        supabase.from('players').select('id,name,jersey,position,is_active').eq('is_active', true),
+        supabase.from('teams').select('state_rank').limit(1),
       ])
-      setGames((g.data ?? []) as RawGame[])
-      setPractices((pr.data ?? []) as RawPractice[])
-      // keep latest grade per player name
+
+      const currentGames = (g26.data ?? []) as RawGame[]
+      const prevGames    = (g25.data ?? []) as RawGame[]
+
+      // Prefer current season; fall back to 2025-26 if no current data
+      if (currentGames.length === 0 && prevGames.length > 0) {
+        setGames(prevGames)
+        setDisplaySeason('2025-26')
+      } else {
+        setGames(currentGames)
+        setDisplaySeason(season)
+      }
+
       const gradeMap = new Map<string, RawGrade>()
       for (const e of (gr.data ?? [])) {
         if (!gradeMap.has(e.player_name)) gradeMap.set(e.player_name, e as RawGrade)
       }
-      setGrades([...gradeMap.values()])
-      // keep latest inbody per player
       const ibMap = new Map<string, RawInBody>()
       for (const e of (ib.data ?? [])) {
         if (!ibMap.has(e.player_id)) ibMap.set(e.player_id, e as RawInBody)
       }
+
+      setPracs((pr.data ?? []) as RawPractice[])
+      setGrades([...gradeMap.values()])
       setInbodies([...ibMap.values()])
       setShooting((sh.data ?? []) as RawShoot[])
       setPlayers((pl.data ?? []) as RawPlayer[])
+      setStateRank(tm.data?.[0]?.state_rank ?? null)
       setLoading(false)
     }
     load()
   }, [season])
 
-  // ── Derived KPIs ────────────────────────────────────────────────────────────
-  const kpis = useMemo(() => {
-    // Record: dedupe games by date+opponent+result
-    const gameKeys = new Set<string>()
-    let wins = 0, losses = 0
+  // ── Game KPIs ──────────────────────────────────────────────────────────────
+  const gameKpis = useMemo(() => {
+    const seen = new Map<string, { result: 'W' | 'L'; gameType: string; oppScore: number }>()
     for (const g of games) {
-      const key = `${g.date}|${g.opponent}`
-      if (!gameKeys.has(key)) {
-        gameKeys.add(key)
-        if (g.result === 'W') wins++; else losses++
+      const k = `${g.date}|${g.opponent}`
+      if (!seen.has(k)) seen.set(k, { result: g.result, gameType: g.game_type, oppScore: g.opp_score })
+    }
+    let w = 0, l = 0, bw = 0, bl = 0
+    for (const v of seen.values()) {
+      if (v.result === 'W') w++; else l++
+      if (v.gameType?.toLowerCase().includes('brac') || v.gameType?.toLowerCase().includes('conference')) {
+        if (v.result === 'W') bw++; else bl++
       }
     }
 
-    // Team totals (deduplicated per game)
-    const gameMap = new Map<string, { pts: number; fga: number; fga3: number; fta: number; oreb: number; to: number }>()
+    // Team season totals (sum per game then aggregate)
+    const gameTotals = new Map<string, { pts: number; fga: number; fta: number; oreb: number; to: number; oppPts: number }>()
     for (const g of games) {
-      const key = `${g.date}|${g.opponent}`
-      if (!gameMap.has(key)) gameMap.set(key, { pts: 0, fga: 0, fga3: 0, fta: 0, oreb: 0, to: 0 })
-      const r = gameMap.get(key)!
-      r.pts += g.pts; r.fga += g.fga; r.fga3 += g.fga3
-      r.fta += g.fta; r.oreb += g.oreb; r.to += g.to
+      const k = `${g.date}|${g.opponent}`
+      if (!gameTotals.has(k)) gameTotals.set(k, { pts: 0, fga: 0, fta: 0, oreb: 0, to: 0, oppPts: g.opp_score })
+      const r = gameTotals.get(k)!
+      r.pts += g.pts ?? 0; r.fga += g.fga ?? 0; r.fta += g.fta ?? 0
+      r.oreb += g.oreb ?? 0; r.to += (g as any)['to'] ?? 0
     }
-    let totPts = 0, totFGA = 0, totFTA = 0, totOreb = 0, totTO = 0
-    for (const v of gameMap.values()) {
-      totPts += v.pts; totFGA += v.fga; totFTA += v.fta; totOreb += v.oreb; totTO += v.to
+
+    let totPts = 0, totFGA = 0, totFTA = 0, totOreb = 0, totTO = 0, totOpp = 0
+    for (const v of gameTotals.values()) {
+      totPts += v.pts; totFGA += v.fga; totFTA += v.fta
+      totOreb += v.oreb; totTO += v.to; totOpp += v.oppPts
     }
-    // PPS = pts / possessions, possessions ≈ FGA - OREB + TO + 0.44*FTA
+    const gc = gameTotals.size || 1
     const poss = totFGA - totOreb + totTO + 0.44 * totFTA
     const teamPPS = poss > 0 ? totPts / poss : 0
-    // TS% = pts / (2 * (FGA + 0.44*FTA))
     const tsDenom = 2 * (totFGA + 0.44 * totFTA)
     const teamTS = tsDenom > 0 ? totPts / tsDenom : 0
+    const oppPPG = totOpp / gc
 
-    // Casper Points (all players, all games)
-    const totalCasper = games.reduce((s, g) => s + casperPts(g.charges ?? 0, g.deflections ?? 0, g.oreb ?? 0), 0)
-    const casperPerGame = gameMap.size > 0 ? totalCasper / gameMap.size : 0
+    // Casper (charges×4 + deflections×2 + oreb×1.5)
+    const casperTotal = games.reduce((s, g) =>
+      s + (g.charges ?? 0) * 4 + (g.deflections ?? 0) * 2 + (g.oreb ?? 0) * 1.5, 0)
 
-    // 5K Shooting Club
-    let totalMakes = 0
-    for (const w of shooting) {
-      if (w.workout_type === 'Baylor') totalMakes += w.baylor_makes ?? 0
-      else if (w.workout_type === 'HomeCourt+') totalMakes += w.hcm ?? 0
-      else if (w.workout_type === 'Free Throws') totalMakes += w.ft_makes ?? 0
-    }
-
-    // Avg practice grade (using effort_rating scaled to 5 or practice_level)
-    const sessionMap = new Map<string, number[]>()
-    for (const p of practices) {
-      const key = `${p.date}|${p.session_name}`
-      if (!sessionMap.has(key)) sessionMap.set(key, [])
-      if (p.practice_level != null) sessionMap.get(key)!.push(p.practice_level)
-    }
-    const sessionAvgs: number[] = []
-    for (const vals of sessionMap.values()) {
-      if (vals.length > 0) sessionAvgs.push(vals.reduce((a, b) => a + b, 0) / vals.length)
-    }
-    const avgPracticeGrade = sessionAvgs.length > 0
-      ? sessionAvgs.reduce((a, b) => a + b, 0) / sessionAvgs.length : 0
-
-    return {
-      wins, losses, teamPPS, teamTS, totalCasper, casperPerGame,
-      totalMakes, avgPracticeGrade, sessionAvgs,
-      gameCount: gameMap.size,
-    }
-  }, [games, practices, shooting])
-
-  // ── Practice Grade Trend ─────────────────────────────────────────────────
-  const practiceGradeTrend = kpis.sessionAvgs
-
-  // ── Eligibility Watch ────────────────────────────────────────────────────
-  const eligibility = useMemo(() => {
-    const startEligible = grades.filter(g => g.grade_pct >= 75)
-    const playOnly      = grades.filter(g => g.grade_pct >= 70 && g.grade_pct < 75)
-    const ineligible    = grades.filter(g => g.grade_pct < 70)
-    const watchList     = [...ineligible, ...playOnly].sort((a, b) => a.grade_pct - b.grade_pct).slice(0, 5)
-    return { startEligible: startEligible.length, playOnly: playOnly.length, ineligible: ineligible.length, watchList }
-  }, [grades])
-
-  // ── Varsity Efficiency Board ──────────────────────────────────────────────
-  const efficiencyBoard = useMemo(() => {
-    const playerMap = new Map<string, {
-      name: string; jersey: string; position: string
-      pts: number; fga: number; fga3: number; fta: number; ftm: number
-      ast: number; to: number; oreb: number; charges: number; deflections: number
-      games: number
-    }>()
-    const playerLookup = new Map(players.map(p => [p.id, p]))
-
-    for (const g of games) {
-      if (!playerMap.has(g.player_id)) {
-        const p = playerLookup.get(g.player_id)
-        playerMap.set(g.player_id, {
-          name: p?.name ?? 'Unknown',
-          jersey: p?.jersey ?? '—',
-          position: p?.position ?? '—',
-          pts: 0, fga: 0, fga3: 0, fta: 0, ftm: 0,
-          ast: 0, to: 0, oreb: 0, charges: 0, deflections: 0, games: 0,
-        })
-      }
-      const r = playerMap.get(g.player_id)!
-      r.pts += g.pts ?? 0; r.fga += g.fga ?? 0; r.fga3 += g.fga3 ?? 0
-      r.fta += g.fta ?? 0; r.ftm += g.ftm ?? 0
-      r.ast += g.ast ?? 0; r.to += g.to ?? 0; r.oreb += g.oreb ?? 0
-      r.charges += g.charges ?? 0; r.deflections += g.deflections ?? 0
-      r.games++
-    }
-
-    return [...playerMap.values()]
-      .map(r => {
-        const poss = r.fga - r.oreb + r.to + 0.44 * r.fta
-        const tsDenom = 2 * (r.fga + 0.44 * r.fta)
-        return {
-          ...r,
-          pps:    poss > 0 ? r.pts / poss : 0,
-          ts:     tsDenom > 0 ? r.pts / tsDenom : 0,
-          ato:    r.to > 0 ? r.ast / r.to : r.ast > 0 ? r.ast : 0,
-          ftPct:  r.fta > 0 ? r.ftm / r.fta : 0,
-          casper: casperPts(r.charges, r.deflections, r.oreb),
-          casperG: r.games > 0 ? casperPts(r.charges, r.deflections, r.oreb) / r.games : 0,
-          hcMakes: 0, // placeholder; HomeCourt makes from shooting_workouts per player
-        }
-      })
-      .filter(r => r.games >= 1)
-      .sort((a, b) => b.pts - a.pts)
-      .slice(0, 8)
-  }, [games, players])
-
-  // ── Casper Points Leaders ─────────────────────────────────────────────────
-  const casperLeaders = useMemo(() => {
-    return [...efficiencyBoard]
-      .sort((a, b) => b.casper - a.casper)
-      .slice(0, 3)
-  }, [efficiencyBoard])
-
-  // ── Hunt Mentality ────────────────────────────────────────────────────────
-  const huntMentality = useMemo(() => {
-    const gameKeys = new Set<string>()
-    let deflections = 0, charges = 0, oppPts = 0, oppGames = 0
-    for (const g of games) {
-      deflections += g.deflections ?? 0; charges += g.charges ?? 0
-      const key = `${g.date}|${g.opponent}`
-      if (!gameKeys.has(key)) {
-        gameKeys.add(key)
-        oppPts += g.opp_score ?? 0; oppGames++
-      }
-    }
-    const gCount = gameKeys.size || 1
-    const deflG = deflections / gCount
-    const chrG  = charges / gCount
-    // kills = approx deflections / 3 (3 stops in a row concept)
-    const killsG = deflG / 3
-    const oppPPG = oppGames > 0 ? oppPts / oppGames : 0
-    return { killsG, deflG, chrG, oppPPG, gCount }
+    return { w, l, bw, bl, teamPPS, teamTS, casperTotal, casperPerGame: casperTotal / gc, oppPPG, gameCount: gc }
   }, [games])
 
-  // ── InBody / Brody Center ─────────────────────────────────────────────────
-  const brodyStats = useMemo(() => {
-    if (inbodies.length === 0) return null
-    const avgLean = inbodies.reduce((s, i) => s + (i.lean_body_mass ?? 0), 0) / inbodies.length
-    return { count: inbodies.length, avgLean }
-  }, [inbodies])
+  // ── Practice KPIs ──────────────────────────────────────────────────────────
+  const pracKpis = useMemo(() => {
+    const sessionMap = new Map<string, number[]>()
+    for (const p of pracs) {
+      const k = `${p.date}|${p.session_name}`
+      if (!sessionMap.has(k)) sessionMap.set(k, [])
+      if (p.practice_level != null) sessionMap.get(k)!.push(p.practice_level)
+    }
+    const avgs: { label: string; value: number }[] = []
+    for (const [k, vals] of sessionMap) {
+      if (vals.length) {
+        const date = k.split('|')[0]
+        avgs.push({ label: date, value: vals.reduce((a, b) => a + b, 0) / vals.length })
+      }
+    }
+    avgs.sort((a, b) => a.label.localeCompare(b.label))
+    const overall = avgs.length ? avgs.reduce((s, a) => s + a.value, 0) / avgs.length : 0
+    const last5 = avgs.slice(-5)
+    const last5avg = last5.length ? last5.reduce((s, a) => s + a.value, 0) / last5.length : 0
+    return { avgs, overall, last5avg, sessionCount: avgs.length }
+  }, [pracs])
 
-  // ── Efficiency badge ─────────────────────────────────────────────────────
-  function effBadge(val: number, type: 'pps' | 'ts' | 'ato') {
-    let isElite = false, isHigh = false, isAvg = false, isBelow = false
-    if (type === 'pps')  { isElite = val >= 1.5; isHigh = val >= 1.3; isAvg = val >= 1.1; isBelow = val < 1.1 }
-    if (type === 'ts')   { isElite = val >= 0.65; isHigh = val >= 0.57; isAvg = val >= 0.5; isBelow = val < 0.5 }
-    if (type === 'ato')  { isElite = val >= 3; isHigh = val >= 2; isAvg = val >= 1.2; isBelow = val < 1.2 }
-    const bg = isElite ? '#B20000' : isHigh ? '#1D4ED8' : isAvg ? '#16A34A' : isBelow ? '#DC2626' : '#94A3B8'
-    const label = val > 0 ? (type === 'pps' ? val.toFixed(2) : type === 'ts' ? fmtPct(val) : val.toFixed(1)) : '—'
-    const isColored = isElite || isHigh || isBelow || (!isAvg)
-    return (
-      <span className="inline-flex items-center justify-center rounded px-2 py-0.5 text-xs font-bold tabular-nums"
-            style={{ background: isColored ? bg : 'transparent', color: isColored ? '#fff' : '#374151',
-                     border: isAvg && !isElite && !isHigh && !isBelow ? '1px dashed #D1D5DB' : 'none' }}>
-        {label}
-      </span>
-    )
-  }
+  // ── Shooting 5K ───────────────────────────────────────────────────────────
+  const shootingMakes = useMemo(() =>
+    shooting.reduce((s, w) => {
+      if (w.workout_type === 'Baylor') return s + (w.baylor_makes ?? 0)
+      if (w.workout_type === 'HomeCourt+') return s + (w.hcm ?? 0)
+      if (w.workout_type === 'Free Throws') return s + (w.ft_makes ?? 0)
+      return s
+    }, 0), [shooting])
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen" style={{ background: '#F5F1E8' }}>
-        <div className="text-center">
-          <div className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin mx-auto mb-3"
-               style={{ borderColor: '#B20000', borderTopColor: 'transparent' }} />
-          <p style={{ fontFamily: 'var(--font-compressed)', color: '#B20000', letterSpacing: '0.1em', fontSize: 11 }}>
-            LOADING DASHBOARD
-          </p>
-        </div>
+  // ── Eligibility ───────────────────────────────────────────────────────────
+  const elig = useMemo(() => {
+    const start    = grades.filter(g => g.grade_pct >= 75)
+    const playOnly = grades.filter(g => g.grade_pct >= 70 && g.grade_pct < 75)
+    const inelig   = grades.filter(g => g.grade_pct < 70)
+    const watchList = [...inelig, ...playOnly].sort((a, b) => a.grade_pct - b.grade_pct).slice(0, 5)
+    return { start: start.length, playOnly: playOnly.length, inelig: inelig.length, watchList, total: grades.length }
+  }, [grades])
+
+  // ── Efficiency Board ──────────────────────────────────────────────────────
+  const board = useMemo(() => {
+    const pmap = new Map<string, {
+      name: string; jersey: string; pos: string
+      pts: number; fga: number; fta: number; ftm: number
+      ast: number; to: number; oreb: number; charges: number; deflections: number; games: Set<string>
+    }>()
+    const pLookup = new Map(players.map(p => [p.id, p]))
+    for (const g of games) {
+      if (!pmap.has(g.player_id)) {
+        const p = pLookup.get(g.player_id)
+        pmap.set(g.player_id, {
+          name: p?.name ?? 'Unknown', jersey: p?.jersey ?? '—',
+          pos: p?.position ?? '—',
+          pts: 0, fga: 0, fta: 0, ftm: 0, ast: 0, to: 0, oreb: 0, charges: 0, deflections: 0,
+          games: new Set(),
+        })
+      }
+      const r = pmap.get(g.player_id)!
+      r.games.add(`${g.date}|${g.opponent}`)
+      r.pts += g.pts ?? 0; r.fga += g.fga ?? 0; r.fta += g.fta ?? 0; r.ftm += g.ftm ?? 0
+      r.ast += g.ast ?? 0; r.to += (g as any)['to'] ?? 0
+      r.oreb += g.oreb ?? 0; r.charges += g.charges ?? 0; r.deflections += g.deflections ?? 0
+    }
+    return [...pmap.values()].map(r => {
+      const gc = r.games.size || 1
+      const poss = r.fga - r.oreb + r.to + 0.44 * r.fta
+      const tsDen = 2 * (r.fga + 0.44 * r.fta)
+      return {
+        name: r.name, pos: r.pos,
+        pps:  poss > 0 ? r.pts / poss : 0,
+        ts:   tsDen > 0 ? r.pts / tsDen : 0,
+        ato:  r.to > 0 ? r.ast / r.to : (r.ast > 0 ? r.ast : 0),
+        ftPct: r.fta > 0 ? r.ftm / r.fta : 0,
+        casperG: ((r.charges * 4) + (r.deflections * 2) + (r.oreb * 1.5)) / gc,
+        casperTotal: (r.charges * 4) + (r.deflections * 2) + (r.oreb * 1.5),
+        gc,
+      }
+    })
+    .filter(r => r.gc >= 2)
+    .sort((a, b) => b.pts - a.pts)
+    .slice(0, 7)
+  }, [games, players])
+
+  const casperLeaders = useMemo(() =>
+    [...board].sort((a, b) => b.casperTotal - a.casperTotal).slice(0, 3), [board])
+
+  // ── Hunt ──────────────────────────────────────────────────────────────────
+  const hunt = useMemo(() => {
+    const gc = gameKpis.gameCount || 1
+    const totalDefl = games.reduce((s, g) => s + (g.deflections ?? 0), 0) / gc
+    const killsG = totalDefl / 3
+    return { killsG, deflG: totalDefl, oppPPG: gameKpis.oppPPG }
+  }, [games, gameKpis])
+
+  // ── InBody ────────────────────────────────────────────────────────────────
+  const inBodyAvgLean = useMemo(() =>
+    inbodies.length ? inbodies.reduce((s, i) => s + (i.lean_body_mass ?? 0), 0) / inbodies.length : 0,
+    [inbodies])
+
+  if (loading) return (
+    <div style={{ minHeight: '100vh', background: C.cream, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ textAlign: 'center' }}>
+        <div style={{ width: 28, height: 28, borderRadius: '50%', border: `2px solid ${C.brand}`,
+                      borderTopColor: 'transparent', animation: 'spin 0.8s linear infinite', margin: '0 auto 10px' }} />
+        <p style={{ fontFamily: 'Oswald, sans-serif', fontSize: 11, color: C.brand, letterSpacing: '0.12em' }}>LOADING DASHBOARD</p>
       </div>
-    )
-  }
+    </div>
+  )
 
-  const CREAM = '#F5F1E8'
-  const BRAND = '#B20000'
-  const CARD_BG = '#FFFFFF'
-  const BORDER = '#E5E7EB'
+  const noGames   = gameKpis.gameCount === 0
+  const f1   = (n: number) => isNaN(n) || !n ? '—' : n.toFixed(1)
+  const f2   = (n: number) => isNaN(n) || !n ? '—' : n.toFixed(2)
+  const fpct = (n: number) => isNaN(n) || !n ? '—' : `${Math.round(n * 100)}%`
+  const fN   = (n: number) => !n ? '—' : Math.round(n).toLocaleString()
+
+  const PHASES = [
+    { n: 1 as const, prefix: 'PHASE I',                    name: 'PRE-SEASON · BUILD THE BASE' },
+    { n: 2 as const, prefix: `PHASE II · NOW · WEEK ${week}`, name: 'SEASON · COMPETE AND GROW' },
+    { n: 3 as const, prefix: 'PHASE III',                   name: 'POST-SEASON (AAU)' },
+    { n: 4 as const, prefix: 'PHASE IV',                    name: 'SUMMER · DEVELOP' },
+  ]
 
   return (
-    <div className="min-h-screen" style={{ background: CREAM, fontFamily: 'var(--font-gothic, system-ui)' }}>
+    <div style={{ minHeight: '100vh', background: C.cream, fontFamily: '"Instrument Sans", sans-serif' }}>
 
-      {/* ── Top bar ──────────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between px-6 pt-5 pb-2">
-        <p style={{ fontSize: 10, letterSpacing: '0.15em', color: '#6B7280', fontFamily: 'var(--font-compressed)', textTransform: 'uppercase' }}>
-          LUDOLYTICS · PROGRAM DASHBOARD · {season}
+      {/* ── Top bar ─────────────────────────────────────────────────────── */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                    padding: '18px 24px 6px' }}>
+        <p style={{ fontSize: 10, color: C.muted, fontFamily: 'Oswald, sans-serif',
+                    letterSpacing: '0.15em', textTransform: 'uppercase' }}>
+          LUDOLYTICS · PROGRAM DASHBOARD · {displaySeason}
         </p>
-        <div className="flex gap-1">
-          {(['program', 'varsity', 'jv', 'last7'] as TabKey[]).map(t => (
-            <button key={t} onClick={() => setTab(t)}
-              className="px-3 py-1.5 text-xs font-bold tracking-widest uppercase transition-all"
-              style={{
-                background: tab === t ? BRAND : 'transparent',
-                color: tab === t ? '#fff' : '#374151',
-                border: `1px solid ${tab === t ? BRAND : BORDER}`,
-                borderRadius: 2,
-                fontFamily: 'var(--font-compressed)',
-                letterSpacing: '0.08em',
-              }}>
+        <div style={{ display: 'flex', gap: 4 }}>
+          {(['program','varsity','jv','last7'] as TabKey[]).map(t => (
+            <button key={t} onClick={() => setTab(t)} style={{
+              padding: '5px 12px', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em',
+              fontFamily: 'Oswald, sans-serif', textTransform: 'uppercase', cursor: 'pointer',
+              borderRadius: 2, transition: 'all 0.15s',
+              background: tab === t ? C.brand : 'transparent',
+              color: tab === t ? '#fff' : C.text,
+              border: `1px solid ${tab === t ? C.brand : C.border}`,
+            }}>
               {t === 'last7' ? 'LAST 7 DAYS' : t.toUpperCase()}
             </button>
           ))}
         </div>
       </div>
 
-      {/* ── Hero header ──────────────────────────────────────────────────── */}
-      <div className="px-6 pb-3">
-        <h1 style={{
-          fontFamily: 'var(--font-compressed)',
-          fontSize: 42, fontWeight: 900, color: BRAND,
-          letterSpacing: '-0.01em', lineHeight: 1, textTransform: 'uppercase',
-        }}>
+      {/* ── Hero ────────────────────────────────────────────────────────── */}
+      <div style={{ padding: '4px 24px 10px' }}>
+        <h1 style={{ fontFamily: 'Oswald, sans-serif', fontSize: 44, fontWeight: 700,
+                     color: C.brand, letterSpacing: '-0.01em', lineHeight: 1,
+                     textTransform: 'uppercase', margin: 0 }}>
           VES BOYS BASKETBALL
         </h1>
-        <p style={{ fontSize: 12, color: '#6B7280', fontStyle: 'italic', marginTop: 2 }}>
+        <p style={{ fontSize: 12, color: C.sub, fontStyle: 'italic', marginTop: 2 }}>
           Measure the work. Relentless growth.
         </p>
       </div>
 
-      {/* ── Phase tracker ────────────────────────────────────────────────── */}
-      <div className="px-6 mb-5">
-        <div className="grid grid-cols-4 gap-1">
-          {PHASES.map(p => {
-            const active = p.n === phase
-            return (
-              <div key={p.n} className="rounded p-2.5"
-                   style={{ background: active ? BRAND : '#E8E3D8', border: `1px solid ${active ? BRAND : '#D4CFC4'}` }}>
-                <p style={{ fontSize: 9, fontFamily: 'var(--font-compressed)', letterSpacing: '0.1em',
-                             color: active ? 'rgba(255,255,255,0.7)' : '#9CA3AF', textTransform: 'uppercase' }}>
-                  {p.prefix}
-                </p>
-                <p style={{ fontSize: 11, fontFamily: 'var(--font-compressed)', fontWeight: 700, letterSpacing: '0.03em',
-                             color: active ? '#fff' : '#374151', textTransform: 'uppercase', marginTop: 2 }}>
-                  {p.label}
-                </p>
-              </div>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* ── KPI Cards ────────────────────────────────────────────────────── */}
-      <div className="px-6 mb-5">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-          <KpiCard label="RECORD"
-            value={`${kpis.wins}-${kpis.losses}`}
-            sub="Season" />
-          <KpiCard label="AVG PRACTICE GRADE"
-            value={kpis.avgPracticeGrade > 0 ? fmt1(kpis.avgPracticeGrade) : '—'}
-            sub={kpis.sessionAvgs.length > 0 ? `${kpis.sessionAvgs.length} sessions · target 4+` : 'No sessions yet'} />
-          <KpiCard label="TEAM PPS"
-            value={kpis.teamPPS > 0 ? kpis.teamPPS.toFixed(2) : '—'}
-            sub={kpis.teamPPS > 0 ? (kpis.teamPPS >= 1.4 ? 'At goal' : 'Goal 1.40') : 'No games yet'} />
-          <KpiCard label="TEAM TS%"
-            value={kpis.teamTS > 0 ? fmtPct(kpis.teamTS) : '—'}
-            sub="True Shooting" />
-          <KpiCard label="CASPER POINTS"
-            value={kpis.totalCasper > 0 ? fmtN(kpis.totalCasper) : '—'}
-            sub={kpis.gameCount > 0 ? `${fmt1(kpis.casperPerGame)}/game` : 'Season'} />
-          <KpiCard label="5K SHOOTING CLUB"
-            value={kpis.totalMakes > 0 ? fmtPct(kpis.totalMakes / 5000) : '—'}
-            sub={`${fmtN(kpis.totalMakes)} / 5,000 makes`} />
-        </div>
-      </div>
-
-      {/* ── Mid section: Practice Trend + Eligibility ────────────────────── */}
-      <div className="px-6 mb-5 grid grid-cols-1 lg:grid-cols-3 gap-4">
-
-        {/* Practice Grade Trend */}
-        <div className="lg:col-span-2 rounded-lg p-4" style={{ background: CARD_BG, border: `1px solid ${BORDER}` }}>
-          <div className="flex items-start justify-between mb-3">
-            <div>
-              <h2 style={{ fontFamily: 'var(--font-compressed)', fontSize: 15, fontWeight: 700, color: BRAND, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-                PRACTICE GRADE TREND
-              </h2>
-              <p style={{ fontSize: 10, color: '#9CA3AF', marginTop: 1 }}>
-                1 Reset · 3 Up and down · 5 Championship standard
+      {/* ── Phase tracker ───────────────────────────────────────────────── */}
+      <div style={{ padding: '0 24px 16px', display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 4 }}>
+        {PHASES.map(p => {
+          const active = p.n === phase
+          return (
+            <div key={p.n} style={{
+              borderRadius: 4, padding: '10px 12px',
+              background: active ? C.brand : C.phaseBg,
+              border: `1px solid ${active ? C.brand : '#DDD7C9'}`,
+            }}>
+              <p style={{ fontSize: 9, fontFamily: 'Oswald, sans-serif', letterSpacing: '0.1em',
+                           textTransform: 'uppercase', margin: '0 0 3px',
+                           color: active ? 'rgba(255,255,255,0.65)' : '#9CA3AF' }}>
+                {p.prefix}
+              </p>
+              <p style={{ fontSize: 11, fontFamily: 'Oswald, sans-serif', fontWeight: 600,
+                           letterSpacing: '0.03em', textTransform: 'uppercase', margin: 0,
+                           color: active ? '#fff' : '#374151' }}>
+                {p.name}
               </p>
             </div>
+          )
+        })}
+      </div>
+
+      {/* ── KPI Cards ───────────────────────────────────────────────────── */}
+      <div style={{ padding: '0 24px 16px', display: 'grid',
+                    gridTemplateColumns: 'repeat(6,1fr)', gap: 10 }}>
+        <KpiCard label="RECORD"
+          value={noGames ? '—' : `${gameKpis.w}-${gameKpis.l}`}
+          sub={noGames ? 'No games yet'
+            : `${gameKpis.bw > 0 || gameKpis.bl > 0 ? `BRAC ${gameKpis.bw}-${gameKpis.bl} · ` : ''}${stateRank ? `VISAA #${stateRank}` : ''}`} />
+        <KpiCard label="AVG PRACTICE GRADE"
+          value={pracKpis.overall > 0 ? f1(pracKpis.overall) : '—'}
+          sub={pracKpis.sessionCount > 0
+            ? `Last 5: ${f1(pracKpis.last5avg)} · target 4+`
+            : 'No sessions yet'} />
+        <KpiCard label="TEAM PPS"
+          value={noGames ? '—' : f2(gameKpis.teamPPS)}
+          sub={noGames ? '' : gameKpis.teamPPS >= 1.4 ? 'At goal 1.40' : 'Goal 1.40'} />
+        <KpiCard label="TEAM TS%"
+          value={noGames ? '—' : fpct(gameKpis.teamTS)}
+          sub={noGames ? '' : gameKpis.teamTS >= 0.57 ? 'Above average' : 'Below average'} />
+        <KpiCard label="CASPER POINTS"
+          value={noGames ? '—' : fN(gameKpis.casperTotal)}
+          sub={noGames ? '' : `Season · ${f1(gameKpis.casperPerGame)}/game`} />
+        <KpiCard label="5K SHOOTING CLUB"
+          value={shootingMakes > 0 ? fpct(shootingMakes / 5000) : '—'}
+          sub={shootingMakes > 0 ? `${Math.round(shootingMakes).toLocaleString()} / 5,000 makes`
+            : 'Program makes toward goal'} />
+      </div>
+
+      {/* ── Mid: Grade Trend + Eligibility ──────────────────────────────── */}
+      <div style={{ padding: '0 24px 16px', display: 'grid',
+                    gridTemplateColumns: '2fr 1fr', gap: 12 }}>
+
+        {/* Practice Grade Trend */}
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 6, padding: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 10 }}>
+            <h2 style={{ fontFamily: 'Oswald, sans-serif', fontSize: 15, fontWeight: 700,
+                          color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0 }}>
+              PRACTICE GRADE TREND
+            </h2>
+            <p style={{ fontSize: 10, color: C.muted, textAlign: 'right', lineHeight: 1.4, margin: 0 }}>
+              1 Reset · 3 Up and down · 5 Championship standard
+            </p>
           </div>
-
-          {practiceGradeTrend.length >= 2 ? (
-            <LineChart points={practiceGradeTrend} />
-          ) : (
-            <div style={{ height: 160, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9CA3AF', fontSize: 13 }}>
-              {practiceGradeTrend.length === 0 ? 'No practice data yet' : 'Need 2+ sessions for trend'}
-            </div>
-          )}
-
-          {/* Sub-stat row */}
-          <div className="grid grid-cols-4 gap-2 mt-4 pt-4" style={{ borderTop: `1px solid ${BORDER}` }}>
+          <GradeTrendChart data={pracKpis.avgs} />
+          {/* Sub-stats */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 8,
+                         borderTop: `1px solid ${C.border}`, marginTop: 12, paddingTop: 12 }}>
             {[
-              { label: 'LIVE PLAY', val: '—' },
-              { label: 'SHOOTING', val: '—' },
+              { label: 'LIVE PLAY',   val: '—' },
+              { label: 'SHOOTING',    val: '—' },
               { label: 'HUNT DRILLS', val: '—' },
               { label: 'SKILL BLOCK', val: '—' },
             ].map(({ label, val }) => (
-              <div key={label} className="text-center">
-                <p style={{ fontSize: 9, color: '#9CA3AF', fontFamily: 'var(--font-compressed)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>{label}</p>
-                <p style={{ fontSize: 20, fontWeight: 700, color: '#111827', fontFamily: 'var(--font-compressed)' }}>{val}</p>
+              <div key={label} style={{ textAlign: 'center' }}>
+                <p style={{ fontSize: 9, fontFamily: 'Oswald, sans-serif', letterSpacing: '0.08em',
+                             textTransform: 'uppercase', color: C.muted, margin: '0 0 2px' }}>{label}</p>
+                <p style={{ fontFamily: 'Oswald, sans-serif', fontSize: 22, fontWeight: 600,
+                             color: C.text, margin: 0 }}>{val}</p>
               </div>
             ))}
           </div>
         </div>
 
         {/* Eligibility Watch */}
-        <div className="rounded-lg p-4" style={{ background: CARD_BG, border: `1px solid ${BORDER}` }}>
-          <h2 style={{ fontFamily: 'var(--font-compressed)', fontSize: 15, fontWeight: 700, color: BRAND, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 6, padding: 16 }}>
+          <h2 style={{ fontFamily: 'Oswald, sans-serif', fontSize: 15, fontWeight: 700,
+                        color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: '0 0 2px' }}>
             ELIGIBILITY WATCH
           </h2>
-          <p style={{ fontSize: 10, color: '#9CA3AF', marginTop: 1, marginBottom: 12 }}>
+          <p style={{ fontSize: 10, color: C.muted, margin: '0 0 12px', lineHeight: 1.4 }}>
             Friday grade check · above 70 to play, above 75 to start
           </p>
-
           {/* Stacked bar */}
-          <div className="flex h-2 rounded-full overflow-hidden mb-4" style={{ background: BORDER }}>
-            {grades.length > 0 && <>
-              <div style={{ flex: eligibility.startEligible, background: BRAND }} />
-              <div style={{ flex: eligibility.playOnly, background: '#F59E0B' }} />
-              <div style={{ flex: eligibility.ineligible, background: '#374151' }} />
+          <div style={{ height: 8, borderRadius: 4, overflow: 'hidden', background: C.border,
+                         display: 'flex', marginBottom: 14 }}>
+            {elig.total > 0 && <>
+              <div style={{ flex: elig.start,   background: C.brand }} />
+              <div style={{ flex: elig.playOnly, background: '#F59E0B' }} />
+              <div style={{ flex: elig.inelig,   background: '#374151' }} />
             </>}
           </div>
-
-          <div className="flex gap-4 mb-5">
-            <EligStat value={eligibility.startEligible} label="START-ELIGIBLE" />
-            <EligStat value={eligibility.playOnly}      label="PLAY ONLY" color="#F59E0B" />
-            <EligStat value={eligibility.ineligible}    label="INELIGIBLE"  color="#374151" />
+          <div style={{ display: 'flex', gap: 20, marginBottom: 16 }}>
+            <EligStat value={elig.start}    label="START-ELIGIBLE" color={C.brand} />
+            <EligStat value={elig.playOnly} label="PLAY ONLY"       color="#F59E0B" />
+            <EligStat value={elig.inelig}   label="INELIGIBLE"      color="#374151" />
           </div>
-
-          {/* Watch list */}
-          <div className="space-y-2">
-            {eligibility.watchList.length === 0 ? (
-              <p style={{ fontSize: 11, color: '#9CA3AF' }}>No grade data yet</p>
-            ) : eligibility.watchList.map((e, i) => (
-              <div key={i} className="flex items-center justify-between">
-                <p style={{ fontSize: 11, color: '#374151' }}>{e.player_name}</p>
-                <span className="font-bold tabular-nums" style={{ fontSize: 13, color: e.grade_pct < 70 ? '#374151' : '#F59E0B' }}>
-                  {Math.round(e.grade_pct)}
-                </span>
-              </div>
-            ))}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {elig.watchList.length === 0
+              ? <p style={{ fontSize: 11, color: C.muted }}>No grade data loaded yet</p>
+              : elig.watchList.map((e, i) => (
+                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <p style={{ fontSize: 11, color: '#374151', margin: 0 }}>{e.player_name}</p>
+                  <span style={{
+                    fontSize: 14, fontWeight: 700, fontFamily: 'Oswald, sans-serif',
+                    color: e.grade_pct < 70 ? '#374151' : '#F59E0B',
+                  }}>{Math.round(e.grade_pct)}</span>
+                </div>
+              ))}
           </div>
         </div>
       </div>
 
       {/* ── Varsity Efficiency Board ─────────────────────────────────────── */}
-      <div className="px-6 mb-5">
-        <div className="rounded-lg p-4" style={{ background: CARD_BG, border: `1px solid ${BORDER}` }}>
-          <div className="flex items-center justify-between mb-4">
-            <h2 style={{ fontFamily: 'var(--font-compressed)', fontSize: 15, fontWeight: 700, color: BRAND, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+      <div style={{ padding: '0 24px 16px' }}>
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 6, padding: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+            <h2 style={{ fontFamily: 'Oswald, sans-serif', fontSize: 15, fontWeight: 700,
+                          color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0 }}>
               VARSITY EFFICIENCY BOARD
             </h2>
-            <div className="flex gap-1 items-center flex-wrap">
+            <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' as const }}>
               {[
-                { label: 'Elite',     bg: BRAND,      fg: '#fff' },
-                { label: 'High-level',bg: '#1D4ED8',  fg: '#fff' },
-                { label: 'Above avg', bg: '#16A34A',  fg: '#fff' },
-                { label: 'Average',   bg: 'transparent', fg: '#374151', border: '#D1D5DB' },
-                { label: 'Below',     bg: 'transparent', fg: '#374151', border: '#D1D5DB', dashed: true },
+                { label: 'Elite',      bg: C.brand,    fg: '#fff',     border: C.brand },
+                { label: 'High-level', bg: '#1D4ED8',  fg: '#fff',     border: '#1D4ED8' },
+                { label: 'Above avg',  bg: '#16A34A',  fg: '#fff',     border: '#16A34A' },
+                { label: 'Average',    bg: 'transparent', fg: C.text,  border: '#D1D5DB' },
+                { label: 'Below',      bg: 'transparent', fg: C.text,  border: '#D1D5DB', dashed: true },
               ].map(b => (
-                <span key={b.label} className="px-2 py-0.5 text-xs font-bold rounded"
-                      style={{ background: b.bg, color: b.fg, border: `1px ${b.dashed ? 'dashed' : 'solid'} ${b.border ?? b.bg}`,
-                               fontFamily: 'var(--font-compressed)', letterSpacing: '0.03em' }}>
+                <span key={b.label} style={{
+                  padding: '3px 8px', borderRadius: 3, fontSize: 10, fontWeight: 700,
+                  fontFamily: 'Oswald, sans-serif', letterSpacing: '0.03em',
+                  background: b.bg, color: b.fg,
+                  border: `1px ${b.dashed ? 'dashed' : 'solid'} ${b.border}`,
+                }}>
                   {b.label}
                 </span>
               ))}
             </div>
           </div>
-
-          {efficiencyBoard.length === 0 ? (
-            <p style={{ color: '#9CA3AF', fontSize: 13 }}>No game stats for {season} yet.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+          {board.length === 0
+            ? <p style={{ color: C.muted, fontSize: 13 }}>No game stats for {displaySeason} yet.</p>
+            : (
+              <table style={{ width: '100%', borderCollapse: 'collapse' as const }}>
                 <thead>
-                  <tr style={{ borderBottom: `2px solid ${BORDER}` }}>
+                  <tr style={{ borderBottom: `2px solid ${C.border}` }}>
                     {['PLAYER','ROLE','PPS','TS%','A/TO','FT%','CASPER PTS/G','HOMECOURT MAKES'].map(h => (
-                      <th key={h} className="pb-2 text-left font-semibold"
-                          style={{ fontSize: 9, letterSpacing: '0.08em', color: '#6B7280', fontFamily: 'var(--font-compressed)', textTransform: 'uppercase',
-                                   paddingRight: 12 }}>
-                        {h}
-                      </th>
+                      <th key={h} style={{ padding: '0 12px 8px 0', textAlign: 'left',
+                                           fontSize: 9, letterSpacing: '0.08em', color: C.muted,
+                                           fontFamily: 'Oswald, sans-serif', textTransform: 'uppercase',
+                                           fontWeight: 400 }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {efficiencyBoard.map((r, i) => (
-                    <tr key={i} style={{ borderBottom: `1px solid ${BORDER}` }}>
-                      <td className="py-2.5 font-bold pr-3" style={{ color: '#111827', fontSize: 13 }}>{r.name}</td>
-                      <td className="py-2.5 pr-3" style={{ color: '#6B7280', fontSize: 11 }}>{r.position ?? '—'}</td>
-                      <td className="py-2.5 pr-3">{effBadge(r.pps, 'pps')}</td>
-                      <td className="py-2.5 pr-3">{effBadge(r.ts, 'ts')}</td>
-                      <td className="py-2.5 pr-3">{effBadge(r.ato, 'ato')}</td>
-                      <td className="py-2.5 pr-3 font-semibold tabular-nums" style={{ fontSize: 13, color: '#374151' }}>
-                        {r.ftPct > 0 ? fmtPct(r.ftPct) : '—'}
+                  {board.map((r, i) => (
+                    <tr key={i} style={{ borderBottom: `1px solid ${C.border}` }}>
+                      <td style={{ padding: '10px 12px 10px 0', fontWeight: 700, fontSize: 13, color: C.text }}>{r.name}</td>
+                      <td style={{ paddingRight: 12, fontSize: 11, color: C.sub }}>{r.pos}</td>
+                      <td style={{ paddingRight: 12 }}><EffBadge value={r.pps} type="pps" /></td>
+                      <td style={{ paddingRight: 12 }}><EffBadge value={r.ts}  type="ts"  /></td>
+                      <td style={{ paddingRight: 12 }}><EffBadge value={r.ato} type="ato" /></td>
+                      <td style={{ paddingRight: 12, fontSize: 13, color: '#374151', fontWeight: 500 }}>
+                        {r.ftPct > 0 ? fpct(r.ftPct) : '—'}
                       </td>
-                      <td className="py-2.5 pr-3 font-bold tabular-nums" style={{ fontSize: 13, color: '#111827' }}>
+                      <td style={{ paddingRight: 12, fontSize: 13, fontWeight: 700, color: C.text }}>
                         {r.casperG > 0 ? r.casperG.toFixed(1) : '—'}
                       </td>
-                      <td className="py-2.5 pr-3">
-                        <div className="flex items-center gap-2">
-                          <div className="h-1.5 rounded-full" style={{ background: BRAND, width: Math.min(100, r.hcMakes / 50 * 100) + 'px', minWidth: 4 }} />
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <div style={{ background: C.brand, height: 6, borderRadius: 2, width: 60, minWidth: 4 }} />
                           <span style={{ fontSize: 11, color: '#374151' }}>—</span>
                         </div>
                       </td>
@@ -590,110 +621,113 @@ export default function ProgramDashboardPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
-          )}
+            )}
         </div>
       </div>
 
-      {/* ── Bottom row ───────────────────────────────────────────────────── */}
-      <div className="px-6 mb-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+      {/* ── Bottom Row ───────────────────────────────────────────────────── */}
+      <div style={{ padding: '0 24px 32px', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
 
         {/* Hunt Mentality */}
-        <div className="rounded-lg p-4" style={{ background: CARD_BG, border: `1px solid ${BORDER}` }}>
-          <h2 style={{ fontFamily: 'var(--font-compressed)', fontSize: 15, fontWeight: 700, color: BRAND, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 6, padding: 16 }}>
+          <h2 style={{ fontFamily: 'Oswald, sans-serif', fontSize: 15, fontWeight: 700,
+                        color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: '0 0 8px' }}>
             HUNT MENTALITY
           </h2>
-          <div className="mt-2 mb-3">
-            <span style={{ fontFamily: 'var(--font-compressed)', fontSize: 42, fontWeight: 900, color: '#111827', lineHeight: 1 }}>
-              {huntMentality.killsG > 0 ? fmt1(huntMentality.killsG) : '—'}
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 6 }}>
+            <span style={{ fontFamily: 'Oswald, sans-serif', fontSize: 44, fontWeight: 700,
+                            color: C.text, lineHeight: 1 }}>
+              {noGames ? '—' : f1(hunt.killsG)}
             </span>
-            <span style={{ fontSize: 12, color: '#6B7280', marginLeft: 6 }}>Kills per game · goal 7</span>
+            <span style={{ fontSize: 11, color: C.sub }}>Kills per game · goal 7</span>
           </div>
-
-          {/* progress bar */}
-          <div className="h-2 rounded-full mb-4" style={{ background: BORDER }}>
-            <div className="h-full rounded-full" style={{
-              background: BRAND,
-              width: `${Math.min(100, (huntMentality.killsG / 7) * 100)}%`,
-            }} />
+          <div style={{ marginBottom: 10 }}>
+            <SegmentBar value={noGames ? 0 : hunt.killsG} goal={7} segments={10} />
           </div>
-          <p style={{ fontSize: 10, color: '#9CA3AF' }}>
-            1 Kill = 3 stops in a row · Opp {huntMentality.oppPPG > 0 ? fmt1(huntMentality.oppPPG) : '—'} PPG · Defl/G {fmt1(huntMentality.deflG)}
+          <p style={{ fontSize: 10, color: C.muted, margin: 0, lineHeight: 1.5 }}>
+            1 Kill = 3 stops in a row · Opp {noGames ? '—' : f1(hunt.oppPPG)} PPG · Defl/G {noGames ? '—' : f1(hunt.deflG)}
           </p>
         </div>
 
         {/* Brody Performance Center */}
-        <div className="rounded-lg p-4" style={{ background: CARD_BG, border: `1px solid ${BORDER}` }}>
-          <h2 style={{ fontFamily: 'var(--font-compressed)', fontSize: 15, fontWeight: 700, color: BRAND, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 6, padding: 16 }}>
+          <h2 style={{ fontFamily: 'Oswald, sans-serif', fontSize: 15, fontWeight: 700,
+                        color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: '0 0 12px' }}>
             BRODY PERFORMANCE CENTER
           </h2>
-
-          {/* Lift categories — placeholder until TeamBuildr data */}
-          <div className="flex gap-3 mt-3 mb-4">
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6, marginBottom: 14 }}>
             {[
               { label: 'BUILD',   value: '—' },
               { label: 'EXPLODE', value: '—' },
               { label: 'STRONG',  value: '—' },
             ].map(({ label, value }) => (
-              <div key={label} className="rounded px-3 py-2 text-center flex-1"
-                   style={{ background: CREAM, border: `1px solid ${BORDER}` }}>
-                <p style={{ fontSize: 20, fontWeight: 700, color: '#111827', fontFamily: 'var(--font-compressed)' }}>{value}</p>
-                <p style={{ fontSize: 9, color: '#9CA3AF', fontFamily: 'var(--font-compressed)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>{label}</p>
+              <div key={label} style={{ background: C.cream, border: `1px solid ${C.border}`,
+                                        borderRadius: 4, padding: '8px 6px', textAlign: 'center' }}>
+                <p style={{ fontFamily: 'Oswald, sans-serif', fontSize: 24, fontWeight: 700,
+                              color: C.text, margin: '0 0 2px', lineHeight: 1 }}>{value}</p>
+                <p style={{ fontSize: 9, fontFamily: 'Oswald, sans-serif', letterSpacing: '0.08em',
+                              textTransform: 'uppercase', color: C.muted, margin: 0 }}>{label}</p>
               </div>
             ))}
           </div>
-
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <p style={{ fontSize: 11, color: '#374151' }}>InBody scans on file</p>
-              <p className="font-bold" style={{ fontSize: 13, color: '#111827' }}>{inbodies.length}</p>
+          <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 8 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <p style={{ fontSize: 11, color: '#374151', margin: 0 }}>Lift attendance (TeamBuildr)</p>
+              <p style={{ fontSize: 13, fontWeight: 700, color: C.text, margin: 0 }}>—</p>
             </div>
-            {brodyStats && (
-              <div className="flex items-center justify-between">
-                <p style={{ fontSize: 11, color: '#374151' }}>Avg lean body mass</p>
-                <p className="font-bold" style={{ fontSize: 13, color: '#111827' }}>{fmt1(brodyStats.avgLean)} lbs</p>
-              </div>
-            )}
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <p style={{ fontSize: 11, color: '#374151', margin: 0 }}>Avg lean mass (InBody)</p>
+              <p style={{ fontSize: 13, fontWeight: 700, color: C.text, margin: 0 }}>
+                {inBodyAvgLean > 0 ? `${f1(inBodyAvgLean)} lbs` : '—'}
+              </p>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <p style={{ fontSize: 11, color: '#374151', margin: 0 }}>Next InBody scan</p>
+              <p style={{ fontSize: 13, fontWeight: 700, color: C.brand, margin: 0 }}>—</p>
+            </div>
           </div>
         </div>
 
-        {/* Casper Points Leaders */}
-        <div className="rounded-lg p-4" style={{ background: '#1A1A1A', border: `1px solid #333` }}>
-          <p style={{ fontSize: 9, color: '#6B7280', fontFamily: 'var(--font-compressed)', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 4 }}>
+        {/* Casper Points Leaders (dark card) */}
+        <div style={{ background: '#1A1A1A', borderRadius: 6, padding: 16 }}>
+          <p style={{ fontSize: 9, fontFamily: 'Oswald, sans-serif', letterSpacing: '0.15em',
+                       textTransform: 'uppercase', color: '#4B5563', margin: '0 0 4px' }}>
             #BELIKEMITCH
           </p>
-          <h2 style={{ fontFamily: 'var(--font-compressed)', fontSize: 15, fontWeight: 700, color: '#fff', letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: 12 }}>
+          <h2 style={{ fontFamily: 'Oswald, sans-serif', fontSize: 15, fontWeight: 700,
+                        color: '#fff', letterSpacing: '0.05em', textTransform: 'uppercase', margin: '0 0 16px' }}>
             CASPER POINTS LEADERS
           </h2>
-
-          <div className="space-y-3">
-            {casperLeaders.length === 0 ? (
-              <p style={{ fontSize: 12, color: '#6B7280' }}>No game data yet</p>
-            ) : casperLeaders.map((r, i) => (
-              <div key={i} className="flex items-center justify-between">
-                <p style={{ fontSize: 13, color: '#D1D5DB' }}>
-                  <span style={{ color: '#6B7280', marginRight: 6 }}>{i + 1}.</span>
-                  {r.name}
-                </p>
-                <span className="font-black tabular-nums" style={{ fontSize: 18, color: '#fff', fontFamily: 'var(--font-compressed)' }}>
-                  {Math.round(r.casper)}
-                </span>
-              </div>
-            ))}
+          <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 12 }}>
+            {casperLeaders.length === 0
+              ? <p style={{ fontSize: 12, color: '#6B7280', margin: 0 }}>No data yet</p>
+              : casperLeaders.map((r, i) => (
+                <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <p style={{ fontSize: 13, color: '#D1D5DB', margin: 0 }}>
+                    <span style={{ color: '#4B5563', marginRight: 8 }}>{i + 1}.</span>
+                    {r.name}
+                  </p>
+                  <span style={{ fontFamily: 'Oswald, sans-serif', fontSize: 22, fontWeight: 700, color: '#fff' }}>
+                    {Math.round(r.casperTotal)}
+                  </span>
+                </div>
+              ))}
           </div>
-
-          <p style={{ fontSize: 9, color: '#4B5563', marginTop: 16 }}>
+          <p style={{ fontSize: 9, color: '#374151', margin: '16px 0 0', lineHeight: 1.5 }}>
             Charges ×4 · Deflections ×2 · OR ×1.5 · season to date
           </p>
         </div>
       </div>
 
-      {/* ── Footer ───────────────────────────────────────────────────────── */}
-      <div className="px-6 pb-6 text-center">
-        <p style={{ fontSize: 9, color: '#9CA3AF', letterSpacing: '0.12em', textTransform: 'uppercase', fontFamily: 'var(--font-compressed)' }}>
+      {/* ── Footer ──────────────────────────────────────────────────────── */}
+      <div style={{ padding: '0 24px 20px', textAlign: 'center' }}>
+        <p style={{ fontSize: 9, fontFamily: 'Oswald, sans-serif', letterSpacing: '0.12em',
+                     textTransform: 'uppercase', color: '#C4BDB0', margin: 0 }}>
           COMMIT TO THE PROCESS · EMBRACE CHALLENGES · CREATE LEGACY · SOURCES: LUDOLYTICS · HUDL · HOMECOURT · TEAMBUILDR · INBODY · ONCAMPUS
         </p>
       </div>
+
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   )
 }
@@ -701,23 +735,23 @@ export default function ProgramDashboardPage() {
 // ─── Sub-components ───────────────────────────────────────────────────────────
 function KpiCard({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
-    <div className="rounded-lg p-3" style={{ background: '#fff', border: '1px solid #E5E7EB' }}>
-      <p style={{ fontSize: 9, color: '#9CA3AF', fontFamily: 'var(--font-compressed)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 4 }}>
-        {label}
-      </p>
-      <p style={{ fontFamily: 'var(--font-compressed)', fontSize: 32, fontWeight: 900, color: '#111827', lineHeight: 1 }}>
-        {value}
-      </p>
-      <p style={{ fontSize: 10, color: '#9CA3AF', marginTop: 3 }}>{sub}</p>
+    <div style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 6, padding: '10px 12px' }}>
+      <p style={{ fontSize: 9, color: '#9CA3AF', fontFamily: 'Oswald, sans-serif',
+                   letterSpacing: '0.08em', textTransform: 'uppercase', margin: '0 0 4px' }}>{label}</p>
+      <p style={{ fontFamily: 'Oswald, sans-serif', fontSize: 34, fontWeight: 700,
+                   color: '#111827', lineHeight: 1, margin: '0 0 4px' }}>{value}</p>
+      <p style={{ fontSize: 10, color: '#9CA3AF', margin: 0, lineHeight: 1.3 }}>{sub}</p>
     </div>
   )
 }
 
-function EligStat({ value, label, color = '#B20000' }: { value: number; label: string; color?: string }) {
+function EligStat({ value, label, color }: { value: number; label: string; color: string }) {
   return (
     <div>
-      <p style={{ fontFamily: 'var(--font-compressed)', fontSize: 28, fontWeight: 900, color, lineHeight: 1 }}>{value}</p>
-      <p style={{ fontSize: 9, color: '#9CA3AF', fontFamily: 'var(--font-compressed)', letterSpacing: '0.06em', textTransform: 'uppercase', marginTop: 1 }}>{label}</p>
+      <p style={{ fontFamily: 'Oswald, sans-serif', fontSize: 30, fontWeight: 700,
+                   color, lineHeight: 1, margin: '0 0 2px' }}>{value}</p>
+      <p style={{ fontSize: 9, fontFamily: 'Oswald, sans-serif', letterSpacing: '0.06em',
+                   textTransform: 'uppercase', color: '#9CA3AF', margin: 0 }}>{label}</p>
     </div>
   )
 }
