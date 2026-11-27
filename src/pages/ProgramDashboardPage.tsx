@@ -35,7 +35,7 @@ interface RawPractice {
 interface RawGrade { player_name: string; grade_pct: number; import_date: string }
 interface RawInBody { player_id: string; date: string; lean_body_mass: number; weight: number }
 interface RawShoot { workout_type: string; baylor_makes: number | null; hcm: number | null; ft_makes: number | null }
-interface RawPlayer { id: string; name: string; jersey: string; position: string | null; is_active: boolean }
+interface RawPlayer { id: string; name: string; jersey: string; position: string | null; is_active: boolean; is_alumni: boolean }
 
 // ─── SVG Chart ───────────────────────────────────────────────────────────────
 function GradeTrendChart({ data }: { data: { label: string; value: number }[] }) {
@@ -189,7 +189,7 @@ export default function ProgramDashboardPage() {
         supabase.from('team_grades').select('player_name,grade_pct,import_date').order('import_date', { ascending: false }),
         supabase.from('inbody_tests').select('player_id,date,lean_body_mass,weight').order('date', { ascending: false }),
         supabase.from('shooting_workouts').select('workout_type,baylor_makes,hcm,ft_makes'),
-        supabase.from('players').select('id,name,jersey,position,is_active').eq('is_active', true),
+        supabase.from('players').select('id,name,jersey,position,is_active,is_alumni'),
         supabase.from('teams').select('state_rank').limit(1),
       ])
 
