@@ -187,9 +187,8 @@ export default function ProgramDashboardPage() {
       setLoading(true)
       // season = "2026-27"; practice data may be tagged "2026-2027" (long form) — query both
       const seasonLong = season.replace(/^(\d{4})-(\d{2})$/, (_, y) => `${y}-${Number(y)+1}`)
-      const [g26, g25, pr, gr, ib, sh, pl, tm] = await Promise.all([
+      const [g26, pr, gr, ib, sh, pl, tm] = await Promise.all([
         supabase.from('game_stats').select('date,opponent,result,team_score,opp_score,player_id,season,game_type,pts,fgm,fga,fga3,fta,ftm,oreb,ast,"to",charges,deflections').eq('season', season),
-        supabase.from('game_stats').select('date,opponent,result,team_score,opp_score,player_id,season,game_type,pts,fgm,fga,fga3,fta,ftm,oreb,ast,"to",charges,deflections').eq('season', '2025-26'),
         supabase.from('practice_stats').select('date,session_name,practice_level').or(`season.eq.${season},season.eq.${seasonLong}`).order('date'),
         supabase.from('team_grades').select('player_name,grade_pct,import_date').order('import_date', { ascending: false }),
         supabase.from('inbody_tests').select('player_id,date,lean_body_mass,weight').order('date', { ascending: false }),
@@ -198,17 +197,8 @@ export default function ProgramDashboardPage() {
         supabase.from('teams').select('state_rank').limit(1),
       ])
 
-      const currentGames = (g26.data ?? []) as RawGame[]
-      const prevGames    = (g25.data ?? []) as RawGame[]
-
-      // Prefer current season; fall back to 2025-26 if no current data
-      if (currentGames.length === 0 && prevGames.length > 0) {
-        setGames(prevGames)
-        setDisplaySeason('2025-26')
-      } else {
-        setGames(currentGames)
-        setDisplaySeason(season)
-      }
+      setGames((g26.data ?? []) as RawGame[])
+      setDisplaySeason(season)
 
       const gradeMap = new Map<string, RawGrade>()
       for (const e of (gr.data ?? [])) {
