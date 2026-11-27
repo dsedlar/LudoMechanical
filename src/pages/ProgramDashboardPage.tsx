@@ -39,8 +39,8 @@ interface RawPlayer { id: string; name: string; jersey: string; position: string
 
 // ─── SVG Chart ───────────────────────────────────────────────────────────────
 function GradeTrendChart({ data }: { data: { label: string; value: number }[] }) {
-  const W = 580, H = 160
-  const PAD = { t: 16, b: 8, l: 24, r: 24 }
+  const W = 580, H = 130
+  const PAD = { t: 12, b: 6, l: 22, r: 22 }
   const iW = W - PAD.l - PAD.r
   const iH = H - PAD.t - PAD.b
   const MIN = 2, MAX = 5
@@ -48,7 +48,7 @@ function GradeTrendChart({ data }: { data: { label: string; value: number }[] })
   if (data.length < 2) {
     return (
       <div style={{ height: H, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    color: '#9CA3AF', fontSize: 12 }}>
+                    color: '#9CA3AF', fontSize: 11 }}>
         {data.length === 0 ? 'No practice sessions yet' : 'Need 2+ sessions for a trend'}
       </div>
     )
@@ -400,7 +400,7 @@ export default function ProgramDashboardPage() {
 
       {/* ── Top bar ─────────────────────────────────────────────────────── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    padding: '18px 24px 6px' }}>
+                    padding: '12px 20px 4px' }}>
         <p style={{ fontSize: 10, color: C.muted, fontFamily: HDG_FONT,
                     letterSpacing: '0.15em', textTransform: 'uppercase' }}>
           LUDOLYTICS · PROGRAM DASHBOARD · {displaySeason}
@@ -422,24 +422,24 @@ export default function ProgramDashboardPage() {
       </div>
 
       {/* ── Hero ────────────────────────────────────────────────────────── */}
-      <div style={{ padding: '2px 24px 8px' }}>
-        <h1 style={{ fontFamily: NUM_FONT, fontSize: 'clamp(44px, 7vw, 76px)', fontWeight: 900,
+      <div style={{ padding: '0 20px 6px' }}>
+        <h1 style={{ fontFamily: NUM_FONT, fontSize: 'clamp(36px, 5.5vw, 64px)', fontWeight: 900,
                      color: C.brand, letterSpacing: '-0.01em', lineHeight: 0.95,
                      textTransform: 'uppercase', margin: 0 }}>
           VES BOYS BASKETBALL
         </h1>
-        <p style={{ fontSize: 13, color: C.sub, fontStyle: 'italic', marginTop: 4 }}>
+        <p style={{ fontSize: 11, color: C.sub, fontStyle: 'italic', marginTop: 3 }}>
           Measure the work. Relentless growth.
         </p>
       </div>
 
       {/* ── Phase tracker ───────────────────────────────────────────────── */}
-      <div style={{ padding: '0 24px 14px', display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 3 }}>
+      <div style={{ padding: '0 20px 10px', display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 3 }}>
         {PHASES.map(p => {
           const active = p.n === phase
           return (
             <div key={p.n} style={{
-              borderRadius: 3, padding: '9px 14px',
+              borderRadius: 3, padding: '7px 12px',
               background: active ? C.brand : C.phaseBg,
               border: `1px solid ${active ? C.brand : '#DDD7C9'}`,
             }}>
@@ -459,8 +459,8 @@ export default function ProgramDashboardPage() {
       </div>
 
       {/* ── KPI Cards ───────────────────────────────────────────────────── */}
-      <div style={{ padding: '0 24px 16px', display: 'grid',
-                    gridTemplateColumns: 'repeat(6,1fr)', gap: 10 }}>
+      <div style={{ padding: '0 20px 10px', display: 'grid',
+                    gridTemplateColumns: 'repeat(6,1fr)', gap: 8 }}>
         <KpiCard label="RECORD"
           value={noGames ? '—' : `${gameKpis.w}-${gameKpis.l}`}
           sub={noGames ? 'No games yet'
@@ -486,13 +486,13 @@ export default function ProgramDashboardPage() {
       </div>
 
       {/* ── Mid: Grade Trend + Eligibility ──────────────────────────────── */}
-      <div style={{ padding: '0 24px 16px', display: 'grid',
-                    gridTemplateColumns: '2fr 1fr', gap: 12 }}>
+      <div style={{ padding: '0 20px 10px', display: 'grid',
+                    gridTemplateColumns: '2fr 1fr', gap: 8 }}>
 
         {/* Practice Grade Trend */}
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 10 }}>
-            <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 17, fontWeight: 700,
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '12px 14px' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 8 }}>
+            <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 15, fontWeight: 700,
                           color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0 }}>
               PRACTICE GRADE TREND
             </h2>
@@ -502,8 +502,8 @@ export default function ProgramDashboardPage() {
           </div>
           <GradeTrendChart data={pracKpis.avgs} />
           {/* Sub-stats */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 8,
-                         borderTop: `1px solid ${C.border}`, marginTop: 12, paddingTop: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 6,
+                         borderTop: `1px solid ${C.border}`, marginTop: 8, paddingTop: 8 }}>
             {[
               { label: 'LIVE PLAY',   val: '—' },
               { label: 'SHOOTING',    val: '—' },
@@ -513,7 +513,7 @@ export default function ProgramDashboardPage() {
               <div key={label} style={{ textAlign: 'center' }}>
                 <p style={{ fontSize: 9, fontFamily: "'Oswald', sans-serif", letterSpacing: '0.08em',
                              textTransform: 'uppercase', color: C.muted, margin: '0 0 2px' }}>{label}</p>
-                <p style={{ fontFamily: NUM_FONT, fontSize: 36, fontWeight: 900,
+                <p style={{ fontFamily: NUM_FONT, fontSize: 28, fontWeight: 900,
                              color: C.text, margin: 0 }}>{val}</p>
               </div>
             ))}
@@ -521,24 +521,24 @@ export default function ProgramDashboardPage() {
         </div>
 
         {/* Eligibility Watch */}
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: 16 }}>
-          <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 17, fontWeight: 700,
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '12px 14px' }}>
+          <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 15, fontWeight: 700,
                         color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: '0 0 2px' }}>
             ELIGIBILITY WATCH
           </h2>
-          <p style={{ fontSize: 10, color: C.muted, margin: '0 0 12px', lineHeight: 1.4 }}>
+          <p style={{ fontSize: 10, color: C.muted, margin: '0 0 8px', lineHeight: 1.4 }}>
             Friday grade check · above 70 to play, above 75 to start
           </p>
           {/* Stacked bar */}
-          <div style={{ height: 8, borderRadius: 4, overflow: 'hidden', background: C.border,
-                         display: 'flex', marginBottom: 14 }}>
+          <div style={{ height: 7, borderRadius: 4, overflow: 'hidden', background: C.border,
+                         display: 'flex', marginBottom: 10 }}>
             {elig.total > 0 && <>
               <div style={{ flex: elig.start,   background: C.brand }} />
               <div style={{ flex: elig.playOnly, background: '#F59E0B' }} />
               <div style={{ flex: elig.inelig,   background: '#374151' }} />
             </>}
           </div>
-          <div style={{ display: 'flex', gap: 20, marginBottom: 16 }}>
+          <div style={{ display: 'flex', gap: 16, marginBottom: 10 }}>
             <EligStat value={elig.start}    label="START-ELIGIBLE" color={C.brand} />
             <EligStat value={elig.playOnly} label="PLAY ONLY"       color="#F59E0B" />
             <EligStat value={elig.inelig}   label="INELIGIBLE"      color="#374151" />
@@ -560,10 +560,10 @@ export default function ProgramDashboardPage() {
       </div>
 
       {/* ── Varsity Efficiency Board ─────────────────────────────────────── */}
-      <div style={{ padding: '0 24px 16px' }}>
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-            <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 17, fontWeight: 700,
+      <div style={{ padding: '0 20px 10px' }}>
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '12px 14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 15, fontWeight: 700,
                           color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0 }}>
               VARSITY EFFICIENCY BOARD
             </h2>
@@ -593,7 +593,7 @@ export default function ProgramDashboardPage() {
                 <thead>
                   <tr style={{ borderBottom: `2px solid ${C.border}` }}>
                     {['PLAYER','ROLE','PPS','TS%','A/TO','FT%','CASPER PTS/G','HOMECOURT MAKES'].map(h => (
-                      <th key={h} style={{ padding: '0 12px 8px 0', textAlign: 'left',
+                      <th key={h} style={{ padding: '0 10px 6px 0', textAlign: 'left',
                                            fontSize: 9, letterSpacing: '0.08em', color: C.muted,
                                            fontFamily: "'Oswald', sans-serif", textTransform: 'uppercase',
                                            fontWeight: 400 }}>{h}</th>
@@ -603,15 +603,15 @@ export default function ProgramDashboardPage() {
                 <tbody>
                   {board.map((r, i) => (
                     <tr key={i} style={{ borderBottom: `1px solid ${C.border}` }}>
-                      <td style={{ padding: '10px 12px 10px 0', fontWeight: 700, fontSize: 13, color: C.text }}>{r.name}</td>
-                      <td style={{ paddingRight: 12, fontSize: 11, color: C.sub }}>{r.pos}</td>
-                      <td style={{ paddingRight: 12 }}><EffBadge value={r.pps} type="pps" /></td>
-                      <td style={{ paddingRight: 12 }}><EffBadge value={r.ts}  type="ts"  /></td>
-                      <td style={{ paddingRight: 12 }}><EffBadge value={r.ato} type="ato" /></td>
-                      <td style={{ paddingRight: 12, fontSize: 13, color: '#374151', fontWeight: 500 }}>
+                      <td style={{ padding: '7px 10px 7px 0', fontWeight: 700, fontSize: 12, color: C.text }}>{r.name}</td>
+                      <td style={{ paddingRight: 10, fontSize: 10, color: C.sub }}>{r.pos}</td>
+                      <td style={{ paddingRight: 10 }}><EffBadge value={r.pps} type="pps" /></td>
+                      <td style={{ paddingRight: 10 }}><EffBadge value={r.ts}  type="ts"  /></td>
+                      <td style={{ paddingRight: 10 }}><EffBadge value={r.ato} type="ato" /></td>
+                      <td style={{ paddingRight: 10, fontSize: 12, color: '#374151', fontWeight: 500 }}>
                         {r.ftPct > 0 ? fpct(r.ftPct) : '—'}
                       </td>
-                      <td style={{ paddingRight: 12, fontSize: 13, fontWeight: 700, color: C.text }}>
+                      <td style={{ paddingRight: 10, fontSize: 12, fontWeight: 700, color: C.text }}>
                         {r.casperG > 0 ? r.casperG.toFixed(1) : '—'}
                       </td>
                       <td>
@@ -629,22 +629,22 @@ export default function ProgramDashboardPage() {
       </div>
 
       {/* ── Bottom Row ───────────────────────────────────────────────────── */}
-      <div style={{ padding: '0 24px 32px', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+      <div style={{ padding: '0 20px 20px', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
 
         {/* Hunt Mentality */}
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: 16 }}>
-          <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 17, fontWeight: 700,
-                        color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: '0 0 8px' }}>
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '12px 14px' }}>
+          <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 15, fontWeight: 700,
+                        color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: '0 0 6px' }}>
             HUNT MENTALITY
           </h2>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 4 }}>
             <span style={{ fontFamily: NUM_FONT, fontSize: 'clamp(44px, 5vw, 60px)', fontWeight: 900,
                             color: C.text, lineHeight: 1 }}>
               {noGames ? '—' : f1(hunt.killsG)}
             </span>
             <span style={{ fontSize: 11, color: C.sub }}>Kills per game · goal 7</span>
           </div>
-          <div style={{ marginBottom: 10 }}>
+          <div style={{ marginBottom: 6 }}>
             <SegmentBar value={noGames ? 0 : hunt.killsG} goal={7} segments={10} />
           </div>
           <p style={{ fontSize: 10, color: C.muted, margin: 0, lineHeight: 1.5 }}>
@@ -653,12 +653,12 @@ export default function ProgramDashboardPage() {
         </div>
 
         {/* Brody Performance Center */}
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: 16 }}>
-          <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 17, fontWeight: 700,
-                        color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: '0 0 12px' }}>
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '12px 14px' }}>
+          <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 15, fontWeight: 700,
+                        color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: '0 0 8px' }}>
             BRODY PERFORMANCE CENTER
           </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6, marginBottom: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 5, marginBottom: 10 }}>
             {[
               { label: 'BUILD',   value: '—' },
               { label: 'EXPLODE', value: '—' },
@@ -692,16 +692,16 @@ export default function ProgramDashboardPage() {
         </div>
 
         {/* Casper Points Leaders (dark card) */}
-        <div style={{ background: '#181818', borderRadius: 5, padding: 16 }}>
+        <div style={{ background: '#181818', borderRadius: 5, padding: '12px 14px' }}>
           <p style={{ fontSize: 9, fontFamily: "'Oswald', sans-serif", letterSpacing: '0.15em',
                        textTransform: 'uppercase', color: '#3D3D3D', margin: '0 0 4px' }}>
             #BELIKEMITCH
           </p>
-          <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 17, fontWeight: 700,
-                        color: '#fff', letterSpacing: '0.05em', textTransform: 'uppercase', margin: '0 0 16px' }}>
+          <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 15, fontWeight: 700,
+                        color: '#fff', letterSpacing: '0.05em', textTransform: 'uppercase', margin: '0 0 10px' }}>
             CASPER POINTS LEADERS
           </h2>
-          <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 12 }}>
+          <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 8 }}>
             {casperLeaders.length === 0
               ? <p style={{ fontSize: 12, color: '#6B7280', margin: 0 }}>No data yet</p>
               : casperLeaders.map((r, i) => (
@@ -723,7 +723,7 @@ export default function ProgramDashboardPage() {
       </div>
 
       {/* ── Footer ──────────────────────────────────────────────────────── */}
-      <div style={{ padding: '0 24px 20px', textAlign: 'center' }}>
+      <div style={{ padding: '0 20px 14px', textAlign: 'center' }}>
         <p style={{ fontSize: 9, fontFamily: "'Oswald', sans-serif", letterSpacing: '0.12em',
                      textTransform: 'uppercase', color: '#C4BDB0', margin: 0 }}>
           COMMIT TO THE PROCESS · EMBRACE CHALLENGES · CREATE LEGACY · SOURCES: LUDOLYTICS · HUDL · HOMECOURT · TEAMBUILDR · INBODY · ONCAMPUS
@@ -739,12 +739,12 @@ export default function ProgramDashboardPage() {
 function KpiCard({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
     <div style={{ background: '#FFFFFF', border: '1px solid #E8E3D8', borderRadius: 4,
-                  padding: '10px 13px' }}>
-      <p style={{ fontSize: 9, color: '#9CA3AF', fontFamily: HDG_FONT, letterSpacing: '0.12em',
-                   textTransform: 'uppercase', margin: '0 0 2px', fontWeight: 400 }}>{label}</p>
-      <p style={{ fontFamily: NUM_FONT, fontSize: 'clamp(32px, 4vw, 52px)', fontWeight: 900,
-                   color: '#111827', lineHeight: 1, margin: '0 0 4px', letterSpacing: '-0.01em' }}>{value}</p>
-      <p style={{ fontSize: 10, color: '#9CA3AF', margin: 0, lineHeight: 1.3 }}>{sub}</p>
+                  padding: '8px 11px' }}>
+      <p style={{ fontSize: 8, color: '#9CA3AF', fontFamily: HDG_FONT, letterSpacing: '0.12em',
+                   textTransform: 'uppercase', margin: '0 0 1px', fontWeight: 400 }}>{label}</p>
+      <p style={{ fontFamily: NUM_FONT, fontSize: 'clamp(26px, 3.5vw, 46px)', fontWeight: 900,
+                   color: '#111827', lineHeight: 1, margin: '0 0 3px', letterSpacing: '-0.01em' }}>{value}</p>
+      <p style={{ fontSize: 9, color: '#9CA3AF', margin: 0, lineHeight: 1.3 }}>{sub}</p>
     </div>
   )
 }
@@ -752,9 +752,9 @@ function KpiCard({ label, value, sub }: { label: string; value: string; sub: str
 function EligStat({ value, label, color }: { value: number; label: string; color: string }) {
   return (
     <div>
-      <p style={{ fontFamily: NUM_FONT, fontSize: 'clamp(32px, 4vw, 42px)', fontWeight: 900,
-                   color, lineHeight: 1, margin: '0 0 2px' }}>{value}</p>
-      <p style={{ fontSize: 9, fontFamily: "'Oswald', sans-serif", letterSpacing: '0.06em',
+      <p style={{ fontFamily: NUM_FONT, fontSize: 'clamp(26px, 3vw, 36px)', fontWeight: 900,
+                   color, lineHeight: 1, margin: '0 0 1px' }}>{value}</p>
+      <p style={{ fontSize: 8, fontFamily: "'Oswald', sans-serif", letterSpacing: '0.06em',
                    textTransform: 'uppercase', color: '#9CA3AF', margin: 0 }}>{label}</p>
     </div>
   )
