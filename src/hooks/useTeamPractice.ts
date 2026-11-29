@@ -136,7 +136,7 @@ export function useTeamPractice(_teamId: string) {
     }
   }
 
-  useEffect(() => { load() }, [teamId])
+  useEffect(() => { load() }, [])
 
   return { sessions, players, isLoading, error, reload: load }
 }
