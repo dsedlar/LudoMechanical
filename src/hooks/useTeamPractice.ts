@@ -108,20 +108,21 @@ function groupIntoSessions(stats: PracticeStat[]): PracticeSession[] {
   return sessions.sort((a, b) => b.date.localeCompare(a.date))
 }
 
-export function useTeamPractice(teamId: string) {
+const VES_TEAM_ID = '64de0697-9ae0-4a3d-be61-bf32057c90ab'
+
+export function useTeamPractice(_teamId: string) {
   const [sessions, setSessions]   = useState<PracticeSession[]>([])
   const [players, setPlayers]     = useState<Map<string, Player>>(new Map())
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError]         = useState<string | null>(null)
 
   async function load() {
-    if (!teamId) return
     setIsLoading(true)
     setError(null)
     try {
       const [{ data: statsData }, { data: pData }] = await Promise.all([
-        supabase.from('practice_stats').select('*').eq('team_id', teamId),
-        supabase.from('players').select('*').eq('team_id', teamId),
+        supabase.from('practice_stats_bridge').select('*'),
+        supabase.from('players').select('*').eq('team_id', VES_TEAM_ID),
       ])
       const stats = (statsData ?? []).map(rowToPracticeStat)
       setSessions(groupIntoSessions(stats))
