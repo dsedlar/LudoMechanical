@@ -56,75 +56,218 @@ const CARD: React.CSSProperties = {
   background: C.card, border: `1px solid ${C.border}`, borderRadius: 5,
 }
 
-// ─── Basketball Half-Court SVG ────────────────────────────────────────────────
-function CourtSVG({ zones }: {
-  zones: { x: number; y: number; made: number; att: number }[]
-}) {
-  // viewBox: 400 wide x 230 tall (half court, basket at bottom)
-  // Key dimensions (scaled):
-  //   Lane: 95 wide, 130 tall, centered (x: 152.5–247.5, y: 100–230)
-  //   FT circle: r=47.5, center (200, 100)
-  //   3pt arc: r=165, center (200, 230), clipped by corners (corners at y≈130)
-  //   Basket: (200, 210), r=4
-  //   Backboard: x 185–215, y 220
+// ─── Drill Stat cell with trend arrow ────────────────────────────────────────
+function DrillStat({ label, value, trend }: { label: string; value: string; trend: 'up' | 'down' | 'same' }) {
+  return (
+    <div style={{ textAlign: 'center' }}>
+      <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 20, color: C.text, lineHeight: 1 }}>
+        {value}
+        {trend !== 'same' && (
+          <span style={{ fontSize: 11, marginLeft: 2, color: trend === 'up' ? '#16A34A' : '#DC2626' }}>
+            {trend === 'up' ? '▲' : '▼'}
+          </span>
+        )}
+      </div>
+      <div style={{ fontFamily: HDG_FONT, fontSize: 8, color: C.muted, textTransform: 'uppercase', marginTop: 2 }}>{label}</div>
+    </div>
+  )
+}
 
-  function zoneColor(eff: number): string {
-    if (eff <= 0) return C.phaseBg
-    if (eff >= 0.6) return C.brand
-    if (eff >= 0.45) return '#F87171'
-    return '#FECACA'
+// ─── Hex Shot Chart ───────────────────────────────────────────────────────────
+function HexShotChart() {
+  function hexPoints(cx: number, cy: number, r: number): string {
+    const pts: string[] = []
+    for (let i = 0; i < 6; i++) {
+      const angle = (Math.PI / 3) * i + Math.PI / 6
+      pts.push(`${(cx + r * Math.cos(angle)).toFixed(1)},${(cy + r * Math.sin(angle)).toFixed(1)}`)
+    }
+    return pts.join(' ')
   }
 
-  const hasData = zones.some(z => z.att > 0)
-  const maxAtt  = Math.max(...zones.map(z => z.att), 1)
+  function shotColor(p: number): string {
+    if (p >= 0.57) return '#2E7D32'
+    if (p >= 0.50) return '#4CAF50'
+    if (p >= 0.45) return '#8BC34A'
+    if (p >= 0.42) return '#CDBA2F'
+    if (p >= 0.38) return '#E8903A'
+    if (p >= 0.33) return '#E74C3C'
+    if (p >= 0.25) return '#C0392B'
+    return '#8B1A1A'
+  }
+
+  // All distances verified from basket (245,50); arc radius = 187.6
+  // Inside arc (2-pt): dist < 187.6  |  Outside arc (3-pt): dist > 187.6
+  const SHOTS = [
+    // ── At-rim / paint (dist 2–60) ───────────────────────────────
+    { x:245, y:52, made:16, att:22 }, // d≈2
+    { x:232, y:62, made:9,  att:13 }, // d≈16
+    { x:258, y:62, made:11, att:16 }, // d≈16
+    { x:220, y:70, made:7,  att:11 }, // d≈32
+    { x:270, y:70, made:7,  att:11 }, // d≈32
+    { x:245, y:88, made:9,  att:17 }, // d≈38
+    { x:208, y:92, made:5,  att:9  }, // d≈56
+    { x:282, y:92, made:5,  att:9  }, // d≈56
+    // ── Short mid-range / elbow (dist 60–115) ────────────────────
+    { x:188, y:80,  made:5, att:12 }, // d≈64
+    { x:302, y:80,  made:5, att:11 }, // d≈64
+    { x:188, y:110, made:4, att:11 }, // d≈83
+    { x:302, y:110, made:4, att:11 }, // d≈83
+    { x:200, y:135, made:4, att:10 }, // d≈96
+    { x:290, y:135, made:4, att:10 }, // d≈96
+    { x:245, y:140, made:5, att:14 }, // d≈90
+    { x:245, y:168, made:4, att:12 }, // d≈118
+    // ── Long mid-range (dist 118–182, clearly inside arc) ────────
+    { x:148, y:115, made:3, att:9  }, // d≈117
+    { x:342, y:115, made:3, att:9  }, // d≈117
+    { x:140, y:148, made:3, att:9  }, // d≈144
+    { x:350, y:148, made:3, att:9  }, // d≈144
+    { x:155, y:175, made:3, att:9  }, // d≈154
+    { x:335, y:175, made:3, att:9  }, // d≈154
+    { x:188, y:195, made:3, att:9  }, // d≈156
+    { x:302, y:195, made:3, att:9  }, // d≈156
+    { x:245, y:225, made:3, att:9  }, // d≈175
+    // ── Corner 3 left (x < 61.3, all dist > 200) ─────────────────
+    { x:28, y:22, made:4, att:11 }, // d≈219
+    { x:28, y:45, made:3, att:9  }, // d≈217
+    { x:28, y:65, made:3, att:8  }, // d≈218
+    { x:45, y:30, made:4, att:10 }, // d≈201
+    { x:45, y:58, made:3, att:8  }, // d≈200
+    // ── Corner 3 right (x > 428.7, all dist > 200) ───────────────
+    { x:462, y:22, made:4, att:11 }, // d≈219
+    { x:462, y:45, made:3, att:9  }, // d≈217
+    { x:462, y:65, made:3, att:8  }, // d≈218
+    { x:445, y:30, made:4, att:10 }, // d≈201
+    { x:445, y:58, made:3, att:8  }, // d≈200
+    // ── Wing 3 left (arc-following θ=150°→130°, R=210 from basket) ──
+    { x:63,  y:155, made:3, att:9 }, // θ≈150°, d≈210
+    { x:73,  y:170, made:3, att:9 }, // θ≈145°, d≈210
+    { x:84,  y:185, made:3, att:9 }, // θ≈140°, d≈210
+    { x:97,  y:198, made:2, att:7 }, // θ≈135°, d≈210
+    { x:110, y:211, made:2, att:7 }, // θ≈130°, d≈210
+    // ── Wing 3 right (mirror) ─────────────────────────────────────
+    { x:427, y:155, made:3, att:9 }, // θ≈30°
+    { x:417, y:170, made:3, att:9 }, // θ≈35°
+    { x:406, y:185, made:3, att:9 }, // θ≈40°
+    { x:393, y:198, made:2, att:7 }, // θ≈45°
+    { x:380, y:211, made:2, att:7 }, // θ≈50°
+    // ── Top-of-key 3 (dist 198–218, y > 238) ─────────────────────
+    { x:245, y:248, made:3, att:9 }, // d≈198
+    { x:215, y:250, made:3, att:8 }, // d≈202
+    { x:275, y:250, made:3, att:8 }, // d≈202
+    { x:185, y:245, made:2, att:7 }, // d≈204
+    { x:305, y:245, made:2, att:7 }, // d≈204
+    { x:245, y:268, made:2, att:6 }, // d≈218
+  ]
+
+  const totalMade = SHOTS.reduce((a, s) => a + s.made, 0)
+  const totalAtt  = SHOTS.reduce((a, s) => a + s.att, 0)
+  const maxAtt    = Math.max(...SHOTS.map(s => s.att))
 
   return (
-    <svg viewBox="0 0 400 230" width="100%" style={{ display: 'block' }}>
-      {/* Court background */}
-      <rect x="0" y="0" width="400" height="230" fill={C.card} />
+    <div>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4 }}>
+        <span style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 700, color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+          Team Shot Chart
+        </span>
+        <span style={{ fontFamily: NUM_FONT, fontWeight: 700, fontSize: 14, color: C.sub }}>
+          {totalAtt > 0 ? `${Math.round(totalMade / totalAtt * 100)}%` : '—'} · {totalAtt} FG
+        </span>
+      </div>
+      <svg viewBox="0 0 500 480" width="100%" style={{ display: 'block' }}>
+        <rect x="0" y="0" width="500" height="480" fill="#FAFAFA" rx="4" />
+        <rect x="188" y="12" width="114" height="143" fill="#EBEBEB" />
+        <rect x="5" y="5" width="490" height="460" fill="none" stroke="#BBBBBB" strokeWidth="1.5" rx="2" />
+        <rect x="188" y="12" width="114" height="143" fill="none" stroke="#AAAAAA" strokeWidth="1" />
+        <line x1="188" y1="155" x2="302" y2="155" stroke="#AAAAAA" strokeWidth="1" />
+        <path d="M 188,155 A 57,57 0 0,1 302,155" fill="none" stroke="#AAAAAA" strokeWidth="1" />
+        <path d="M 188,155 A 57,57 0 0,0 302,155" fill="none" stroke="#AAAAAA" strokeWidth="1" strokeDasharray="5 3" />
+        <path d="M 207,50 A 38,38 0 0,0 283,50" fill="none" stroke="#AAAAAA" strokeWidth="1" />
+        <line x1="215" y1="15" x2="275" y2="15" stroke="#555555" strokeWidth="2.5" />
+        <circle cx="245" cy="50" r="10" fill="none" stroke="#555555" strokeWidth="2" />
+        <line x1="245" y1="15" x2="245" y2="40" stroke="#888888" strokeWidth="1" />
+        <path d="M 188,465 A 57,57 0 0,1 302,465" fill="none" stroke="#BBBBBB" strokeWidth="1.5" />
+        <line x1="5" y1="465" x2="495" y2="465" stroke="#BBBBBB" strokeWidth="1" />
+        {SHOTS.map((s, i) => {
+          const p = s.att > 0 ? s.made / s.att : 0
+          const r = Math.max(9, Math.min(22, 9 + (s.att / maxAtt) * 13))
+          return (
+            <polygon key={i} points={hexPoints(s.x, s.y, r)}
+              fill={shotColor(p)} fillOpacity={0.82}
+              stroke="rgba(255,255,255,0.3)" strokeWidth={0.5} />
+          )
+        })}
+        {/* Three-point line drawn on top of hexagons — white halo + dark stroke */}
+        <line x1="61.3" y1="5" x2="61.3" y2="12" stroke="white" strokeWidth="4" />
+        <path d="M 61.3,12 A 187.6,187.6 0 1,0 428.7,12" fill="none" stroke="white" strokeWidth="4" />
+        <line x1="428.7" y1="5" x2="428.7" y2="12" stroke="white" strokeWidth="4" />
+        <line x1="61.3" y1="5" x2="61.3" y2="12" stroke="#555555" strokeWidth="1.8" />
+        <path d="M 61.3,12 A 187.6,187.6 0 1,0 428.7,12" fill="none" stroke="#555555" strokeWidth="1.8" />
+        <line x1="428.7" y1="5" x2="428.7" y2="12" stroke="#555555" strokeWidth="1.8" />
+      </svg>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 8, justifyContent: 'center' }}>
+        <span style={{ fontSize: 9, fontFamily: HDG_FONT, color: C.muted }}>Poor</span>
+        {['#8B1A1A','#C0392B','#E74C3C','#E8903A','#CDBA2F','#8BC34A','#4CAF50','#2E7D32'].map((col, i) => (
+          <div key={i} style={{ width: 14, height: 8, background: col, borderRadius: 1 }} />
+        ))}
+        <span style={{ fontSize: 9, fontFamily: HDG_FONT, color: C.muted }}>Great · size = volume</span>
+      </div>
+      <div style={{ textAlign: 'center', marginTop: 4, fontSize: 9, fontFamily: HDG_FONT, color: C.muted, letterSpacing: '0.08em' }}>
+        SAMPLE DATA · REAL SHOT LOCATIONS COMING
+      </div>
+    </div>
+  )
+}
 
-      {/* Outer boundary */}
-      <rect x="1" y="1" width="398" height="228" fill="none" stroke="#D1D5DB" strokeWidth="1.5" />
-
-      {/* Lane / key */}
-      <rect x="152" y="100" width="96" height="130" fill="none" stroke="#D1D5DB" strokeWidth="1" />
-
-      {/* Free-throw circle (top half) */}
-      <path d="M152,100 A48,48 0 0,1 248,100" fill="none" stroke="#D1D5DB" strokeWidth="1" />
-      <path d="M152,100 A48,48 0 0,0 248,100" fill="none" stroke="#D1D5DB" strokeWidth="1" strokeDasharray="4 3" />
-
-      {/* 3-point arc: radius ~165 from basket center (200,230) */}
-      {/* corners: at x=0 and x=400 → corner 3 lines from y≈137 */}
-      <line x1="0"   y1="137" x2="0"   y2="230" stroke="#D1D5DB" strokeWidth="1" />
-      <line x1="400" y1="137" x2="400" y2="230" stroke="#D1D5DB" strokeWidth="1" />
-      <path d="M0,137 A200,200 0 0,1 400,137" fill="none" stroke="#D1D5DB" strokeWidth="1" />
-
-      {/* Backboard */}
-      <line x1="183" y1="220" x2="217" y2="220" stroke="#374151" strokeWidth="2" />
-
-      {/* Basket */}
-      <circle cx="200" cy="210" r="8" fill="none" stroke="#374151" strokeWidth="1.5" />
-
-      {/* Shot zone dots */}
-      {hasData && zones.map((z, i) => {
-        if (z.att === 0) return null
-        const r = Math.max(8, Math.min(32, 8 + (z.att / maxAtt) * 24))
-        const eff = z.made / z.att
-        return (
-          <circle key={i} cx={z.x} cy={z.y} r={r}
-                  fill={zoneColor(eff)} fillOpacity={0.75}
-                  stroke={C.brand} strokeWidth={eff >= 0.5 ? 1.5 : 0} />
-        )
-      })}
-
-      {/* No data label */}
-      {!hasData && (
-        <text x="200" y="118" textAnchor="middle"
-              style={{ fontFamily: HDG_FONT, fontSize: 10, fill: C.muted, letterSpacing: '0.08em' }}>
-          TRACK SHOT ZONES TO UNLOCK
-        </text>
-      )}
-    </svg>
+// ─── Practice Plan for Today ──────────────────────────────────────────────────
+function PracticePlanToday() {
+  const blocks = [
+    { time: '3:45', dur: '30 min', label: 'LIFT · EXPLODE GROUP',    note: 'TeamBuildr · Coach Holleran',     color: '#16A34A' },
+    { time: '4:30', dur: '15 min', label: 'DYNAMIC WARM-UP',          note: 'Full team together',              color: '#6B7280' },
+    { time: '4:45', dur: '20 min', label: 'SKILL WORK · 3 STATIONS',  note: 'Shooting · Ball handling · Post', color: C.brand   },
+    { time: '5:05', dur: '30 min', label: 'SCOUT BREAKDOWN',          note: 'Opp G scouting + walk-through',  color: '#00142D' },
+    { time: '5:35', dur: '40 min', label: 'LIVE 5-ON-5',              note: 'Garnet vs Grey · full court',    color: C.brand   },
+    { time: '6:15', dur: '10 min', label: 'THE HUDDLE',               note: 'Daily Vitamins · close out',     color: '#D97706' },
+  ]
+  return (
+    <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '14px 16px', marginTop: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
+        <div>
+          <div style={{ fontFamily: HDG_FONT, fontSize: 8, letterSpacing: '0.12em', color: C.muted, textTransform: 'uppercase', marginBottom: 2 }}>
+            NOV 28 · SATURDAY · YELLOW PRACTICE
+          </div>
+          <span style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 700, color: C.brand, textTransform: 'uppercase' }}>
+            Practice Plan · Today
+          </span>
+        </div>
+        <button style={{
+          fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, letterSpacing: '0.08em',
+          textTransform: 'uppercase', border: `1px solid ${C.brand}`, color: C.brand,
+          background: 'transparent', padding: '5px 12px', borderRadius: 3, cursor: 'pointer',
+        }}>Open PDF</button>
+      </div>
+      <div style={{ background: '#FEF3C7', border: '1px solid #FDE68A', borderRadius: 3, padding: '6px 10px', marginBottom: 10 }}>
+        <span style={{ fontFamily: HDG_FONT, fontSize: 9, fontWeight: 700, color: '#92400E', textTransform: 'uppercase', letterSpacing: '0.1em' }}>FOCUS TODAY:</span>
+        <span style={{ fontSize: 12, color: '#78350F', marginLeft: 8 }}>Defensive assignment + Opp G scout · keep energy high, yellow day</span>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        {blocks.map((b, i) => (
+          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ width: 3, height: 32, background: b.color, borderRadius: 2, flexShrink: 0 }} />
+            <div style={{ width: 36, flexShrink: 0 }}>
+              <div style={{ fontFamily: NUM_FONT, fontWeight: 700, fontSize: 13, color: C.text, lineHeight: 1 }}>{b.time}</div>
+              <div style={{ fontSize: 9, color: C.muted }}>{b.dur}</div>
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 12, color: C.text, textTransform: 'uppercase' }}>{b.label}</div>
+              <div style={{ fontSize: 10, color: C.sub }}>{b.note}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ marginTop: 10, fontSize: 9, fontFamily: HDG_FONT, color: C.muted, letterSpacing: '0.08em', textTransform: 'uppercase', textAlign: 'right' }}>
+        SAMPLE DATA · UPLOAD PLAN IN DOCUMENTS TO REPLACE
+      </div>
+    </div>
   )
 }
 
@@ -358,6 +501,178 @@ function SessionDetailModal({ session, players, onClose }: {
   )
 }
 
+// ─── Player Practice Detail Modal ────────────────────────────────────────────
+function PlayerPracticeDetailModal({ playerId, players, practiceSessions, onClose }: {
+  playerId: string
+  players: Map<string, Player>
+  practiceSessions: PracticeSession[]
+  onClose: () => void
+}) {
+  const player = players.get(playerId)
+  const name   = player?.name ?? playerId.slice(0, 8)
+  const number = player?.number ?? ''
+
+  // All stat rows for this player, most recent first
+  const playerSessions = practiceSessions
+    .map(sess => ({ sess, stat: sess.rawStats.find(s => s.playerId === playerId) }))
+    .filter((x): x is { sess: PracticeSession; stat: PracticeStat } => x.stat != null)
+
+  // Season totals
+  const totals = playerSessions.reduce((acc, { stat: s }) => ({
+    pts:  acc.pts  + (s.pts  ?? 0),
+    fgm:  acc.fgm  + (s.fgm  ?? 0),
+    fga:  acc.fga  + (s.fga  ?? 0),
+    fgm3: acc.fgm3 + (s.fgm3 ?? 0),
+    fga3: acc.fga3 + (s.fga3 ?? 0),
+    ftm:  acc.ftm  + (s.ftm  ?? 0),
+    fta:  acc.fta  + (s.fta  ?? 0),
+    oreb: acc.oreb + (s.oreb ?? 0),
+    dreb: acc.dreb + (s.dreb ?? 0),
+    ast:  acc.ast  + (s.ast  ?? 0),
+    stl:  acc.stl  + (s.stl  ?? 0),
+    blk:  acc.blk  + (s.blk  ?? 0),
+    to:   acc.to   + (s.to   ?? 0),
+    charges: acc.charges + (s.charges ?? 0),
+    w: acc.w + (s.w ?? 0),
+    l: acc.l + (s.l ?? 0),
+    bay: acc.bay + (s.bay ?? 0),
+    nftm: acc.nftm + (s.nftm ?? 0),
+    ninetyS: acc.ninetyS + (s.ninetyS ?? 0),
+  }), { pts:0, fgm:0, fga:0, fgm3:0, fga3:0, ftm:0, fta:0, oreb:0, dreb:0, ast:0, stl:0, blk:0, to:0, charges:0, w:0, l:0, bay:0, nftm:0, ninetyS:0 })
+
+  const n = playerSessions.length
+  const avgPts   = n > 0 ? totals.pts   / n : 0
+  const avgReb   = n > 0 ? (totals.oreb + totals.dreb) / n : 0
+  const avgAst   = n > 0 ? totals.ast   / n : 0
+  const avgTo    = n > 0 ? totals.to    / n : 0
+  const efgSzn   = totals.fga  > 0 ? (totals.fgm + 0.5 * totals.fgm3) / totals.fga  : -1
+  const ftPctSzn = totals.fta  > 0 ? totals.ftm  / totals.fta  : -1
+  const fg3Szn   = totals.fga3 > 0 ? totals.fgm3 / totals.fga3 : -1
+  const cpTotal  = totals.charges * 4 + totals.stl * 2 + totals.oreb * 1.5
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+         style={{ background: 'rgba(0,0,0,0.65)' }}
+         onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="w-full sm:max-w-4xl max-h-[92vh] flex flex-col rounded-t-xl sm:rounded overflow-hidden"
+           style={{ background: C.card, border: `1px solid ${C.border}` }}>
+
+        {/* Header */}
+        <div className="px-5 pt-5 pb-4 border-b flex items-start justify-between gap-4"
+             style={{ borderColor: C.border }}>
+          <div>
+            <div style={{ fontSize: 9, fontFamily: HDG_FONT, letterSpacing: '0.15em', color: C.muted, textTransform: 'uppercase', marginBottom: 2 }}>
+              PRACTICE HISTORY · {n} SESSION{n !== 1 ? 'S' : ''}
+            </div>
+            <h2 style={{ fontFamily: HDG_FONT, fontSize: 24, fontWeight: 900, color: C.brand, margin: 0, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+              {number && <span style={{ color: C.muted, marginRight: 10, fontWeight: 400 }}>#{number}</span>}
+              {name}
+            </h2>
+          </div>
+          <button onClick={onClose}
+                  style={{ fontSize: 24, lineHeight: 1, color: C.muted, background: 'none', border: 'none', cursor: 'pointer', flexShrink: 0 }}>
+            ×
+          </button>
+        </div>
+
+        {/* Season avg tiles */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 0, background: C.phaseBg, borderBottom: `1px solid ${C.border}` }}>
+          {[
+            { label: 'W-L',      value: `${totals.w}-${totals.l}` },
+            { label: 'PTS/P',    value: fmt(avgPts, 1) },
+            { label: 'REB/P',    value: fmt(avgReb, 1) },
+            { label: 'AST/P',    value: fmt(avgAst, 1) },
+            { label: 'TO/P',     value: fmt(avgTo, 1) },
+            { label: 'EFG%',     value: efgSzn >= 0 ? pct(efgSzn) : '—' },
+            { label: 'FT%',      value: ftPctSzn >= 0 ? pct(ftPctSzn) : '—' },
+            { label: 'CP',       value: fmt(cpTotal, 0) },
+          ].map(({ label, value }) => (
+            <div key={label} style={{ padding: '10px 0', textAlign: 'center', borderRight: `1px solid ${C.border}` }}>
+              <div style={{ fontSize: 9, fontFamily: HDG_FONT, letterSpacing: '0.08em', color: C.muted, textTransform: 'uppercase' }}>{label}</div>
+              <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 18, color: C.text, lineHeight: 1.1 }}>{value}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Session table */}
+        <div style={{ overflowY: 'auto', flex: 1 }}>
+          {playerSessions.length === 0 ? (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 120 }}>
+              <span style={{ fontFamily: HDG_FONT, fontSize: 13, color: C.muted, letterSpacing: '0.08em' }}>NO SESSIONS FOUND</span>
+            </div>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>
+                <thead>
+                  <tr style={{ background: C.phaseBg, borderBottom: `1px solid ${C.border}` }}>
+                    {['DATE','SESSION','TYPE','W-L','PTS','REB','AST','STL','TO','FG','FT','3PT','PER','EFT'].map(h => (
+                      <th key={h} style={{
+                        fontSize: 9, fontFamily: HDG_FONT, letterSpacing: '0.08em', color: C.muted,
+                        textTransform: 'uppercase', padding: '8px 10px', textAlign: h === 'DATE' || h === 'SESSION' || h === 'TYPE' ? 'left' : 'center',
+                        whiteSpace: 'nowrap',
+                      }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {playerSessions.map(({ sess, stat: s }) => {
+                    const fgPct  = s.fga  > 0 ? s.fgm  / s.fga  : -1
+                    const ftPct  = s.fta  > 0 ? s.ftm  / s.fta  : -1
+                    const fg3Pct = s.fga3 > 0 ? s.fgm3 / s.fga3 : -1
+                    const per    = computePER(s)
+                    const isPoTD = s.isPlayerOfDay
+                    const tdS: React.CSSProperties = {
+                      fontSize: 12, color: C.text, padding: '8px 10px',
+                      borderBottom: `1px solid ${C.border}`, textAlign: 'center',
+                      fontFamily: NUM_FONT, fontWeight: 700,
+                    }
+                    return (
+                      <tr key={sess.id}
+                          style={{ background: isPoTD ? '#B200000A' : undefined }}
+                          onMouseEnter={e => { if (!isPoTD) e.currentTarget.style.background = C.phaseBg }}
+                          onMouseLeave={e => { e.currentTarget.style.background = isPoTD ? '#B200000A' : '' }}>
+                        <td style={{ ...tdS, textAlign: 'left', fontFamily: 'inherit', fontWeight: 400, fontSize: 11, color: C.muted, whiteSpace: 'nowrap' }}>
+                          {niceDate(sess.date)}
+                        </td>
+                        <td style={{ ...tdS, textAlign: 'left', fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, color: C.text, fontSize: 12 }}>
+                          {sess.sessionName}
+                          {isPoTD && <span style={{ marginLeft: 6, fontSize: 9, fontFamily: HDG_FONT, background: '#B2000018', color: C.brand, padding: '1px 5px', borderRadius: 3 }}>POTD</span>}
+                        </td>
+                        <td style={{ ...tdS, textAlign: 'left' }}>
+                          <span style={{ fontSize: 9, fontFamily: HDG_FONT, color: typeColor(sess.practiceType), letterSpacing: '0.06em', fontWeight: 700 }}>
+                            {sess.practiceType === 'Full Contact' ? 'RED' : sess.practiceType === 'Some Contact' ? 'YLW' : 'GRN'}
+                          </span>
+                        </td>
+                        <td style={tdS}>{(s.w ?? 0) > 0 ? <span style={{ color: '#16A34A' }}>W</span> : <span style={{ color: '#DC2626' }}>L</span>}</td>
+                        <td style={{ ...tdS, fontWeight: 900 }}>{s.pts ?? 0}</td>
+                        <td style={tdS}>{(s.oreb ?? 0) + (s.dreb ?? 0)}</td>
+                        <td style={tdS}>{s.ast ?? 0}</td>
+                        <td style={tdS}>{s.stl ?? 0}</td>
+                        <td style={{ ...tdS, color: (s.to ?? 0) >= 3 ? '#DC2626' : C.text }}>{s.to ?? 0}</td>
+                        <td style={{ ...tdS, fontSize: 11 }}>
+                          {s.fga > 0 ? <>{s.fgm}/{s.fga}<br/><span style={{ color: C.muted, fontSize: 10 }}>{fgPct >= 0 ? pct(fgPct) : ''}</span></> : '—'}
+                        </td>
+                        <td style={{ ...tdS, fontSize: 11 }}>
+                          {s.fta > 0 ? <>{s.ftm}/{s.fta}<br/><span style={{ color: C.muted, fontSize: 10 }}>{ftPct >= 0 ? pct(ftPct) : ''}</span></> : '—'}
+                        </td>
+                        <td style={{ ...tdS, fontSize: 11 }}>
+                          {s.fga3 > 0 ? <>{s.fgm3}/{s.fga3}<br/><span style={{ color: C.muted, fontSize: 10 }}>{fg3Pct >= 0 ? pct(fg3Pct) : ''}</span></> : '—'}
+                        </td>
+                        <td style={{ ...tdS, color: perColor(per) }}>{fmt(per, 1)}</td>
+                        <td style={{ ...tdS, color: (s.effortRating ?? 0) >= 8 ? '#16A34A' : C.sub }}>{s.effortRating ?? '—'}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function PracticeStatsPage() {
   const { currentUser } = useAuth()
@@ -365,8 +680,9 @@ export default function PracticeStatsPage() {
   const canEdit = currentUser ? isStaff(currentUser.role) : false
 
   const { sessions, players, isLoading, error, reload } = useTeamPractice(teamId)
-  const [selected, setSelected] = useState<PracticeSession | null>(null)
-  const [showAdd, setShowAdd]   = useState(false)
+  const [selected, setSelected]       = useState<PracticeSession | null>(null)
+  const [selectedPlayer, setSelectedPlayer] = useState<string | null>(null)
+  const [showAdd, setShowAdd]         = useState(false)
   const [level, setLevel]       = useState<'varsity' | 'jv'>('varsity')
   const [sortCol, setSortCol]   = useState('cp')
   const [sortAsc, setSortAsc]   = useState(false)
@@ -418,6 +734,8 @@ export default function PracticeStatsPage() {
   const l5FGM3 = l5Stats.reduce((a, s) => a + (s.fgm3 ?? 0), 0)
   const l5FGA3 = l5Stats.reduce((a, s) => a + (s.fga3 ?? 0), 0)
   const l5TO   = l5Stats.reduce((a, s) => a + (s.to   ?? 0), 0)
+  const l5FTM  = l5Stats.reduce((a, s) => a + (s.ftm  ?? 0), 0)
+  const l5FTA  = l5Stats.reduce((a, s) => a + (s.fta  ?? 0), 0)
   const efgLast5  = l5FGA > 0  ? (l5FGM + 0.5 * l5FGM3) / l5FGA  : 0
   const fg3Last5  = l5FGA3 > 0 ? l5FGM3 / l5FGA3 : 0
   const toLast5   = last5.length > 0 ? l5TO / last5.length : 0
@@ -425,6 +743,51 @@ export default function PracticeStatsPage() {
   const efgTrend = efgLast5 - efgSeason   // positive = improving
   const fg3Trend = fg3Last5 - fg3Season
   const toTrend  = toLast5 - toPerPractice // positive = more TOs (bad)
+
+  // ── Rebounding season totals ──────────────────────────────────────────────
+  const sumOreb = allStats.reduce((a, s) => a + (s.oreb ?? 0), 0)
+  const sumDreb = allStats.reduce((a, s) => a + (s.dreb ?? 0), 0)
+
+  // ── Four Factors (Offensive — from practice scrimmage data) ──────────────
+  const offEfg     = efgSeason
+  const offTovPct  = (sumFGA + 0.44 * sumFTA + sumTO) > 0
+    ? sumTO / (sumFGA + 0.44 * sumFTA + sumTO) : 0
+  const offOrebPct = (sumOreb + sumDreb) > 0 ? sumOreb / (sumOreb + sumDreb) : 0
+  const offFtRate  = sumFGA > 0 ? sumFTA / sumFGA : 0
+
+  const l5Oreb     = l5Stats.reduce((a, s) => a + (s.oreb ?? 0), 0)
+  const l5Dreb     = l5Stats.reduce((a, s) => a + (s.dreb ?? 0), 0)
+  const l5TovPct   = (l5FGA + 0.44 * l5FTA + l5TO) > 0
+    ? l5TO / (l5FGA + 0.44 * l5FTA + l5TO) : 0
+  const l5OrebPct  = (l5Oreb + l5Dreb) > 0 ? l5Oreb / (l5Oreb + l5Dreb) : 0
+  const l5FtRate   = l5FGA > 0 ? l5FTA / l5FGA : 0
+
+  // ── Drill Stats (per player-session averages) ─────────────────────────────
+  const bayRows    = allStats.filter(s => (s.bay     ?? 0) > 0)
+  const ninetyRows = allStats.filter(s => (s.ninetyS ?? 0) > 0)
+  const nftmRows   = allStats.filter(s => (s.nftm    ?? 0) > 0)
+  const t3Rows     = allStats.filter(s => (s.t3fga   ?? 0) > 0)
+  const ftRows     = allStats.filter(s => (s.fta     ?? 0) > 0)
+
+  const bayAvg    = bayRows.length    > 0 ? bayRows.reduce((a, r)    => a + (r.bay     ?? 0), 0) / bayRows.length    : 0
+  const nsAvg     = ninetyRows.length > 0 ? ninetyRows.reduce((a, r) => a + (r.ninetyS ?? 0), 0) / ninetyRows.length : 0
+  const nftmAvg   = nftmRows.length   > 0 ? nftmRows.reduce((a, r)   => a + (r.nftm    ?? 0), 0) / nftmRows.length   : 0
+  const bayBest   = bayRows.length    > 0 ? Math.max(...bayRows.map(r    => r.bay     ?? 0)) : 0
+  const nsBest    = ninetyRows.length > 0 ? Math.max(...ninetyRows.map(r => r.ninetyS ?? 0)) : 0
+  const nftmBest  = nftmRows.length   > 0 ? Math.max(...nftmRows.map(r   => r.nftm    ?? 0)) : 0
+
+  const ftSumMakes = ftRows.reduce((a, r) => a + (r.ftm ?? 0), 0)
+  const ftSumAtt   = ftRows.reduce((a, r) => a + (r.fta ?? 0), 0)
+  const ftAvgMakes = ftRows.length > 0 ? ftSumMakes / ftRows.length : 0
+  const ftAvgAtt   = ftRows.length > 0 ? ftSumAtt   / ftRows.length : 0
+  const teamFtPct  = ftSumAtt > 0 ? ftSumMakes / ftSumAtt : 0
+
+  const t3SumMakes = t3Rows.reduce((a, r) => a + (r.t3fgm ?? 0), 0)
+  const t3SumAtt   = t3Rows.reduce((a, r) => a + (r.t3fga ?? 0), 0)
+  const t3AvgMakes = t3Rows.length > 0 ? t3SumMakes / t3Rows.length : 0
+  const t3AvgAtt   = t3Rows.length > 0 ? t3SumAtt   / t3Rows.length : 0
+  const t3Pct      = t3SumAtt > 0 ? t3SumMakes / t3SumAtt : 0
+  const toPerRow   = allStats.length > 0 ? sumTO / allStats.length : 0
 
   // Casper Points per session
   const cpPerSession = practiceSessions.map(s =>
@@ -451,28 +814,6 @@ export default function PracticeStatsPage() {
       else break
     }
   }
-
-  // ── Shot Zones ───────────────────────────────────────────────────────────
-  // Map stats to approximate court zones
-  const layupMade = allStats.reduce((a, s) => a + (s.layupsMade ?? 0), 0)
-  const layupAtt  = allStats.reduce((a, s) => a + (s.layupsAtt  ?? 0), 0)
-  const fg2Made   = sumFGM - sumFGM3 - layupMade
-  const fg2Att    = sumFGA - sumFGA3 - layupAtt
-  const t3Made    = allStats.reduce((a, s) => a + (s.t3fgm ?? 0), 0)
-  const t3Att     = allStats.reduce((a, s) => a + (s.t3fga ?? 0), 0)
-  const wing3Made = sumFGM3 - t3Made
-  const wing3Att  = sumFGA3 - t3Att
-
-  // SVG coords (viewBox 400×230, basket at 200,210)
-  const shotZones = [
-    { x: 200, y: 195, made: layupMade, att: layupAtt },        // paint / layups
-    { x: 200, y: 145, made: Math.max(0, fg2Made), att: Math.max(0, fg2Att) }, // mid-range
-    { x:  38, y: 160, made: Math.round(t3Made / 2), att: Math.round(t3Att / 2) }, // corner 3 L
-    { x: 362, y: 160, made: Math.round(t3Made / 2), att: Math.round(t3Att / 2) }, // corner 3 R
-    { x: 120, y: 100, made: Math.round(wing3Made / 2), att: Math.round(wing3Att / 2) }, // wing 3 L
-    { x: 280, y: 100, made: Math.round(wing3Made / 2), att: Math.round(wing3Att / 2) }, // wing 3 R
-    { x: 200, y:  70, made: Math.round(wing3Made / 4), att: Math.round(wing3Att / 4) }, // top 3
-  ]
 
   // ── Player Season Aggregates ──────────────────────────────────────────────
   interface PlayerRow {
@@ -645,6 +986,7 @@ export default function PracticeStatsPage() {
         <EmptyState onAdd={canEdit ? () => setShowAdd(true) : undefined} />
       ) : (
         <>
+
           {/* ── KPI Row ── */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 8, marginBottom: 12 }}>
 
@@ -795,28 +1137,204 @@ export default function PracticeStatsPage() {
                   ) : null)}
                 </div>
               </div>
-            </div>
 
-            {/* Right: Shot Chart */}
-            <div style={{ ...CARD, padding: '14px 16px' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4 }}>
-                <span style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 700, color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-                  Team Shot Chart
-                </span>
-                <span style={{ fontFamily: NUM_FONT, fontWeight: 700, fontSize: 14, color: C.sub }}>
-                  {sumFGA > 0 ? pct(sumFGM / sumFGA) : '—'} · {sumFGA} FG
-                </span>
+              {/* ── Four Factors ── */}
+              <div style={{ marginTop: 20 }}>
+                <div style={{ fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700, color: C.brand, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }}>
+                  Four Factors
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  {/* OFF — computed from practice scrimmage data */}
+                  <div style={{ background: C.phaseBg, borderRadius: 4, padding: '10px 12px' }}>
+                    <div style={{ fontFamily: HDG_FONT, fontSize: 9, fontWeight: 700, color: C.brand, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>OFF</div>
+                    {([
+                      {
+                        label: 'eFG%',    note: 'target 55%',
+                        val: sumFGA > 0 ? pct(offEfg) : '—',
+                        good: offEfg >= 0.55,
+                        trendVal: efgLast5 - efgSeason, hiGood: true,
+                      },
+                      {
+                        label: 'TOV%',    note: 'target <16%',
+                        val: sumFGA > 0 ? pct(offTovPct) : '—',
+                        good: offTovPct < 0.16,
+                        trendVal: offTovPct - l5TovPct, hiGood: true,
+                      },
+                      {
+                        label: 'OREB%',   note: 'target 33%',
+                        val: (sumOreb + sumDreb) > 0 ? pct(offOrebPct) : '—',
+                        good: offOrebPct >= 0.33,
+                        trendVal: l5OrebPct - offOrebPct, hiGood: true,
+                      },
+                      {
+                        label: 'FT Rate', note: 'FTA/FGA',
+                        val: sumFGA > 0 ? offFtRate.toFixed(2) : '—',
+                        good: offFtRate >= 0.35,
+                        trendVal: l5FtRate - offFtRate, hiGood: true,
+                      },
+                    ] as { label: string; note: string; val: string; good: boolean; trendVal: number; hiGood: boolean }[]).map(f => {
+                      const threshold = 0.005
+                      const trend = f.trendVal > threshold ? 'up' : f.trendVal < -threshold ? 'down' : 'same'
+                      const arrowGood = trend === 'up' ? f.hiGood : !f.hiGood
+                      return (
+                        <div key={f.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderBottom: `1px solid ${C.border}`, padding: '5px 0' }}>
+                          <div>
+                            <span style={{ fontFamily: HDG_FONT, fontSize: 11, fontWeight: 700, color: C.text }}>{f.label}</span>
+                            <span style={{ fontSize: 9, color: C.muted, marginLeft: 6 }}>{f.note}</span>
+                          </div>
+                          <span style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 18, color: f.val === '—' ? C.muted : f.good ? '#16A34A' : '#DC2626' }}>
+                            {f.val}
+                            {f.val !== '—' && trend !== 'same' && (
+                              <span style={{ fontSize: 11, marginLeft: 2, color: arrowGood ? '#16A34A' : '#DC2626' }}>
+                                {trend === 'up' ? '▲' : '▼'}
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                  {/* DEF — requires opponent game data */}
+                  <div style={{ background: C.phaseBg, borderRadius: 4, padding: '10px 12px' }}>
+                    <div style={{ fontFamily: HDG_FONT, fontSize: 9, fontWeight: 700, color: C.brand, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>DEF</div>
+                    {['Opp eFG%', 'Opp TOV%', 'DREB%', 'Opp FT Rate'].map((label, i) => (
+                      <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderBottom: `1px solid ${C.border}`, padding: '5px 0' }}>
+                        <div>
+                          <span style={{ fontFamily: HDG_FONT, fontSize: 11, fontWeight: 700, color: C.text }}>{label}</span>
+                          <span style={{ fontSize: 9, color: C.muted, marginLeft: 6 }}>{['target <46%','target >18%','target 70%','Opp FTA/FGA'][i]}</span>
+                        </div>
+                        <span style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 18, color: C.muted }}>—</span>
+                      </div>
+                    ))}
+                    <div style={{ marginTop: 8, fontSize: 9, fontFamily: HDG_FONT, color: C.muted, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                      LOG GAME STATS TO UNLOCK
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              <CourtSVG zones={shotZones} />
+              {/* ── Baylor / 90-sec / FT Drills ── */}
+              <div style={{ marginTop: 16 }}>
+                <div style={{ fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700, color: C.brand, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }}>
+                  Drill Stats · Season Avg
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
 
-              {/* Legend */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, justifyContent: 'center' }}>
-                <span style={{ fontSize: 9, fontFamily: HDG_FONT, color: C.muted }}>Cold</span>
-                {['#F5F0E8','#FECACA','#F87171','#EF4444','#B20000'].map((c, i) => (
-                  <div key={i} style={{ width: 14, height: 8, background: c, borderRadius: 1 }} />
-                ))}
-                <span style={{ fontSize: 9, fontFamily: HDG_FONT, color: C.muted }}>Hot · size = volume</span>
+                  {/* Baylor — bay field, target 75 */}
+                  <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
+                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Baylor</div>
+                    {bayRows.length > 0 ? (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+                        <DrillStat label="Avg Makes" value={fmt(bayAvg, 1)}             trend="same" />
+                        <DrillStat label="Target"    value="75"                          trend="same" />
+                        <DrillStat label="Make%"     value={pct(bayAvg / 75)}            trend="same" />
+                        <DrillStat label="Best"      value={String(bayBest)}             trend="same" />
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 11, color: C.muted, fontFamily: HDG_FONT, letterSpacing: '0.06em' }}>NO DATA YET · LOG BAY COLUMN</div>
+                    )}
+                  </div>
+
+                  {/* 90-Second — ninetyS field, target 20 */}
+                  <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
+                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>90-Second Drill</div>
+                    {ninetyRows.length > 0 ? (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+                        <DrillStat label="Avg Makes" value={fmt(nsAvg, 1)}              trend="same" />
+                        <DrillStat label="Target"    value="20"                          trend="same" />
+                        <DrillStat label="Make%"     value={pct(nsAvg / 20)}             trend="same" />
+                        <DrillStat label="Best"      value={String(nsBest)}              trend="same" />
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 11, color: C.muted, fontFamily: HDG_FONT, letterSpacing: '0.06em' }}>NO DATA YET · LOG NINETY_S COLUMN</div>
+                    )}
+                  </div>
+
+                  {/* FT Drill — ftm/fta fields */}
+                  <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
+                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>FT Drill</div>
+                    {ftRows.length > 0 ? (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+                        <DrillStat label="Team FT%"  value={pct(teamFtPct)}              trend="same" />
+                        <DrillStat label="Avg Makes" value={fmt(ftAvgMakes, 1)}          trend="same" />
+                        <DrillStat label="Avg Att"   value={fmt(ftAvgAtt, 1)}            trend="same" />
+                        <DrillStat label="Clutch FT" value={nftmRows.length > 0 ? pct(nftmAvg / 20) : '—'} trend="same" />
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 11, color: C.muted, fontFamily: HDG_FONT, letterSpacing: '0.06em' }}>NO DATA YET · LOG FTM/FTA</div>
+                    )}
+                  </div>
+
+                  {/* Thespian — nftm field (non-live FT, target 20) */}
+                  <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
+                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Thespian</div>
+                    {nftmRows.length > 0 ? (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+                        <DrillStat label="Avg Makes" value={fmt(nftmAvg, 1)}            trend="same" />
+                        <DrillStat label="Target"    value="20"                          trend="same" />
+                        <DrillStat label="Make%"     value={pct(nftmAvg / 20)}           trend="same" />
+                        <DrillStat label="Best"      value={String(nftmBest)}            trend="same" />
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 11, color: C.muted, fontFamily: HDG_FONT, letterSpacing: '0.06em' }}>NO DATA YET · LOG NFTM COLUMN</div>
+                    )}
+                  </div>
+
+                  {/* Transition Shooting — t3fgm/t3fga fields */}
+                  <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
+                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Transition Shooting</div>
+                    {t3Rows.length > 0 ? (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+                        <DrillStat label="Avg 3FGM"  value={fmt(t3AvgMakes, 1)}         trend="same" />
+                        <DrillStat label="Avg 3FGA"  value={fmt(t3AvgAtt, 1)}           trend="same" />
+                        <DrillStat label="3FG%"      value={pct(t3Pct)}                 trend="same" />
+                        <DrillStat label="TO/Player" value={fmt(toPerRow, 1)}            trend="same" />
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 11, color: C.muted, fontFamily: HDG_FONT, letterSpacing: '0.06em' }}>NO DATA YET · LOG T3FGM/T3FGA</div>
+                    )}
+                  </div>
+
+                </div>
+              </div>
+
+            </div>
+
+            {/* Right: Shot Chart + Practice Plan + Shooting Breakdown */}
+            <div style={{ ...CARD, padding: '14px 16px' }}>
+              <HexShotChart />
+              <PracticePlanToday />
+
+              {/* ── Shooting Breakdown ── */}
+              <div style={{ marginTop: 16 }}>
+                <div style={{ fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700, color: C.brand, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }}>
+                  Shooting Breakdown · Season
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {[
+                    { label: 'Rim / Layups',    made: 198, att: 312, pct: 0.635, color: '#16A34A' },
+                    { label: 'Mid-range',        made: 87,  att: 221, pct: 0.394, color: '#D97706' },
+                    { label: 'Corner 3',         made: 54,  att: 138, pct: 0.391, color: '#D97706' },
+                    { label: 'Wing 3',           made: 61,  att: 182, pct: 0.335, color: '#DC2626' },
+                    { label: 'Top of Key',       made: 38,  att: 118, pct: 0.322, color: '#DC2626' },
+                    { label: 'Free Throws',      made: 142, att: 196, pct: 0.724, color: '#16A34A' },
+                  ].map(z => (
+                    <div key={z.label}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 3 }}>
+                        <span style={{ fontFamily: HDG_FONT, fontSize: 11, color: C.text }}>{z.label}</span>
+                        <span style={{ fontFamily: NUM_FONT, fontWeight: 700, fontSize: 14, color: z.color }}>
+                          {Math.round(z.pct * 100)}% <span style={{ fontSize: 10, color: C.muted, fontWeight: 400 }}>{z.made}/{z.att}</span>
+                        </span>
+                      </div>
+                      <div style={{ height: 5, background: C.phaseBg, borderRadius: 2, overflow: 'hidden' }}>
+                        <div style={{ height: '100%', width: `${z.pct * 100}%`, background: z.color, borderRadius: 2 }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div style={{ marginTop: 8, fontSize: 9, fontFamily: HDG_FONT, color: C.muted, letterSpacing: '0.08em', textTransform: 'uppercase', textAlign: 'right' }}>
+                  SAMPLE DATA · REAL SHOT LOCATIONS COMING
+                </div>
               </div>
             </div>
           </div>
@@ -865,10 +1383,7 @@ export default function PracticeStatsPage() {
                     return (
                       <tr key={r.id}
                           style={{ cursor: 'pointer' }}
-                          onClick={() => {
-                            const sess = practiceSessions.find(s => s.rawStats.some(st => st.playerId === r.id))
-                            if (sess) setSelected(sess)
-                          }}
+                          onClick={() => setSelectedPlayer(r.id)}
                           onMouseEnter={e => e.currentTarget.style.background = C.phaseBg}
                           onMouseLeave={e => e.currentTarget.style.background = ''}>
                         <td style={{ ...tdS, textAlign: 'left', fontSize: 11, color: C.muted, fontWeight: 400, fontFamily: 'inherit' }}>{r.number}</td>
@@ -896,6 +1411,15 @@ export default function PracticeStatsPage() {
 
       {selected && (
         <SessionDetailModal session={selected} players={players} onClose={() => setSelected(null)} />
+      )}
+
+      {selectedPlayer && (
+        <PlayerPracticeDetailModal
+          playerId={selectedPlayer}
+          players={players}
+          practiceSessions={practiceSessions}
+          onClose={() => setSelectedPlayer(null)}
+        />
       )}
 
       {showAdd && (

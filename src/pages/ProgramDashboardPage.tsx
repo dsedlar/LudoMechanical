@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -30,7 +31,7 @@ interface RawGame {
   charges: number; deflections: number
 }
 interface RawPractice {
-  date: string; session_name: string; practice_level: number | null
+  player_id: string; date: string; session_name: string; practice_level: number | null
 }
 interface RawGrade { player_name: string; grade_pct: number; import_date: string }
 interface RawInBody { player_id: string; date: string; lean_body_mass: number; weight: number }
@@ -165,6 +166,7 @@ const NUM_FONT = "'Barlow Condensed', 'Oswald', sans-serif"
 const HDG_FONT = "'Oswald', sans-serif"
 
 export default function ProgramDashboardPage() {
+  const navigate = useNavigate()
   const season  = computeCurrentSeason()
   const phase   = currentPhase()
   const week    = seasonWeek()
@@ -189,7 +191,7 @@ export default function ProgramDashboardPage() {
       const seasonLong = season.replace(/^(\d{4})-(\d{2})$/, (_, y) => `${y}-${Number(y)+1}`)
       const [g26, pr, gr, ib, sh, pl, tm] = await Promise.all([
         supabase.from('game_stats').select('date,opponent,result,team_score,opp_score,player_id,season,game_type,pts,fgm,fga,fga3,fta,ftm,oreb,ast,"to",charges,deflections').eq('season', season),
-        supabase.from('practice_stats').select('date,session_name,practice_level').or(`season.eq.${season},season.eq.${seasonLong}`).order('date'),
+        supabase.from('practice_stats').select('player_id,date,session_name,practice_level').or(`season.eq.${season},season.eq.${seasonLong}`).order('date'),
         supabase.from('team_grades').select('player_name,grade_pct,import_date').order('import_date', { ascending: false }),
         supabase.from('inbody_tests').select('player_id,date,lean_body_mass,weight').order('date', { ascending: false }),
         supabase.from('shooting_workouts').select('workout_type,baylor_makes,hcm,ft_makes'),
@@ -290,7 +292,7 @@ export default function ProgramDashboardPage() {
   const shootingMakes = useMemo(() =>
     shooting.reduce((s, w) => {
       if (w.workout_type === 'Baylor') return s + (w.baylor_makes ?? 0)
-      if (w.workout_type === 'HomeCourt+') return s + (w.hcm ?? 0)
+      if (w.workout_type === 'Ludo Arc') return s + (w.hcm ?? 0)
       if (w.workout_type === 'Free Throws') return s + (w.ft_makes ?? 0)
       return s
     }, 0), [shooting])
@@ -306,50 +308,84 @@ export default function ProgramDashboardPage() {
 
   // ── Efficiency Board ──────────────────────────────────────────────────────
   const board = useMemo(() => {
-    const pmap = new Map<string, {
-      name: string; jersey: string; pos: string
+    const pLookup = new Map(players.filter(p => p.is_active && !p.is_alumni).map(p => [p.id, p]))
+
+    // Aggregate game stats per player
+    const gameMap = new Map<string, {
       pts: number; fga: number; fta: number; ftm: number
       ast: number; to: number; oreb: number; charges: number; deflections: number; games: Set<string>
     }>()
-    const pLookup = new Map(players.map(p => [p.id, p]))
     for (const g of games) {
-      if (!pmap.has(g.player_id)) {
-        const p = pLookup.get(g.player_id)
-        pmap.set(g.player_id, {
-          name: p?.name ?? 'Unknown', jersey: p?.jersey ?? '—',
-          pos: p?.position ?? '—',
-          pts: 0, fga: 0, fta: 0, ftm: 0, ast: 0, to: 0, oreb: 0, charges: 0, deflections: 0,
-          games: new Set(),
-        })
+      if (!gameMap.has(g.player_id)) {
+        gameMap.set(g.player_id, { pts: 0, fga: 0, fta: 0, ftm: 0, ast: 0, to: 0, oreb: 0, charges: 0, deflections: 0, games: new Set() })
       }
-      const r = pmap.get(g.player_id)!
+      const r = gameMap.get(g.player_id)!
       r.games.add(`${g.date}|${g.opponent}`)
       r.pts += g.pts ?? 0; r.fga += g.fga ?? 0; r.fta += g.fta ?? 0; r.ftm += g.ftm ?? 0
       r.ast += g.ast ?? 0; r.to += (g as any)['to'] ?? 0
       r.oreb += g.oreb ?? 0; r.charges += g.charges ?? 0; r.deflections += g.deflections ?? 0
     }
-    return [...pmap.values()].map(r => {
-      const gc = r.games.size || 1
-      const poss = r.fga - r.oreb + r.to + 0.44 * r.fta
-      const tsDen = 2 * (r.fga + 0.44 * r.fta)
-      return {
-        name: r.name, pos: r.pos,
-        pps:  poss > 0 ? r.pts / poss : 0,
-        ts:   tsDen > 0 ? r.pts / tsDen : 0,
-        ato:  r.to > 0 ? r.ast / r.to : (r.ast > 0 ? r.ast : 0),
-        ftPct: r.fta > 0 ? r.ftm / r.fta : 0,
-        casperG: ((r.charges * 4) + (r.deflections * 2) + (r.oreb * 1.5)) / gc,
-        casperTotal: (r.charges * 4) + (r.deflections * 2) + (r.oreb * 1.5),
-        gc,
+
+    // Aggregate practice stats per player
+    const practiceMap = new Map<string, { sessions: Set<string>; levelSum: number; levelCount: number }>()
+    for (const p of pracs) {
+      if (!p.player_id) continue
+      if (!practiceMap.has(p.player_id)) practiceMap.set(p.player_id, { sessions: new Set(), levelSum: 0, levelCount: 0 })
+      const r = practiceMap.get(p.player_id)!
+      r.sessions.add(`${p.date}|${p.session_name}`)
+      if (p.practice_level != null) { r.levelSum += p.practice_level; r.levelCount++ }
+    }
+
+    // Grade lookup by player name (fuzzy: last name match)
+    const gradeNameMap = new Map<string, number>()
+    for (const g of grades) {
+      gradeNameMap.set(g.player_name.toLowerCase().trim(), g.grade_pct)
+    }
+    function findGrade(playerName: string): number | null {
+      const lower = playerName.toLowerCase().trim()
+      if (gradeNameMap.has(lower)) return gradeNameMap.get(lower)!
+      const lastName = lower.split(' ').pop() ?? ''
+      for (const [gname, pct] of gradeNameMap) {
+        if (lastName && (gname.includes(lastName) || lastName.includes(gname.split(' ').pop() ?? ''))) return pct
       }
+      return null
+    }
+
+    // Build a row for EVERY active non-alumni player
+    return [...pLookup.entries()].map(([id, p]) => {
+      const g = gameMap.get(id)
+      const pr = practiceMap.get(id)
+      const gc = g?.games.size ?? 0
+      const poss = gc > 0 && g ? g.fga - g.oreb + g.to + 0.44 * g.fta : 0
+      const tsDen = g ? 2 * (g.fga + 0.44 * g.fta) : 0
+      const gradePct = findGrade(p.name)
+      return {
+        id,
+        name: p.name,
+        jersey: p.jersey ?? '—',
+        pos: p.position ?? '—',
+        gc,
+        ppg:         gc > 0 && g ? g.pts / gc : 0,
+        pps:         poss > 0 && g ? g.pts / poss : 0,
+        ts:          tsDen > 0 && g ? g.pts / tsDen : 0,
+        ato:         g && g.to > 0 ? g.ast / g.to : (g && g.ast > 0 ? g.ast : 0),
+        ftPct:       g && g.fta > 0 ? g.ftm / g.fta : 0,
+        casperG:     gc > 0 && g ? ((g.charges * 4) + (g.deflections * 2) + (g.oreb * 1.5)) / gc : 0,
+        casperTotal: g ? (g.charges * 4) + (g.deflections * 2) + (g.oreb * 1.5) : 0,
+        pracSessions: pr?.sessions.size ?? 0,
+        pracAvgLevel: pr && pr.levelCount > 0 ? pr.levelSum / pr.levelCount : 0,
+        gradePct,
+      }
+    }).sort((a, b) => {
+      if (a.gc > 0 && b.gc === 0) return -1
+      if (a.gc === 0 && b.gc > 0) return 1
+      if (a.gc > 0 && b.gc > 0) return b.ppg - a.ppg
+      return a.name.localeCompare(b.name)
     })
-    .filter(r => r.gc >= 2)
-    .sort((a, b) => b.pts - a.pts)
-    .slice(0, 7)
-  }, [games, players])
+  }, [games, players, pracs, grades])
 
   const casperLeaders = useMemo(() =>
-    [...board].sort((a, b) => b.casperTotal - a.casperTotal).slice(0, 3), [board])
+    [...board].filter(r => r.gc >= 2).sort((a, b) => b.casperTotal - a.casperTotal).slice(0, 3), [board])
 
   // ── Hunt ──────────────────────────────────────────────────────────────────
   const hunt = useMemo(() => {
@@ -477,6 +513,127 @@ export default function ProgramDashboardPage() {
             : 'Program makes toward goal'} />
       </div>
 
+      {/* ── Ludo Prompt of the Day ──────────────────────────────────────── */}
+      <div style={{ padding: '0 20px 10px' }}>
+        <div style={{
+          background: '#181818', borderRadius: 5, padding: '14px 20px',
+          display: 'flex', alignItems: 'center', gap: 20,
+        }}>
+          <div style={{ flexShrink: 0 }}>
+            <div style={{ fontFamily: HDG_FONT, fontSize: 8, letterSpacing: '0.15em', color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', marginBottom: 3 }}>
+              LUDO PROMPT OF THE DAY · NOV 29
+            </div>
+            <div style={{ fontFamily: HDG_FONT, fontSize: 9, fontWeight: 700, color: C.brand, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+              SET BY COACH SEDLAR · 6:12 AM
+            </div>
+          </div>
+          <div style={{ width: 1, height: 36, background: 'rgba(255,255,255,0.12)', flexShrink: 0 }} />
+          <div style={{ flex: 1 }}>
+            <p style={{ fontFamily: NUM_FONT, fontSize: 20, fontWeight: 700, color: '#fff', margin: 0, lineHeight: 1.3 }}>
+              "Every rep is a vote for the player you're becoming. Cast the right vote today."
+            </p>
+          </div>
+          <div style={{ flexShrink: 0, textAlign: 'right' }}>
+            <div style={{ fontFamily: HDG_FONT, fontSize: 9, color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+              PHASE II · DAY 29
+            </div>
+            <div style={{ fontFamily: HDG_FONT, fontSize: 9, color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', letterSpacing: '0.1em', marginTop: 2 }}>
+              PRACTICE #18 TODAY
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Ludo Tools ──────────────────────────────────────────────────── */}
+      <div style={{ padding: '0 20px 10px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 8 }}>
+
+          {/* Ludolytics — external practice stats app */}
+          <a href="https://ludo-lytics-practice-stats.vercel.app" target="_blank" rel="noopener noreferrer"
+             style={{ textDecoration: 'none', display: 'block' }}>
+            <div style={{ background: '#0F1923', border: `1px solid #1E2D3D`, borderRadius: 5,
+                          padding: '12px 14px', cursor: 'pointer', height: '100%',
+                          boxSizing: 'border-box' }}>
+              {/* Logo: LUD●LYTICS */}
+              <div style={{ fontFamily: HDG_FONT, fontSize: 16, fontWeight: 900, letterSpacing: '0.04em', lineHeight: 1,
+                            color: '#fff', marginBottom: 6 }}>
+                LUD<span style={{ color: C.brand, fontSize: 18 }}>●</span>LYTICS
+              </div>
+              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.45)', fontFamily: HDG_FONT,
+                            letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 2 }}>
+                VES BASKETBALL
+              </div>
+              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.6)', marginTop: 4 }}>
+                Track Practice Data →
+              </div>
+            </div>
+          </a>
+
+          {/* Ludo Whiteboard — external plays app */}
+          <a href="https://dsedlar.github.io/ludo-whiteboard/" target="_blank" rel="noopener noreferrer"
+             style={{ textDecoration: 'none', display: 'block' }}>
+            <div style={{ background: '#1A1A1A', border: `1px solid #333`, borderRadius: 5,
+                          padding: '12px 14px', cursor: 'pointer', height: '100%',
+                          boxSizing: 'border-box' }}>
+              {/* Logo: ■ WHITEBOARD */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 6 }}>
+                <div style={{ width: 16, height: 16, background: C.brand, borderRadius: 2, flexShrink: 0 }} />
+                <span style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 900, color: '#fff',
+                               letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                  WHITEBOARD
+                </span>
+              </div>
+              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.45)', fontFamily: HDG_FONT,
+                            letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 2 }}>
+                VES BASKETBALL
+              </div>
+              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.6)', marginTop: 4 }}>
+                Draw & Present Plays →
+              </div>
+            </div>
+          </a>
+
+          {/* Ludo Arc — internal arc club page */}
+          <a href="/arc-club" style={{ textDecoration: 'none', display: 'block' }}>
+            <div style={{ background: C.card, border: `1px solid ${C.border}`, borderLeft: `3px solid #7C3AED`,
+                          borderRadius: 5, padding: '12px 14px', cursor: 'pointer', height: '100%',
+                          boxSizing: 'border-box' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 6 }}>
+                <span style={{ fontSize: 20 }}>🎯</span>
+                <span style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 900, color: '#7C3AED',
+                               letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+                  LUDO ARC
+                </span>
+              </div>
+              <div style={{ fontSize: 10, color: C.muted, fontFamily: HDG_FONT,
+                            letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 2 }}>
+                5,000-MAKE CLUB
+              </div>
+              <div style={{ fontSize: 11, color: C.sub, marginTop: 4 }}>Track Shots & Habit Board →</div>
+            </div>
+          </a>
+
+          {/* Hail Mary Project — placeholder */}
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderLeft: `3px solid #374151`,
+                        borderRadius: 5, padding: '12px 14px', height: '100%',
+                        boxSizing: 'border-box', opacity: 0.7 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 6 }}>
+              <span style={{ fontSize: 20 }}>🙏</span>
+              <span style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 900, color: C.text,
+                             letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+                HAIL MARY
+              </span>
+            </div>
+            <div style={{ fontSize: 10, color: C.muted, fontFamily: HDG_FONT,
+                          letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 2 }}>
+              PROJECT TEAM
+            </div>
+            <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>Coming soon</div>
+          </div>
+
+        </div>
+      </div>
+
       {/* ── Mid: Grade Trend + Eligibility ──────────────────────────────── */}
       <div style={{ padding: '0 20px 10px', display: 'grid',
                     gridTemplateColumns: '2fr 1fr', gap: 8 }}>
@@ -553,67 +710,102 @@ export default function ProgramDashboardPage() {
 
       {/* ── Varsity Efficiency Board ─────────────────────────────────────── */}
       <div style={{ padding: '0 20px 10px' }}>
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '12px 14px' }}>
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '12px 14px', overflowX: 'auto' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
             <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 15, fontWeight: 700,
                           color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0 }}>
               VARSITY EFFICIENCY BOARD
             </h2>
-            <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' as const }}>
-              {[
-                { label: 'Elite',      bg: C.brand,    fg: '#fff',     border: C.brand },
-                { label: 'High-level', bg: '#1D4ED8',  fg: '#fff',     border: '#1D4ED8' },
-                { label: 'Above avg',  bg: '#16A34A',  fg: '#fff',     border: '#16A34A' },
-                { label: 'Average',    bg: 'transparent', fg: C.text,  border: '#D1D5DB' },
-                { label: 'Below',      bg: 'transparent', fg: C.text,  border: '#D1D5DB', dashed: true },
-              ].map(b => (
-                <span key={b.label} style={{
-                  padding: '3px 8px', borderRadius: 3, fontSize: 10, fontWeight: 700,
-                  fontFamily: "'Oswald', sans-serif", letterSpacing: '0.03em',
-                  background: b.bg, color: b.fg,
-                  border: `1px ${b.dashed ? 'dashed' : 'solid'} ${b.border}`,
-                }}>
-                  {b.label}
-                </span>
-              ))}
-            </div>
+            <span style={{ fontSize: 10, color: C.muted, fontFamily: "'Oswald', sans-serif" }}>
+              {board.length} players · click to open profile
+            </span>
           </div>
           {board.length === 0
-            ? <p style={{ color: C.muted, fontSize: 13 }}>No game stats for {displaySeason} yet.</p>
+            ? <p style={{ color: C.muted, fontSize: 13 }}>No players found for {displaySeason}.</p>
             : (
               <table style={{ width: '100%', borderCollapse: 'collapse' as const }}>
                 <thead>
                   <tr style={{ borderBottom: `2px solid ${C.border}` }}>
-                    {['PLAYER','ROLE','PPS','TS%','A/TO','FT%','CASPER PTS/G','HOMECOURT MAKES'].map(h => (
+                    {['#','PLAYER','POS','G','PPG','PPS','CASPER/G','PRAC LEVEL','PRAC SESS','GRADE'].map(h => (
                       <th key={h} style={{ padding: '0 10px 6px 0', textAlign: 'left',
                                            fontSize: 9, letterSpacing: '0.08em', color: C.muted,
                                            fontFamily: "'Oswald', sans-serif", textTransform: 'uppercase',
-                                           fontWeight: 400 }}>{h}</th>
+                                           fontWeight: 400, whiteSpace: 'nowrap' }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {board.map((r, i) => (
-                    <tr key={i} style={{ borderBottom: `1px solid ${C.border}` }}>
-                      <td style={{ padding: '7px 10px 7px 0', fontWeight: 700, fontSize: 12, color: C.text }}>{r.name}</td>
-                      <td style={{ paddingRight: 10, fontSize: 10, color: C.sub }}>{r.pos}</td>
-                      <td style={{ paddingRight: 10 }}><EffBadge value={r.pps} type="pps" /></td>
-                      <td style={{ paddingRight: 10 }}><EffBadge value={r.ts}  type="ts"  /></td>
-                      <td style={{ paddingRight: 10 }}><EffBadge value={r.ato} type="ato" /></td>
-                      <td style={{ paddingRight: 10, fontSize: 12, color: '#374151', fontWeight: 500 }}>
-                        {r.ftPct > 0 ? fpct(r.ftPct) : '—'}
-                      </td>
-                      <td style={{ paddingRight: 10, fontSize: 12, fontWeight: 700, color: C.text }}>
-                        {r.casperG > 0 ? r.casperG.toFixed(1) : '—'}
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <div style={{ background: C.brand, height: 6, borderRadius: 2, width: 60, minWidth: 4 }} />
-                          <span style={{ fontSize: 11, color: '#374151' }}>—</span>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                  {board.map((r) => {
+                    const pracLabel = r.pracAvgLevel >= 4.5 ? 'ELITE'
+                      : r.pracAvgLevel >= 3.5 ? 'STRONG'
+                      : r.pracAvgLevel >= 2.5 ? 'AVG'
+                      : r.pracAvgLevel >= 1.5 ? 'BELOW'
+                      : r.pracAvgLevel > 0   ? 'LOW'
+                      : null
+                    const pracColor = r.pracAvgLevel >= 4.5 ? '#16A34A'
+                      : r.pracAvgLevel >= 3.5 ? '#1D4ED8'
+                      : r.pracAvgLevel >= 2.5 ? '#6B7280'
+                      : r.pracAvgLevel > 0   ? '#EF4444'
+                      : C.muted
+                    const gradeLabel = r.gradePct == null ? '—'
+                      : r.gradePct >= 75 ? 'START'
+                      : r.gradePct >= 70 ? 'PLAY ONLY'
+                      : 'INELIGIBLE'
+                    const gradeBg = r.gradePct == null ? 'transparent'
+                      : r.gradePct >= 75 ? '#16A34A'
+                      : r.gradePct >= 70 ? '#D97706'
+                      : C.brand
+                    const gradeColor = r.gradePct == null ? C.muted : '#fff'
+                    return (
+                      <tr key={r.id}
+                          onClick={() => navigate(`/player/${r.id}`)}
+                          style={{ borderBottom: `1px solid ${C.border}`, cursor: 'pointer' }}
+                          onMouseEnter={e => (e.currentTarget.style.background = C.phaseBg)}
+                          onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
+                        <td style={{ padding: '7px 10px 7px 0', fontFamily: "'Barlow Condensed','Oswald',sans-serif",
+                                      fontWeight: 900, fontSize: 16, color: C.brand, whiteSpace: 'nowrap' }}>
+                          {r.jersey !== '—' ? `#${r.jersey}` : '—'}
+                        </td>
+                        <td style={{ paddingRight: 10, fontWeight: 700, fontSize: 12, color: C.text, whiteSpace: 'nowrap' }}>
+                          {r.name}
+                        </td>
+                        <td style={{ paddingRight: 10, fontSize: 10, color: C.sub }}>{r.pos}</td>
+                        <td style={{ paddingRight: 10, fontSize: 12, color: C.sub }}>{r.gc || '—'}</td>
+                        <td style={{ paddingRight: 10, fontFamily: "'Barlow Condensed','Oswald',sans-serif",
+                                      fontWeight: 700, fontSize: 14, color: C.text }}>
+                          {r.gc > 0 ? r.ppg.toFixed(1) : '—'}
+                        </td>
+                        <td style={{ paddingRight: 10 }}>
+                          {r.gc > 0 ? <EffBadge value={r.pps} type="pps" /> : <span style={{ color: C.muted, fontSize: 11 }}>—</span>}
+                        </td>
+                        <td style={{ paddingRight: 10, fontFamily: "'Barlow Condensed','Oswald',sans-serif",
+                                      fontWeight: 700, fontSize: 14, color: C.text }}>
+                          {r.gc > 0 && r.casperG > 0 ? r.casperG.toFixed(1) : '—'}
+                        </td>
+                        <td style={{ paddingRight: 10 }}>
+                          {pracLabel
+                            ? <span style={{ display: 'inline-block', padding: '2px 7px', borderRadius: 3,
+                                              background: pracColor, color: '#fff', fontSize: 10, fontWeight: 700,
+                                              fontFamily: "'Oswald', sans-serif", letterSpacing: '0.03em' }}>
+                                {pracLabel}
+                              </span>
+                            : <span style={{ color: C.muted, fontSize: 11 }}>—</span>}
+                        </td>
+                        <td style={{ paddingRight: 10, fontSize: 12, color: C.sub }}>
+                          {r.pracSessions > 0 ? r.pracSessions : '—'}
+                        </td>
+                        <td>
+                          {r.gradePct != null
+                            ? <span style={{ display: 'inline-block', padding: '2px 7px', borderRadius: 3,
+                                              background: gradeBg, color: gradeColor, fontSize: 10, fontWeight: 700,
+                                              fontFamily: "'Oswald', sans-serif", letterSpacing: '0.03em', whiteSpace: 'nowrap' }}>
+                                {gradeLabel}
+                              </span>
+                            : <span style={{ color: C.muted, fontSize: 11 }}>—</span>}
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             )}

@@ -16,8 +16,10 @@ import DocumentsPage from './pages/DocumentsPage'
 import CalendarPage from './pages/CalendarPage'
 import MessagesPage from './pages/MessagesPage'
 import PlaceholderPage from './pages/PlaceholderPage'
-import CoachToolsPage from './pages/CoachToolsPage'
 import ProgramDashboardPage from './pages/ProgramDashboardPage'
+import GradesPage from './pages/GradesPage'
+import PlayerProfilePage from './pages/PlayerProfilePage'
+import ArcClubPage from './pages/ArcClubPage'
 
 function Router() {
   const { currentUser, isLoading } = useAuth()
@@ -40,17 +42,18 @@ function Router() {
 
         {/* Staff routes */}
         <Route path="/coach"     element={<ProgramDashboardPage />} />
-        <Route path="/tools"     element={<CoachToolsPage />} />
         <Route path="/roster"    element={<RosterPage />} />
         <Route path="/games"     element={<GamesPage />} />
         <Route path="/practice"  element={<PracticeStatsPage />} />
+        <Route path="/grades"    element={<GradesPage />} />
+        <Route path="/arc-club"  element={<ArcClubPage />} />
         <Route path="/reports"   element={<ReportsPage />} />
         <Route path="/documents" element={<DocumentsPage />} />
         <Route path="/settings"  element={<SettingsPage />} />
 
         {/* Player routes */}
         <Route path="/dashboard" element={<PlayerDashboardPage />} />
-        <Route path="/player/:id" element={<PlayerDashboardPage />} />
+        <Route path="/player/:id" element={<PlayerProfilePage />} />
         <Route path="/shooting"  element={<ShootingStatsPage />} />
         <Route path="/strength"  element={<StrengthPage />} />
         <Route path="/body"      element={<BodyCompPage />} />
