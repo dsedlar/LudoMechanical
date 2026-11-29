@@ -1,790 +1,511 @@
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
-import { useAuth } from '../context/AuthContext'
-import { isStaff, roleColor, canEditCalendar } from '../types'
-import type { AppUser, UserRole } from '../types'
+import React, { useState } from 'react'
 
-const TEAM_ID = 'ves-basketball'
-const PRIVACY_URL = 'https://sites.google.com/ves.org/ludoappprivacypolicy/home'
+const C = {
+  cream: '#F5F0E8', card: '#FFFFFF', brand: '#B20000', border: '#E8E3D8',
+  phaseBg: '#EDE8DB', text: '#111827', sub: '#6B7280', muted: '#9CA3AF', dark: '#181818'
+}
+const NUM_FONT = "'Barlow Condensed', 'Oswald', sans-serif"
+const HDG_FONT = "'Oswald', sans-serif"
 
-function computeCurrentSeason() {
-  const now = new Date()
-  const y = now.getFullYear()
-  const m = now.getMonth() // 0-indexed; Aug=7
-  return m >= 7 ? `${y}-${String(y + 1).slice(2)}` : `${y - 1}-${String(y).slice(2)}`
+const LABEL: React.CSSProperties = {
+  fontFamily: HDG_FONT, fontSize: 9, color: C.muted,
+  textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 4, display: 'block'
 }
 
-function initials(name: string) {
-  return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
+const INPUT: React.CSSProperties = {
+  border: `1px solid ${C.border}`, borderRadius: 3, padding: '6px 10px',
+  fontSize: 13, color: C.text, width: '100%', background: '#fff', outline: 'none'
 }
 
-// ─── Shared primitives ────────────────────────────────────────────────────────
+const SECTION_TITLE: React.CSSProperties = {
+  fontFamily: HDG_FONT, fontSize: 18, fontWeight: 700,
+  color: C.brand, textTransform: 'uppercase', marginBottom: 16
+}
 
-function SectionLabel({ label }: { label: string }) {
+const CARD: React.CSSProperties = {
+  background: C.card, border: `1px solid ${C.border}`,
+  borderRadius: 5, padding: 20, marginBottom: 16
+}
+
+const NAV_SECTIONS = [
+  { id: 'season',       label: 'Season & teams' },
+  { id: 'people',       label: 'People & access' },
+  { id: 'visibility',   label: 'Who sees what' },
+  { id: 'connections',  label: 'Data connections' },
+  { id: 'stats',        label: 'Stat definitions' },
+  { id: 'daytypes',     label: 'Day types & calendar' },
+  { id: 'notifications',label: 'Notifications' },
+]
+
+const STAFF = [
+  { name: 'Coach Sedlar',    title: 'Head Coach',                             access: 'Admin',     hailMary: '' },
+  { name: 'Coach Llewellyn', title: 'Associate Head Coach · Offense',          access: 'Coach',     hailMary: '3 players' },
+  { name: 'Coach Landis',    title: 'Assistant Coach · Defensive Coordinator', access: 'Coach',     hailMary: '3 players' },
+  { name: 'Coach Darnell',   title: 'Director of Analytics',                   access: 'Analytics', hailMary: '' },
+  { name: 'Coach Harris',    title: 'Player Development Coach',                access: 'Coach',     hailMary: '3 players' },
+  { name: 'Coach Holleran',  title: 'Strength & Conditioning',                 access: 'Strength',  hailMary: '' },
+  { name: 'Coach Crockett',  title: 'JV Head Coach',                           access: 'Coach',     hailMary: '' },
+]
+
+const ACCESS_BADGE: Record<string, React.CSSProperties> = {
+  Admin:     { background: '#B20000', color: '#fff' },
+  Coach:     { background: '#00142D', color: '#fff' },
+  Analytics: { background: '#D97706', color: '#fff' },
+  Strength:  { background: '#16A34A', color: '#fff' },
+}
+
+const VISIBILITY_ROWS = [
+  { section: 'Practice',      staff: true,  player: true,  teammates: true,  families: false },
+  { section: 'Strength',      staff: true,  player: true,  teammates: false, families: false },
+  { section: 'Grades',        staff: true,  player: true,  teammates: false, families: false },
+  { section: 'Games',         staff: true,  player: true,  teammates: true,  families: true  },
+  { section: 'Calendar',      staff: true,  player: true,  teammates: true,  families: true  },
+  { section: 'Casper Points', staff: true,  player: true,  teammates: true,  families: true  },
+]
+
+const CONNECTIONS = [
+  { name: 'Ludolytics Practice App', status: 'Connected',      desc: 'Practice stats, grades, Casper Points', sub: 'Live · Firebase' },
+  { name: 'Google Calendar',         status: 'Connected',      desc: 'Calendar tab, day counts',              sub: 'Synced 10:52 PM' },
+  { name: 'Google Drive',            status: 'Connected',      desc: 'Documents, practice film folders',      sub: 'Synced 10:40 PM' },
+  { name: 'Hudl',                    status: 'Connected',      desc: 'Game and practice film, game stats',    sub: 'Imported after breakdown' },
+  { name: 'Anova',                   status: 'Connected',      desc: 'Scouting and game prep',                sub: 'Synced today' },
+  { name: 'HomeCourt',               status: 'Connected',      desc: '5K Shooting Club, shooting zones',      sub: 'CSV import weekly' },
+  { name: 'TeamBuildr',              status: 'Connected',      desc: 'Lift attendance, mixes, groups',        sub: 'Synced 6:00 AM' },
+  { name: 'InBody',                  status: 'Import due',     desc: 'Body composition scans',                sub: 'Last import Oct 20' },
+  { name: 'OnCampus',                status: 'Upload Friday',  desc: 'Friday grade checks',                   sub: 'Manual upload' },
+]
+
+const CASPER_STATS = [
+  { label: 'Offensive rebound', value: '1.5' },
+  { label: 'Defensive rebound', value: '1' },
+  { label: 'Tip',               value: '0.5' },
+  { label: 'Loose ball',        value: '1' },
+  { label: 'Dive',              value: '2' },
+  { label: 'Charge taken',      value: '4' },
+  { label: 'Steal',             value: '1' },
+  { label: 'Block',             value: '1' },
+  { label: 'Deflection',        value: '1' },
+  { label: 'Good screen',       value: '1' },
+  { label: 'Throw ahead pass',  value: '1' },
+  { label: "Coach's call",      value: '1' },
+]
+
+const DAY_TYPES = [
+  { color: '#B20000', name: 'Red practice',     gcal: 'Tomato' },
+  { color: '#D97706', name: 'Yellow practice',  gcal: 'Banana' },
+  { color: '#16A34A', name: 'Green · off day',  gcal: 'Basil' },
+  { color: '#00142D', name: 'Game · shootaround', gcal: 'Blueberry' },
+]
+
+const NOTIFICATIONS = [
+  { name: 'Ineligible after grade check', sub: 'Head Coach and player mentor',    on: true  },
+  { name: 'Practice report ready',         sub: 'All staff, after each practice',  on: true  },
+  { name: 'Game report ready',             sub: 'All staff and players',           on: true  },
+  { name: 'InBody scan overdue',           sub: 'Strength coach',                  on: false },
+  { name: 'Weekly Ludo Mechanical Minute', sub: 'Families, Sundays 8 PM',          on: true  },
+]
+
+function Toggle({ on }: { on: boolean }) {
   return (
-    <p className="text-xs font-bold tracking-widest px-1 mt-1" style={{ color: 'var(--text-dim)' }}>
-      {label}
-    </p>
+    <div style={{
+      width: 36, height: 20, borderRadius: 10,
+      background: on ? C.brand : C.border,
+      position: 'relative', cursor: 'pointer', flexShrink: 0,
+      transition: 'background 0.2s'
+    }}>
+      <div style={{
+        position: 'absolute', top: 2,
+        left: on ? 18 : 2,
+        width: 16, height: 16, borderRadius: 8,
+        background: '#fff',
+        transition: 'left 0.2s'
+      }} />
+    </div>
   )
 }
 
-function SettingsRow({ icon, iconColor = 'var(--text-dim)', title, subtitle, chevron = true, danger = false, onClick }: {
-  icon: string; iconColor?: string; title: string; subtitle?: string
-  chevron?: boolean; danger?: boolean; onClick?: () => void
-}) {
+function VisToggle({ on }: { on: boolean }) {
   return (
-    <button
-      onClick={onClick}
-      className="w-full flex items-center gap-3 px-4 py-3 text-left hover:opacity-80 transition-opacity"
-      style={{ cursor: onClick ? 'pointer' : 'default' }}
-    >
-      <div className="w-9 h-9 rounded flex items-center justify-center flex-shrink-0 text-sm"
-           style={{ background: iconColor + '22' }}>
-        <span>{icon}</span>
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold"
-           style={{ color: danger ? '#EF4444' : 'var(--text)' }}>
-          {title}
-        </p>
-        {subtitle && (
-          <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--text-dim)' }}>{subtitle}</p>
-        )}
-      </div>
-      {chevron && <span className="text-sm flex-shrink-0" style={{ color: '#4B5563' }}>›</span>}
+    <button style={{
+      fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700,
+      textTransform: 'uppercase', padding: '4px 10px', borderRadius: 3,
+      cursor: 'pointer', minWidth: 40,
+      background: on ? C.brand : 'transparent',
+      color: on ? '#fff' : C.muted,
+      border: on ? 'none' : `1px solid ${C.border}`,
+    }}>
+      {on ? 'On' : 'Off'}
     </button>
   )
 }
 
-function SettingsCard({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="rounded overflow-hidden divide-y"
-         style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
-      {children}
-    </div>
-  )
+function StatusBadge({ status }: { status: string }) {
+  let style: React.CSSProperties = {
+    fontFamily: HDG_FONT, fontSize: 9, fontWeight: 700,
+    textTransform: 'uppercase', padding: '2px 7px', borderRadius: 2,
+    whiteSpace: 'nowrap'
+  }
+  if (status === 'Connected')     style = { ...style, background: '#D1FAE5', color: '#065F46' }
+  else if (status === 'Import due') style = { ...style, background: '#FEF3C7', color: '#92400E' }
+  else                             style = { ...style, border: '1px solid #D97706', color: '#D97706', background: 'transparent' }
+  return <span style={style}>{status}</span>
 }
 
-// ─── Account Card ─────────────────────────────────────────────────────────────
-function AccountCard({ user }: { user: AppUser }) {
-  const color = roleColor[user.role] ?? '#B20000'
-  return (
-    <div className="rounded p-4 flex items-center gap-4"
-         style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
-      <div className="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-black flex-shrink-0"
-           style={{ background: color + '33', border: `2px solid ${color}44`, color }}>
-        {initials(user.displayName)}
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-lg font-black truncate" style={{ color: 'var(--text)' }}>{user.displayName}</p>
-        <p className="text-sm truncate" style={{ color: 'var(--text-dim)' }}>{user.email}</p>
-        <span className="inline-block mt-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold capitalize"
-              style={{ background: color + '22', color }}>
-          {user.role}
-        </span>
-      </div>
-    </div>
-  )
-}
+export default function SettingsPage() {
+  const [activeSection, setActiveSection] = useState('season')
 
-// ─── Team Settings ────────────────────────────────────────────────────────────
-function TeamSettingsSection({ teamId }: { teamId: string }) {
-  const [teamName,  setTeamName]  = useState('VES Boys Basketball')
-  const [stateRank, setRank]      = useState('')
-  const [isSaving,  setIsSaving]  = useState(false)
-  const [saved,     setSaved]     = useState(false)
-  const [loaded,    setLoaded]    = useState(false)
-
-  useEffect(() => {
-    supabase.from('teams').select('name,state_rank').eq('id', teamId).maybeSingle()
-      .then(({ data }) => {
-        if (data) {
-          if (data.name)       setTeamName(data.name)
-          if (data.state_rank) setRank(data.state_rank)
-        }
-        setLoaded(true)
-      })
-  }, [teamId])
-
-  async function handleSave() {
-    setIsSaving(true)
-    try {
-      await supabase.from('teams').update({ name: teamName, state_rank: stateRank || null }).eq('id', teamId)
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2000)
-    } finally {
-      setIsSaving(false)
-    }
+  const scrollTo = (id: string) => {
+    setActiveSection(id)
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
-
-  if (!loaded) return null
 
   return (
-    <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
-      <div className="px-4 pt-4 pb-3 border-b" style={{ borderColor: 'var(--border)' }}>
-        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>TEAM INFO</span>
-      </div>
-      <div className="p-4 space-y-4">
-        {([
-          { label: 'TEAM NAME',  value: teamName,  onChange: setTeamName,  placeholder: 'VES Boys Basketball' },
-          { label: 'STATE RANK', value: stateRank, onChange: setRank,      placeholder: 'e.g. #3 in VAIS' },
-        ] as const).map(({ label, value, onChange, placeholder }) => (
-          <div key={label} className="space-y-1.5">
-            <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>{label}</label>
-            <input
-              value={value}
-              onChange={e => onChange(e.target.value)}
-              placeholder={placeholder}
-              className="w-full px-3 py-2.5 rounded-xl text-sm outline-none"
-              style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text)' }}
-            />
-          </div>
-        ))}
-        <button onClick={handleSave} disabled={isSaving}
-                className="w-full py-3 rounded-xl font-bold text-sm text-white transition-colors"
-                style={{ background: saved ? '#10B981' : '#B20000', opacity: isSaving ? 0.5 : 1 }}>
-          {saved ? '✓ Saved' : isSaving ? 'Saving…' : 'Save'}
-        </button>
-      </div>
-    </div>
-  )
-}
-
-// ─── Seasons Section ──────────────────────────────────────────────────────────
-interface PlayerRow { id: string; name: string; jersey: string; isActive: boolean; activeSeasons: string[] }
-
-function SeasonsSection({ teamId }: { teamId: string }) {
-  const [currentSeason,  setCurrentSeasonState] = useState(computeCurrentSeason())
-  const [pinnedSeasons,  setPinnedSeasons]  = useState<string[]>([])  // from teams.seasons column
-  const [players,        setPlayers]        = useState<PlayerRow[]>([])
-  const [expandedSeason, setExpanded]       = useState<string | null>(null)
-  const [addingNew,      setAddingNew]      = useState(false)
-  const [newSeason,      setNewSeason]      = useState('')
-  const [savingPlayer,   setSavingPlayer]   = useState<string | null>(null)
-  const [settingCurrent, setSettingCurrent] = useState<string | null>(null)
-  const [selectingAll,   setSelectingAll]   = useState(false)
-  const [loaded,         setLoaded]         = useState(false)
-
-  useEffect(() => {
-    Promise.all([
-      supabase.from('teams').select('current_season,seasons').eq('id', teamId).maybeSingle(),
-      supabase.from('players').select('id,name,jersey,is_active,active_seasons').eq('team_id', teamId).order('name'),
-    ]).then(([teamRes, playerRes]) => {
-      setCurrentSeasonState(teamRes.data?.current_season ?? computeCurrentSeason())
-      setPinnedSeasons(teamRes.data?.seasons ?? [])
-      setPlayers((playerRes.data ?? []).map(p => ({
-        id:            p.id,
-        name:          p.name,
-        jersey:        p.jersey ?? '',
-        isActive:      p.is_active ?? true,
-        activeSeasons: p.active_seasons ?? [],
-      })))
-      setLoaded(true)
-    })
-  }, [teamId])
-
-  // All seasons: pinned list + computed current + DB current + player active_seasons
-  const allSeasons = Array.from(new Set([
-    computeCurrentSeason(),
-    currentSeason,
-    ...pinnedSeasons,
-    ...players.flatMap(p => p.activeSeasons),
-  ].filter(Boolean))).sort((a, b) => b.localeCompare(a))
-
-  async function togglePlayer(season: string, player: PlayerRow) {
-    setSavingPlayer(player.id)
-    const has  = player.activeSeasons.includes(season)
-    const next = has
-      ? player.activeSeasons.filter(s => s !== season)
-      : [...player.activeSeasons, season]
-    try {
-      await supabase.from('players').update({ active_seasons: next }).eq('id', player.id)
-      setPlayers(prev => prev.map(p => p.id === player.id ? { ...p, activeSeasons: next } : p))
-    } finally {
-      setSavingPlayer(null)
-    }
-  }
-
-  async function selectAllActive(season: string) {
-    setSelectingAll(true)
-    try {
-      const toUpdate = players.filter(p => p.isActive && !p.activeSeasons.includes(season))
-      await Promise.all(toUpdate.map(p =>
-        supabase.from('players').update({ active_seasons: [...p.activeSeasons, season] }).eq('id', p.id)
-      ))
-      setPlayers(prev => prev.map(p =>
-        p.isActive && !p.activeSeasons.includes(season)
-          ? { ...p, activeSeasons: [...p.activeSeasons, season] }
-          : p
-      ))
-    } finally {
-      setSelectingAll(false)
-    }
-  }
-
-  async function setAsCurrent(season: string) {
-    setSettingCurrent(season)
-    try {
-      await supabase.from('teams').update({ current_season: season }).eq('id', teamId)
-      setCurrentSeasonState(season)
-    } finally {
-      setSettingCurrent(null)
-    }
-  }
-
-  async function addSeason() {
-    const s = newSeason.trim()
-    if (!s || allSeasons.includes(s)) { setAddingNew(false); setNewSeason(''); return }
-    // Persist to teams.seasons so it survives refresh
-    const nextPinned = [...pinnedSeasons, s]
-    setPinnedSeasons(nextPinned)
-    await supabase.from('teams').update({ seasons: nextPinned }).eq('id', teamId)
-    setAddingNew(false)
-    setNewSeason('')
-    setExpanded(s)
-  }
-
-  // Build selectable options not already in the list
-  const seasonOptions = (() => {
-    const opts: string[] = []
-    const now = new Date()
-    const curYear = now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1
-    for (let y = curYear + 1; y >= curYear - 7; y--) {
-      const label = `${y}-${String(y + 1).slice(2)}`
-      if (!allSeasons.includes(label)) opts.push(label)
-    }
-    return opts
-  })()
-
-  if (!loaded) return (
-    <div className="rounded-2xl p-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
-      <div className="flex justify-center py-4">
-        <div className="w-5 h-5 border-2 rounded-full animate-spin" style={{ borderColor: '#B20000', borderTopColor: 'transparent' }} />
-      </div>
-    </div>
-  )
-
-  return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
-      {/* Header */}
-      <div className="px-4 pt-4 pb-3 border-b flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
-        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>SEASONS</span>
-        <button
-          onClick={() => { setAddingNew(v => !v); setNewSeason('') }}
-          className="text-xs font-bold px-3 py-1 rounded-lg"
-          style={{ background: '#B2000022', color: '#B20000' }}>
-          + Add Season
-        </button>
-      </div>
-
-      {/* Add season dropdown */}
-      {addingNew && (
-        <div className="px-4 py-3 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)', background: 'var(--bg-raised)' }}>
-          <select
-            autoFocus
-            value={newSeason}
-            onChange={e => setNewSeason(e.target.value)}
-            className="flex-1 px-3 py-2.5 rounded-xl text-sm outline-none appearance-none"
-            style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', color: newSeason ? 'var(--text)' : 'var(--text-dim)' }}>
-            <option value="">Select a season…</option>
-            {seasonOptions.map(s => <option key={s} value={s}>{s}</option>)}
-          </select>
-          <button onClick={addSeason} disabled={!newSeason}
-                  className="px-4 py-2.5 rounded-xl text-sm font-bold text-white flex-shrink-0"
-                  style={{ background: '#B20000', opacity: newSeason ? 1 : 0.4 }}>Add</button>
-          <button onClick={() => { setAddingNew(false); setNewSeason('') }}
-                  className="px-3 py-2.5 rounded-xl text-sm font-bold flex-shrink-0"
-                  style={{ background: 'var(--bg-accent)', color: 'var(--text-muted)' }}>✕</button>
-        </div>
-      )}
-
-      {/* Season rows */}
-      {allSeasons.length === 0 ? (
-        <p className="text-sm text-center py-6" style={{ color: 'var(--text-dim)' }}>No seasons yet. Add one above.</p>
-      ) : (
-        allSeasons.map((season, idx) => {
-          const isCurrent  = season === currentSeason
-          const inSeason   = players.filter(p => p.activeSeasons.includes(season))
-          const isExpanded = expandedSeason === season
-          const isLast     = idx === allSeasons.length - 1
-
-          return (
-            <div key={season} className={isLast ? '' : 'border-b'} style={{ borderColor: 'var(--border)' }}>
-              {/* Season header row */}
-              <button
-                onClick={() => setExpanded(isExpanded ? null : season)}
-                className="w-full flex items-center gap-3 px-4 py-3.5 text-left hover:opacity-80 transition-opacity"
-              >
-                {/* Chevron */}
-                <span className="text-xs flex-shrink-0 transition-transform"
-                      style={{ color: 'var(--text-dim)', transform: isExpanded ? 'rotate(90deg)' : 'none' }}>▶</span>
-
-                {/* Season label */}
-                <span className="font-black text-sm flex-1" style={{ color: 'var(--text)', fontFamily: 'var(--font-compressed)', fontSize: '1rem', letterSpacing: '0.02em' }}>
-                  {season}
-                </span>
-
-                {/* Current badge */}
-                {isCurrent && (
-                  <span className="text-xs font-bold px-2 py-0.5 rounded-full flex-shrink-0"
-                        style={{ background: '#B2000022', color: '#B20000' }}>CURRENT</span>
-                )}
-
-                {/* Player count */}
-                <span className="text-xs flex-shrink-0" style={{ color: inSeason.length === 0 ? '#B20000' : 'var(--text-dim)' }}>
-                  {inSeason.length === 0 ? 'No roster yet' : `${inSeason.length} player${inSeason.length !== 1 ? 's' : ''}`}
-                </span>
-              </button>
-
-              {/* Expanded content */}
-              {isExpanded && (
-                <div className="border-t" style={{ borderColor: 'var(--border)', background: 'var(--bg-raised)' }}>
-                  {/* Set as current */}
-                  {!isCurrent && (
-                    <div className="px-4 py-2.5 border-b" style={{ borderColor: 'var(--border)' }}>
-                      <button
-                        onClick={() => setAsCurrent(season)}
-                        disabled={settingCurrent === season}
-                        className="text-xs font-bold px-3 py-1.5 rounded-lg"
-                        style={{ background: '#B20000', color: 'white', opacity: settingCurrent === season ? 0.5 : 1 }}>
-                        {settingCurrent === season ? 'Setting…' : 'Set as Current Season'}
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Player roster for this season */}
-                  <div className="px-4 py-3">
-                    <div className="flex items-center justify-between mb-2.5">
-                      <p className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)' }}>ROSTER</p>
-                      <button
-                        onClick={() => selectAllActive(season)}
-                        disabled={selectingAll}
-                        className="text-xs font-bold px-2.5 py-1 rounded-lg"
-                        style={{ background: '#B2000018', color: '#B20000', opacity: selectingAll ? 0.5 : 1 }}>
-                        {selectingAll ? 'Adding…' : '+ Select All Active'}
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {players.map(player => {
-                        const active  = player.activeSeasons.includes(season)
-                        const saving  = savingPlayer === player.id
-                        return (
-                          <button
-                            key={player.id}
-                            onClick={() => togglePlayer(season, player)}
-                            disabled={saving}
-                            className="flex items-center gap-2 px-3 py-2 rounded-xl text-left transition-all"
-                            style={{
-                              background: active ? '#B2000018' : 'var(--bg-card)',
-                              border: `1px solid ${active ? '#B2000055' : 'var(--border)'}`,
-                              opacity: saving ? 0.5 : 1,
-                            }}>
-                            {/* Checkbox */}
-                            <div className="w-4 h-4 rounded flex items-center justify-center flex-shrink-0 text-xs font-black"
-                                 style={{ background: active ? '#B20000' : 'var(--bg-accent)', color: 'white' }}>
-                              {active ? '✓' : ''}
-                            </div>
-                            {/* Jersey */}
-                            <span className="text-xs font-black flex-shrink-0 w-5 text-center"
-                                  style={{ color: active ? '#B20000' : 'var(--text-dim)' }}>
-                              #{player.jersey || '—'}
-                            </span>
-                            {/* Name */}
-                            <span className="text-xs font-semibold truncate"
-                                  style={{ color: active ? 'var(--text)' : 'var(--text-dim)' }}>
-                              {player.name.split(' ').pop()}
-                            </span>
-                          </button>
-                        )
-                      })}
-                    </div>
-                    {players.length === 0 && (
-                      <p className="text-xs text-center py-3" style={{ color: 'var(--text-dim)' }}>
-                        No players on roster yet. Add players in the Roster page first.
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          )
-        })
-      )}
-    </div>
-  )
-}
-
-// ─── College Recruiting Toggle ─────────────────────────────────────────────────
-function CollegeRecruitingRow({ playerId }: { playerId: string }) {
-  const [pursuing,   setPursuing]   = useState(true)
-  const [isSaving,   setIsSaving]   = useState(false)
-  const [loaded,     setLoaded]     = useState(false)
-
-  useEffect(() => {
-    supabase.from('players').select('pursuing_college').eq('id', playerId).maybeSingle()
-      .then(({ data }) => {
-        if (data) setPursuing(data.pursuing_college ?? true)
-        setLoaded(true)
-      })
-  }, [playerId])
-
-  async function toggle() {
-    const next = !pursuing
-    setPursuing(next)
-    setIsSaving(true)
-    try {
-      await supabase.from('players').update({ pursuing_college: next }).eq('id', playerId)
-    } catch {
-      setPursuing(!next)
-    } finally {
-      setIsSaving(false)
-    }
-  }
-
-  if (!loaded) return null
-
-  return (
-    <div className="flex items-center gap-3 px-4 py-3">
-      <div className="w-9 h-9 rounded-xl flex items-center justify-center text-sm flex-shrink-0"
-           style={{ background: 'var(--text-dim)22' }}>
-        <span>🎓</span>
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold" style={{ color: 'var(--text)' }}>Pursuing College Basketball</p>
-        <p className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>
-          {pursuing ? 'Recruiting tab is visible' : 'Recruiting tab is hidden'}
+    <div style={{ background: C.cream, fontFamily: "'Instrument Sans', sans-serif", minHeight: '100vh' }}>
+      {/* Page header */}
+      <div style={{ padding: '24px 20px 16px' }}>
+        <p style={{ fontFamily: HDG_FONT, fontSize: 10, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.15em', marginBottom: 4 }}>
+          SIGNED IN AS COACH SEDLAR · HEAD COACH · ADMIN
         </p>
-      </div>
-      {isSaving ? (
-        <div className="w-11 h-6 flex items-center justify-center">
-          <div className="w-4 h-4 border-2 rounded-full animate-spin flex-shrink-0"
-               style={{ borderColor: 'var(--text-dim)', borderTopColor: 'transparent' }} />
-        </div>
-      ) : (
-        <div onClick={toggle}
-             className="relative w-11 h-6 rounded-full transition-colors cursor-pointer flex-shrink-0"
-             style={{ background: pursuing ? '#B20000' : 'var(--border)' }}>
-          <div className="absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform"
-               style={{ transform: pursuing ? 'translateX(22px)' : 'translateX(2px)' }} />
-        </div>
-      )}
-    </div>
-  )
-}
-
-// ─── Manage Accounts ──────────────────────────────────────────────────────────
-const ROLE_ORDER: UserRole[] = ['admin', 'coach', 'manager', 'player', 'parent', 'alumni']
-const ROLE_LABELS: Record<UserRole, string> = {
-  admin: 'Admins', coach: 'Coaches', manager: 'Managers',
-  player: 'Players', parent: 'Parents', alumni: 'Alumni',
-}
-
-function ManageAccountsSection({ teamId, currentUserId }: { teamId: string; currentUserId: string }) {
-  const [users,     setUsers]     = useState<AppUser[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [savingId,  setSavingId]  = useState<string | null>(null)
-  const [expanded,  setExpanded]  = useState(false)
-
-  useEffect(() => {
-    supabase.from('profiles').select('*').eq('team_id', teamId)
-      .then(({ data }) => {
-        const all: AppUser[] = (data ?? []).map(row => ({
-          id:              row.id,
-          email:           row.email ?? '',
-          displayName:     row.display_name ?? '',
-          role:            row.role,
-          teamId:          row.team_id ?? '',
-          linkedPlayerId:  row.linked_player_id ?? undefined,
-          profilePhotoURL: row.profile_photo_url ?? undefined,
-        }))
-        all.sort((a, b) => a.displayName.localeCompare(b.displayName))
-        setUsers(all)
-        setIsLoading(false)
-      }).catch(() => setIsLoading(false))
-  }, [teamId])
-
-  async function changeRole(userId: string, newRole: UserRole) {
-    setSavingId(userId)
-    try {
-      await supabase.from('profiles').update({ role: newRole }).eq('id', userId)
-      setUsers(prev => prev.map(u => u.id === userId ? { ...u, role: newRole } : u))
-    } finally {
-      setSavingId(null)
-      setEditingId(null)
-    }
-  }
-
-  const groups = ROLE_ORDER
-    .map(role => ({ role, members: users.filter(u => u.id !== currentUserId && u.role === role) }))
-    .filter(g => g.members.length > 0)
-
-  const totalOthers = users.filter(u => u.id !== currentUserId).length
-
-  return (
-    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
-      <button
-        onClick={() => setExpanded(v => !v)}
-        className="w-full flex items-center justify-between px-4 py-4 text-left hover:opacity-80"
-      >
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center text-sm flex-shrink-0"
-               style={{ background: '#8B5CF622' }}>
-            <span>👥</span>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h1 style={{ fontFamily: HDG_FONT, fontSize: 'clamp(44px, 5.5vw, 64px)', fontWeight: 900, color: C.brand, textTransform: 'uppercase', margin: 0, lineHeight: 1 }}>
+            SETTINGS
+          </h1>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <span style={{ fontSize: 11, color: C.muted }}>Unsaved changes</span>
+            <button style={{
+              background: C.brand, color: '#fff', border: 'none', borderRadius: 3,
+              fontFamily: HDG_FONT, fontSize: 11, fontWeight: 700, padding: '8px 16px',
+              cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.05em'
+            }}>
+              SAVE CHANGES
+            </button>
           </div>
-          <div>
-            <p className="text-sm font-semibold" style={{ color: 'var(--text)' }}>Manage Accounts</p>
-            <p className="text-xs" style={{ color: 'var(--text-dim)' }}>
-              {isLoading ? 'Loading…' : `${totalOthers} account${totalOthers !== 1 ? 's' : ''}`}
+        </div>
+      </div>
+
+      {/* Two-column layout */}
+      <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start', padding: '0 20px 32px' }}>
+
+        {/* Left sidebar */}
+        <div style={{
+          background: C.card, border: `1px solid ${C.border}`, borderRadius: 5,
+          padding: '8px 0', width: 180, flexShrink: 0, position: 'sticky', top: 16
+        }}>
+          {NAV_SECTIONS.map(s => (
+            <button
+              key={s.id}
+              onClick={() => scrollTo(s.id)}
+              style={{
+                display: 'block', width: '100%', textAlign: 'left',
+                padding: '8px 16px', fontSize: 13, cursor: 'pointer',
+                background: 'transparent', border: 'none',
+                borderLeft: activeSection === s.id ? `3px solid ${C.brand}` : '3px solid transparent',
+                color: activeSection === s.id ? C.brand : C.sub,
+                fontWeight: activeSection === s.id ? 600 : 400,
+              }}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Right content */}
+        <div style={{ flex: 1, minWidth: 0 }}>
+
+          {/* ── SEASON & TEAMS ── */}
+          <div id="season" style={CARD}>
+            <div style={SECTION_TITLE}>Season &amp; Teams</div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12, marginBottom: 20 }}>
+              {[
+                { label: 'SEASON', value: '2026-27', type: 'text' },
+                { label: 'SEASON START', value: 'Nov 1, 2026', type: 'text' },
+                { label: 'SEASON END', value: 'Mar 1, 2027', type: 'text' },
+              ].map(f => (
+                <div key={f.label}>
+                  <span style={LABEL}>{f.label}</span>
+                  <input style={INPUT} value={f.value} readOnly />
+                </div>
+              ))}
+              <div>
+                <span style={LABEL}>CURRENT PHASE</span>
+                <select style={{ ...INPUT, appearance: 'auto' }}>
+                  <option>Phase I: Pre-Season</option>
+                  <option selected>Phase II: Season</option>
+                  <option>Phase III: Post-Season</option>
+                  <option>Offseason</option>
+                </select>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
+              {[
+                { label: 'VARSITY', body: '14 players · Coach Sedlar', link: 'Roster' },
+                { label: 'JV',      body: '36 players · Coach Crockett', link: 'Roster' },
+              ].map(t => (
+                <div key={t.label} style={{ border: `1px solid ${C.border}`, borderRadius: 4, padding: '12px 16px', flex: 1 }}>
+                  <span style={{ ...LABEL, marginBottom: 4 }}>{t.label}</span>
+                  <p style={{ fontSize: 12, color: C.text, margin: '0 0 6px' }}>{t.body}</p>
+                  <span style={{ fontSize: 11, color: C.brand, textDecoration: 'underline', cursor: 'pointer' }}>{t.link}</span>
+                </div>
+              ))}
+              <div style={{ border: `1px solid ${C.border}`, borderRadius: 4, padding: '12px 16px', flex: 1 }}>
+                <span style={{ ...LABEL, marginBottom: 4 }}>DEACON</span>
+                <p style={{ fontSize: 12, color: C.muted, margin: '0 0 6px' }}>Not running this season</p>
+                <span style={{ fontSize: 11, color: C.brand, textDecoration: 'underline', cursor: 'pointer' }}>Turn on</span>
+              </div>
+            </div>
+
+            <div>
+              <span style={LABEL}>PRACTICE TEAMS</span>
+              <input style={{ ...INPUT, width: 200 }} value="Garnet · Grey" readOnly />
+            </div>
+          </div>
+
+          {/* ── PEOPLE & ACCESS ── */}
+          <div id="people" style={CARD}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <div style={SECTION_TITLE}>People &amp; Access</div>
+              <span style={{ fontSize: 11, color: C.brand, textDecoration: 'underline', cursor: 'pointer' }}>
+                Sign in with a school Google account
+              </span>
+            </div>
+
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr>
+                  {['NAME', 'TITLE', 'ACCESS', 'HAIL MARY GROUP'].map(h => (
+                    <th key={h} style={{
+                      fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase',
+                      padding: '6px 8px', borderBottom: `1px solid ${C.border}`, textAlign: 'left', letterSpacing: '0.08em'
+                    }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {STAFF.map(s => (
+                  <tr key={s.name} style={{ borderBottom: `1px solid ${C.border}` }}>
+                    <td style={{ padding: '10px 8px', fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700, color: C.text }}>{s.name}</td>
+                    <td style={{ padding: '10px 8px', fontSize: 12, color: C.sub }}>{s.title}</td>
+                    <td style={{ padding: '10px 8px' }}>
+                      <span style={{
+                        ...ACCESS_BADGE[s.access],
+                        fontFamily: HDG_FONT, fontSize: 9, textTransform: 'uppercase',
+                        padding: '2px 7px', borderRadius: 2
+                      }}>{s.access}</span>
+                    </td>
+                    <td style={{ padding: '10px 8px', fontSize: 11, color: C.muted }}>{s.hailMary || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+              {['Invite staff', 'Add Analytics Manager', 'Invite families'].map(btn => (
+                <button key={btn} style={{
+                  border: `1px solid ${C.brand}`, color: C.brand, background: 'transparent',
+                  fontFamily: HDG_FONT, fontSize: 11, fontWeight: 700, padding: '6px 14px',
+                  borderRadius: 3, cursor: 'pointer'
+                }}>{btn}</button>
+              ))}
+            </div>
+          </div>
+
+          {/* ── WHO SEES WHAT ── */}
+          <div id="visibility" style={CARD}>
+            <div style={SECTION_TITLE}>Who Sees What</div>
+
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr>
+                  {['SECTION', 'STAFF', 'PLAYER (OWN DATA)', 'TEAMMATES', 'FAMILIES'].map((h, i) => (
+                    <th key={h} style={{
+                      fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase',
+                      padding: '6px 8px', borderBottom: `1px solid ${C.border}`,
+                      textAlign: i === 0 ? 'left' : 'center', letterSpacing: '0.08em',
+                      width: i === 0 ? 160 : undefined
+                    }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {VISIBILITY_ROWS.map(r => (
+                  <tr key={r.section} style={{ borderBottom: `1px solid ${C.border}` }}>
+                    <td style={{ padding: '10px 8px', fontSize: 13, color: C.text, fontWeight: 500 }}>{r.section}</td>
+                    <td style={{ padding: '10px 8px', textAlign: 'center' }}><VisToggle on={r.staff} /></td>
+                    <td style={{ padding: '10px 8px', textAlign: 'center' }}><VisToggle on={r.player} /></td>
+                    <td style={{ padding: '10px 8px', textAlign: 'center' }}><VisToggle on={r.teammates} /></td>
+                    <td style={{ padding: '10px 8px', textAlign: 'center' }}><VisToggle on={r.families} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <p style={{ fontSize: 10, color: C.muted, fontStyle: 'italic', marginTop: 8, marginBottom: 0 }}>
+              Grades and InBody stay off the Locker Room Wall no matter what is set here.
             </p>
           </div>
-        </div>
-        <span className="text-sm transition-transform" style={{ color: '#4B5563', transform: expanded ? 'rotate(90deg)' : 'none' }}>›</span>
-      </button>
 
-      {expanded && (
-        <div className="border-t" style={{ borderColor: 'var(--border)' }}>
-          {isLoading ? (
-            <div className="flex justify-center py-6">
-              <div className="w-5 h-5 border-2 rounded-full animate-spin"
-                   style={{ borderColor: '#B20000', borderTopColor: 'transparent' }} />
-            </div>
-          ) : groups.length === 0 ? (
-            <p className="text-center text-sm py-6" style={{ color: 'var(--text-dim)' }}>No other accounts.</p>
-          ) : (
-            groups.map(g => (
-              <div key={g.role}>
-                <div className="px-4 py-2" style={{ background: 'var(--bg-raised)' }}>
-                  <span className="text-xs font-bold tracking-widest" style={{ color: roleColor[g.role] ?? 'var(--text-dim)' }}>
-                    {ROLE_LABELS[g.role].toUpperCase()} · {g.members.length}
-                  </span>
+          {/* ── DATA CONNECTIONS ── */}
+          <div id="connections" style={CARD}>
+            <div style={SECTION_TITLE}>Data Connections</div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10 }}>
+              {CONNECTIONS.map(c => (
+                <div key={c.name} style={{ border: `1px solid ${C.border}`, borderRadius: 4, padding: '12px 14px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+                    <span style={{ fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700, color: C.text }}>{c.name}</span>
+                    <StatusBadge status={c.status} />
+                  </div>
+                  <p style={{ fontSize: 11, color: C.sub, margin: '4px 0 2px' }}>{c.desc}</p>
+                  <p style={{ fontSize: 10, color: C.muted, margin: 0 }}>{c.sub}</p>
                 </div>
-                {g.members.map((u, i) => {
-                  const color = roleColor[u.role] ?? 'var(--text-dim)'
-                  return (
-                    <div key={u.id}
-                         className={`flex items-center gap-3 px-4 py-3 ${i < g.members.length - 1 ? 'border-b' : ''}`}
-                         style={{ borderColor: 'var(--border)' }}>
-                      <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black flex-shrink-0"
-                           style={{ background: color + '33', color }}>
-                        {initials(u.displayName)}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold truncate" style={{ color: 'var(--text)' }}>{u.displayName}</p>
-                        <p className="text-xs truncate" style={{ color: 'var(--text-dim)' }}>{u.email}</p>
-                      </div>
-
-                      {editingId === u.id ? (
-                        <div className="flex items-center gap-1 flex-shrink-0">
-                          {ROLE_ORDER.map(r => (
-                            <button key={r} onClick={() => changeRole(u.id, r)}
-                                    className="px-2 py-1 rounded-lg text-xs font-bold"
-                                    style={{
-                                      background: u.role === r ? roleColor[r] + '33' : 'var(--bg-raised)',
-                                      color: u.role === r ? roleColor[r] : 'var(--text-muted)',
-                                      border: `1px solid ${u.role === r ? roleColor[r] + '55' : 'transparent'}`,
-                                    }}>
-                              {r}
-                            </button>
-                          ))}
-                          <button onClick={() => setEditingId(null)}
-                                  className="px-2 py-1 rounded-lg text-xs" style={{ color: 'var(--text-dim)' }}>✕</button>
-                        </div>
-                      ) : (
-                        <button onClick={() => setEditingId(u.id)}
-                                className="text-xs px-2.5 py-1 rounded-lg font-semibold flex-shrink-0"
-                                style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>
-                          {savingId === u.id ? '…' : 'Edit Role'}
-                        </button>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-            ))
-          )}
-        </div>
-      )}
-    </div>
-  )
-}
-
-// ─── Password Reset ───────────────────────────────────────────────────────────
-function PasswordResetRow({ email }: { email: string }) {
-  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
-  const [errMsg, setErrMsg] = useState('')
-
-  async function sendReset() {
-    setState('sending')
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email)
-      if (error) throw error
-      setState('sent')
-    } catch (e: any) {
-      setErrMsg(e.message ?? 'Failed to send')
-      setState('error')
-    }
-  }
-
-  if (state === 'sent') {
-    return (
-      <div className="flex items-center gap-3 px-4 py-3">
-        <div className="w-9 h-9 rounded-xl flex items-center justify-center text-sm flex-shrink-0"
-             style={{ background: '#10B98122' }}>
-          <span>✓</span>
-        </div>
-        <div>
-          <p className="text-sm font-semibold" style={{ color: '#10B981' }}>Reset email sent</p>
-          <p className="text-xs" style={{ color: 'var(--text-dim)' }}>Check your inbox at {email}</p>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <>
-      <button onClick={state === 'idle' ? sendReset : undefined}
-              className="w-full flex items-center gap-3 px-4 py-3 text-left hover:opacity-80">
-        <div className="w-9 h-9 rounded-xl flex items-center justify-center text-sm flex-shrink-0"
-             style={{ background: '#3B82F622' }}>
-          {state === 'sending'
-            ? <div className="w-4 h-4 border-2 rounded-full animate-spin" style={{ borderColor: '#3B82F6', borderTopColor: 'transparent' }} />
-            : <span>🔑</span>}
-        </div>
-        <div className="flex-1">
-          <p className="text-sm font-semibold" style={{ color: 'var(--text)' }}>Change Password</p>
-          <p className="text-xs" style={{ color: 'var(--text-dim)' }}>Send a reset link to your email</p>
-        </div>
-        <span className="text-sm" style={{ color: '#4B5563' }}>›</span>
-      </button>
-      {state === 'error' && (
-        <p className="text-xs px-4 pb-3" style={{ color: '#EF4444' }}>{errMsg}</p>
-      )}
-    </>
-  )
-}
-
-// ─── Page ─────────────────────────────────────────────────────────────────────
-export default function SettingsPage() {
-  const { currentUser, signOut } = useAuth()
-  const navigate = useNavigate()
-  const [showSignOutConfirm, setShowSignOutConfirm] = useState(false)
-
-  if (!currentUser) return null
-
-  const { role, teamId: rawTeamId, linkedPlayerId } = currentUser
-  const teamId   = rawTeamId ?? TEAM_ID
-  const staff    = isStaff(role)
-  const canAdmin = role === 'admin' || role === 'coach'
-
-  return (
-    <div className="max-w-2xl mx-auto space-y-5" style={{ background: 'var(--bg)', minHeight: '100vh', padding: '0 20px 24px', fontFamily: "'Instrument Sans', sans-serif" }}>
-      <h1 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 22, fontWeight: 700, color: '#B20000', letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0, paddingTop: 12 }}>SETTINGS</h1>
-
-      {/* Account */}
-      <AccountCard user={currentUser} />
-
-      {/* Quick Actions — staff */}
-      {staff && (
-        <div className="space-y-2">
-          <SectionLabel label="QUICK ACTIONS" />
-          <SettingsCard>
-            <SettingsRow icon="👥" iconColor="#B20000" title="Roster" subtitle="View and manage players"
-                         onClick={() => navigate('/roster')} />
-            <SettingsRow icon="🏀" iconColor="#3B82F6" title="Enter Game Stats" subtitle="Log box scores for a game"
-                         onClick={() => navigate('/games')} />
-            <SettingsRow icon="📋" iconColor="#10B981" title="Enter Practice Stats" subtitle="Log a team practice session"
-                         onClick={() => navigate('/practice')} />
-            <SettingsRow icon="📊" iconColor="#6366F1" title="Reports" subtitle="Season stats and PDF reports"
-                         onClick={() => navigate('/reports')} />
-          </SettingsCard>
-        </div>
-      )}
-
-      {/* College recruiting — players with linked profile */}
-      {linkedPlayerId && (
-        <div className="space-y-2">
-          <SectionLabel label="RECRUITING" />
-          <SettingsCard>
-            <CollegeRecruitingRow playerId={linkedPlayerId} />
-          </SettingsCard>
-        </div>
-      )}
-
-      {/* Team Settings — admin/coach */}
-      {canAdmin && (
-        <div className="space-y-2">
-          <SectionLabel label="TEAM" />
-          <TeamSettingsSection teamId={teamId} />
-          <SeasonsSection teamId={teamId} />
-        </div>
-      )}
-
-      {/* Manage Accounts — admin/coach */}
-      {canAdmin && (
-        <div className="space-y-2">
-          <SectionLabel label="ACCOUNTS" />
-          <ManageAccountsSection teamId={teamId} currentUserId={currentUser.id} />
-        </div>
-      )}
-
-      {/* Security */}
-      <div className="space-y-2">
-        <SectionLabel label="SECURITY" />
-        <SettingsCard>
-          <PasswordResetRow email={currentUser.email} />
-        </SettingsCard>
-      </div>
-
-      {/* Sign out */}
-      <button
-        onClick={() => setShowSignOutConfirm(true)}
-        className="w-full py-3.5 rounded-2xl text-sm font-bold flex items-center justify-center gap-2"
-        style={{ background: '#EF44441A', color: '#EF4444', border: '1px solid #EF444433' }}
-      >
-        <span>↩</span> Sign Out
-      </button>
-
-      {/* Footer */}
-      <div className="space-y-3 pb-4">
-        <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer"
-           className="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold hover:opacity-80"
-           style={{ background: 'var(--bg-card)', color: '#3B82F6', border: '1px solid var(--border)' }}>
-          <span>🔏</span>
-          <span className="flex-1">Privacy Policy</span>
-          <span className="text-xs" style={{ color: 'var(--text-dim)' }}>↗</span>
-        </a>
-        <p className="text-center text-xs" style={{ color: 'var(--text-dim)' }}>
-          Ludo Mechanical · VES Boys Basketball
-        </p>
-      </div>
-
-      {/* Sign out confirm */}
-      {showSignOutConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
-             style={{ background: 'rgba(0,0,0,0.80)' }}
-             onClick={e => e.target === e.currentTarget && setShowSignOutConfirm(false)}>
-          <div className="w-full max-w-sm rounded-2xl p-6 space-y-4"
-               style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
-            <div className="text-center">
-              <p className="text-2xl mb-2">↩</p>
-              <p className="text-base font-black" style={{ color: 'var(--text)' }}>Sign Out?</p>
-              <p className="text-sm mt-2" style={{ color: 'var(--text-muted)' }}>
-                You'll need to sign in again to access your account.
-              </p>
-            </div>
-            <div className="flex gap-3">
-              <button onClick={() => setShowSignOutConfirm(false)}
-                      className="flex-1 py-3 rounded-xl text-sm font-bold"
-                      style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Cancel</button>
-              <button onClick={signOut}
-                      className="flex-1 py-3 rounded-xl text-sm font-bold text-white"
-                      style={{ background: '#EF4444' }}>Sign Out</button>
+              ))}
             </div>
           </div>
+
+          {/* ── STAT DEFINITIONS ── */}
+          <div id="stats" style={CARD}>
+            <div style={SECTION_TITLE}>Stat Definitions</div>
+
+            {/* Casper Points */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <span style={{ fontFamily: HDG_FONT, fontSize: 10, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+                CASPER POINTS VALUES · #BELIKEMITCH
+              </span>
+              <span style={{ fontSize: 10, color: C.muted }}>Positives only, no deductions</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6,1fr)', gap: 8, marginBottom: 20 }}>
+              {CASPER_STATS.map(s => (
+                <div key={s.label}>
+                  <span style={{ ...LABEL, fontSize: 8 }}>{s.label}</span>
+                  <input
+                    style={{
+                      ...INPUT, fontFamily: NUM_FONT, fontSize: 20, fontWeight: 700,
+                      textAlign: 'center', padding: '6px 8px'
+                    }}
+                    value={s.value} readOnly
+                  />
+                </div>
+              ))}
+            </div>
+
+            {/* Grade eligibility + efficiency */}
+            <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+              <div>
+                <span style={{ fontFamily: HDG_FONT, fontSize: 10, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em', display: 'block', marginBottom: 8 }}>
+                  GRADE ELIGIBILITY
+                </span>
+                <div style={{ display: 'flex', gap: 12 }}>
+                  {[{ label: 'Eligible to play above', value: '70' }, { label: 'Eligible to start above', value: '75' }].map(f => (
+                    <div key={f.label}>
+                      <span style={{ ...LABEL, fontSize: 9 }}>{f.label}</span>
+                      <input style={{ ...INPUT, width: 80, fontFamily: NUM_FONT, fontSize: 18, fontWeight: 700, textAlign: 'center' }} value={f.value} readOnly />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <span style={{ fontFamily: HDG_FONT, fontSize: 10, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em', display: 'block', marginBottom: 8 }}>
+                  EFFICIENCY RANGES
+                </span>
+                <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end' }}>
+                  {[{ label: 'PPS', value: '17' }, { label: 'TS%', value: '65' }, { label: 'A/TO', value: '2.6' }].map(f => (
+                    <div key={f.label}>
+                      <span style={{ ...LABEL }}>{f.label}</span>
+                      <input style={{ ...INPUT, width: 64, fontFamily: NUM_FONT, fontSize: 18, fontWeight: 700, textAlign: 'center' }} value={f.value} readOnly />
+                    </div>
+                  ))}
+                  <span style={{ fontSize: 11, color: C.brand, textDecoration: 'underline', cursor: 'pointer', paddingBottom: 8 }}>
+                    Edit all five levels
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <span style={{ fontFamily: HDG_FONT, fontSize: 10, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em', display: 'block', marginBottom: 8 }}>
+                  PRACTICE GRADE SCALE
+                </span>
+                {[
+                  '5 · Elite · Championship Standard',
+                  '4 · Strong · Winning Effort',
+                  '3 · Average · Up and Down',
+                  '2 · Below Standard · Missed Opportunity',
+                  '1 · Unacceptable · Reset Required',
+                ].map(line => (
+                  <p key={line} style={{ fontSize: 11, color: C.sub, margin: '2px 0' }}>{line}</p>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ marginTop: 16 }}>
+              <span style={LABEL}>GRADE CHECK</span>
+              <select style={{ ...INPUT, width: 200, appearance: 'auto' }}>
+                <option selected>Every Friday</option>
+                <option>Every Monday</option>
+                <option>Biweekly</option>
+              </select>
+            </div>
+          </div>
+
+          {/* ── DAY TYPES & CALENDAR ── */}
+          <div id="daytypes" style={CARD}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+              <div style={SECTION_TITLE}>Day Types &amp; Calendar</div>
+              <span style={{ fontSize: 10, color: C.muted }}>Calendar: VES Basketball 2026-27 (Google)</span>
+            </div>
+            <p style={{ fontSize: 12, color: C.sub, marginBottom: 12 }}>
+              Set the event color in Google Calendar and the site counts the day for you.
+            </p>
+
+            <div style={{ display: 'flex', gap: 12 }}>
+              {DAY_TYPES.map(d => (
+                <div key={d.name} style={{ border: `1px solid ${C.border}`, borderRadius: 4, padding: '12px 16px', flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                    <div style={{ width: 12, height: 12, borderRadius: '50%', background: d.color, flexShrink: 0 }} />
+                    <span style={{ fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700, color: C.text }}>{d.name}</span>
+                  </div>
+                  <p style={{ fontSize: 10, color: C.muted, margin: 0 }}>Google color: {d.gcal}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* ── NOTIFICATIONS ── */}
+          <div id="notifications" style={CARD}>
+            <div style={SECTION_TITLE}>Notifications</div>
+
+            {NOTIFICATIONS.map((n, i) => (
+              <div
+                key={n.name}
+                style={{
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                  padding: '12px 0',
+                  borderBottom: i < NOTIFICATIONS.length - 1 ? `1px solid ${C.border}` : 'none'
+                }}
+              >
+                <div>
+                  <p style={{ fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700, color: C.text, margin: 0 }}>{n.name}</p>
+                  <p style={{ fontSize: 11, color: C.muted, margin: '2px 0 0' }}>{n.sub}</p>
+                </div>
+                <Toggle on={n.on} />
+              </div>
+            ))}
+          </div>
+
+          {/* Footer */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 16, marginTop: 8, borderTop: `1px solid ${C.border}` }}>
+            <span style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+              MEASURE THE WORK · RELENTLESS GROWTH
+            </span>
+            <span style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+              SETTINGS ARE ADMIN ONLY · CHANGES ARE LOGGED
+            </span>
+          </div>
+
         </div>
-      )}
+      </div>
     </div>
   )
 }

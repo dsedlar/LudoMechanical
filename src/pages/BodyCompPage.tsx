@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
 import { useTeamInBody } from '../hooks/useTeamAthletics'
 import AddInBodyTestModal from '../components/AddInBodyTestModal'
-import type { InBodyTest, Player } from '../types'
+import type { InBodyTest } from '../types'
 
 const TEAM_ID = 'ves-basketball'
 

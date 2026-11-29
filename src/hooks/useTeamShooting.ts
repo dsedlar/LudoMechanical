@@ -75,12 +75,12 @@ export function releaseLabel(sec: number): string {
 export const WORKOUT_TYPE_COLOR: Record<WorkoutType, string> = {
   'Baylor':      '#F97316',
   'Free Throws': '#3B82F6',
-  'HomeCourt+':  '#8B5CF6',
+  'Ludo Arc':    '#8B5CF6',
 }
 export const WORKOUT_TYPE_ICON: Record<WorkoutType, string> = {
   'Baylor':      '🔥',
   'Free Throws': '🏆',
-  'HomeCourt+':  '🎯',
+  'Ludo Arc':    '🎯',
 }
 
 export interface PlayerShootingSummary {
@@ -116,7 +116,7 @@ export function buildPlayerSummary(workouts: ShootingWorkout[]): PlayerShootingS
   for (const w of workouts) {
     if (w.workoutType === 'Baylor' && w.baylorMakes != null) {
       fg3Made += w.baylorMakes; fg3Att += baylorTarget(w)
-    } else if (w.workoutType === 'HomeCourt+') {
+    } else if (w.workoutType === 'Ludo Arc') {
       fg3Made += w.hcFg3Made ?? 0; fg3Att += w.hcFg3Att ?? 0
     }
   }

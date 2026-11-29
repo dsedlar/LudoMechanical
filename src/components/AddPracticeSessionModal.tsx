@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
-import type { PracticeStat, PracticeType, Player } from '../types'
+import type { PracticeType, Player } from '../types'
 
 const PRACTICE_TYPES: PracticeType[] = ['Full Contact', 'Some Contact', 'Non-Contact']
 
@@ -42,7 +42,6 @@ function emptyRow(playerId: string): PlayerRow {
 }
 
 function n(val: string): number { return parseInt(val) || 0 }
-function f(val: string): number { return parseFloat(val) || 0 }
 
 export default function AddPracticeSessionModal({ teamId, players, onSaved, onClose }: {
   teamId: string

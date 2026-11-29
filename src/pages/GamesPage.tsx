@@ -6,382 +6,260 @@ import AddGameModal from '../components/AddGameModal'
 import type { GameStat, Player } from '../types'
 import type { GameEntry } from '../hooks/useTeamGames'
 
+// ─── Design constants ─────────────────────────────────────────────────────────
+const C = {
+  cream: '#F5F0E8', card: '#FFFFFF', brand: '#B20000', border: '#E8E3D8',
+  phaseBg: '#EDE8DB', text: '#111827', sub: '#6B7280', muted: '#9CA3AF', dark: '#181818',
+}
+const NUM_FONT = "'Barlow Condensed', 'Oswald', sans-serif"
+const HDG_FONT = "'Oswald', sans-serif"
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-function fmt1(n: number) { return n.toFixed(1) }
-function pct(n: number)  { return `${Math.round(n * 100)}%` }
-function fmtDate(s: string) {
+function fmt2(n: number) { return isFinite(n) ? n.toFixed(2) : '—' }
+function fmt1(n: number) { return isFinite(n) ? n.toFixed(1) : '—' }
+function pct(n: number)  { return isFinite(n) ? `${Math.round(n * 100)}%` : '—' }
+
+function shortDate(s: string) {
   if (!s) return ''
-  const d = new Date(s)
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })
-}
-function locationIcon(loc: string) {
-  const l = loc.toLowerCase()
-  if (l === 'home')    return '🏠'
-  if (l === 'away')    return '🚌'
-  return '📍'
+  const d = new Date(s + 'T12:00:00')
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
-function teamTotals(stats: GameStat[]) {
-  const sum = (fn: (s: GameStat) => number) => stats.reduce((a, s) => a + fn(s), 0)
-  const pts = sum(s => s.pts), reb = sum(s => s.oreb + s.dreb)
-  const oreb = sum(s => s.oreb), ast = sum(s => s.ast)
-  const stl  = sum(s => s.stl), blk = sum(s => s.blk), to = sum(s => s.to)
-  const fgm  = sum(s => s.fgm), fga = sum(s => s.fga)
-  const fgm2 = sum(s => s.fgm2), fga2 = sum(s => s.fga2)
-  const fgm3 = sum(s => s.fgm3), fga3 = sum(s => s.fga3)
-  const ftm  = sum(s => s.ftm),  fta  = sum(s => s.fta)
-  const fgPct  = fga  > 0 ? fgm  / fga  : 0
-  const fg2Pct = fga2 > 0 ? fgm2 / fga2 : 0
-  const fg3Pct = fga3 > 0 ? fgm3 / fga3 : 0
-  const ftPct  = fta  > 0 ? ftm  / fta  : 0
-  const efgPct = fga  > 0 ? (fgm + 0.5 * fgm3) / fga : 0
-  const tsDenom = 2 * fga + 0.44 * fta
-  const tsPct  = tsDenom > 0 ? pts / tsDenom : 0
-  const ppsPct = fga    > 0 ? pts / fga : 0
-  const ato    = to > 0 ? ast / to : ast
-  return { pts, reb, oreb, ast, stl, blk, to, fgm, fga, fgm2, fga2, fgm3, fga3, ftm, fta,
-           fgPct, fg2Pct, fg3Pct, ftPct, efgPct, tsPct, ppsPct, ato }
+function longDate(s: string) {
+  if (!s) return ''
+  const d = new Date(s + 'T12:00:00')
+  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-function effColor(val: number, t1: number, t2: number) {
-  if (val >= t1) return '#34D399'
-  if (val >= t2) return '#F59E0B'
-  return '#EF4444'
+function teamSum(stats: GameStat[], fn: (s: GameStat) => number) {
+  return stats.reduce((a, s) => a + fn(s), 0)
 }
 
-// ─── Season Record Card ───────────────────────────────────────────────────────
-function SeasonRecordCard({ games, stats, season }: {
-  games: GameEntry[]; stats: GameStat[]; season: string
-}) {
-  const wins   = games.filter(g => g.result === 'W').length
-  const losses = games.filter(g => g.result === 'L').length
-  const gp     = games.length
-  if (gp === 0) return null
-  const totals  = teamTotals(stats)
-  const oppPPG  = games.reduce((a, g) => a + g.oppScore, 0) / gp
-  const ownPPG  = games.reduce((a, g) => a + g.teamScore, 0) / gp
-  const margin  = ownPPG - oppPPG
+function gameKills(stats: GameStat[]) {
+  return teamSum(stats, s => s.charges + s.deflections)
+}
+
+function gameCasper(stats: GameStat[]) {
+  return teamSum(stats, s => s.charges * 4 + s.deflections * 2 + s.oreb * 1.5)
+}
+
+function gamePPS(stats: GameStat[]) {
+  const pts = teamSum(stats, s => s.pts)
+  const fga = teamSum(stats, s => s.fga)
+  const fta = teamSum(stats, s => s.fta)
+  const denom = fga + 0.44 * fta
+  return denom > 0 ? pts / denom : 0
+}
+
+function gameTS(stats: GameStat[]) {
+  const pts = teamSum(stats, s => s.pts)
+  const fga = teamSum(stats, s => s.fga)
+  const fta = teamSum(stats, s => s.fta)
+  const denom = 2 * fga + 0.44 * fta
+  return denom > 0 ? pts / denom : 0
+}
+
+function gameATO(stats: GameStat[]) {
+  const ast = teamSum(stats, s => s.ast)
+  const to  = teamSum(stats, s => s.to)
+  return to > 0 ? ast / to : ast
+}
+
+// ─── Hunt Kills SVG Bar Chart ─────────────────────────────────────────────────
+function HuntKillsChart({ gameData }: { gameData: { kills: number; label: string }[] }) {
+  const W = 220, H = 100, padL = 4, padR = 4, padT = 8, padB = 24
+  const goalLine = 7
+  const maxKills = Math.max(...gameData.map(g => g.kills), goalLine + 2)
+  const chartH = H - padT - padB
+  const chartW = W - padL - padR
+  const barW = gameData.length > 0 ? Math.max(4, chartW / gameData.length - 3) : 10
+
+  function yOf(v: number) {
+    return padT + chartH - (v / maxKills) * chartH
+  }
+
+  const goalY = yOf(goalLine)
 
   return (
-    <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)' }}>
-      {/* W-L Header */}
-      <div className="flex items-center gap-4 px-5 py-4"
-           style={{ background: 'var(--bg-raised)', borderBottom: '1px solid var(--border)' }}>
-        <div className="text-center">
-          <div className="text-4xl font-black" style={{ color: 'var(--brand)', fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>{wins}–{losses}</div>
-          <div className="text-xs font-semibold tracking-widest mt-0.5" style={{ color: 'var(--text-dim)' }}>
-            {season}
-          </div>
-        </div>
-        <div className="w-px h-12 mx-2" style={{ background: 'var(--border)' }} />
-        <div className="flex gap-5 flex-1">
-          {[
-            { label: 'PPG',    value: fmt1(ownPPG) },
-            { label: 'OPP',    value: fmt1(oppPPG) },
-            { label: 'MARGIN', value: (margin >= 0 ? '+' : '') + fmt1(margin) },
-          ].map(t => (
-            <div key={t.label} className="text-center">
-              <div className="text-xl font-black"
-                   style={{ color: t.label === 'MARGIN' ? (margin >= 0 ? '#34D399' : '#EF4444') : '#fff' }}>
-                {t.value}
-              </div>
-              <div className="text-xs font-semibold tracking-widest" style={{ color: 'var(--text-dim)' }}>{t.label}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-      {/* Efficiency strip */}
-      <div className="flex border-t" style={{ borderColor: 'var(--border)' }}>
-        {[
-          { label: 'TS%',  value: pct(totals.tsPct),              color: effColor(totals.tsPct, 0.60, 0.50) },
-          { label: 'EFG%', value: pct(totals.efgPct),             color: effColor(totals.efgPct, 0.52, 0.40) },
-          { label: 'FG%',  value: pct(totals.fgPct),              color: 'var(--text-muted)' },
-          { label: '3PT%', value: pct(totals.fg3Pct),             color: 'var(--text-muted)' },
-          { label: 'FT%',  value: pct(totals.ftPct),              color: 'var(--text-muted)' },
-          { label: 'A/TO', value: fmt1(totals.ato),               color: effColor(totals.ato, 2.0, 1.0) },
-        ].map((t, i) => (
-          <div key={t.label} className="flex-1 text-center py-3 relative">
-            {i > 0 && <div className="absolute left-0 top-2 bottom-2 w-px" style={{ background: 'var(--border)' }} />}
-            <div className="font-black text-sm" style={{ color: t.color }}>{t.value}</div>
-            <div className="text-xs font-semibold tracking-wider mt-0.5" style={{ color: 'var(--text-dim)' }}>{t.label}</div>
-          </div>
-        ))}
-      </div>
-    </div>
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', overflow: 'visible' }}>
+      {/* Goal dashed line */}
+      <line x1={padL} y1={goalY} x2={W - padR} y2={goalY}
+            stroke="#374151" strokeWidth={1} strokeDasharray="3 2" />
+      <text x={W - padR + 2} y={goalY + 3.5} fontSize={7} fill={C.muted} fontFamily={HDG_FONT}>7</text>
+
+      {/* Bars */}
+      {gameData.map((g, i) => {
+        const x = padL + i * (chartW / gameData.length) + (chartW / gameData.length - barW) / 2
+        const barH = (g.kills / maxKills) * chartH
+        const y = padT + chartH - barH
+        const fill = g.kills >= goalLine ? C.brand : C.phaseBg
+        return (
+          <g key={i}>
+            <rect x={x} y={y} width={barW} height={Math.max(barH, 1)} fill={fill} rx={1} />
+            {/* value label on bars meeting goal */}
+            {g.kills >= goalLine && (
+              <text x={x + barW / 2} y={y - 2} textAnchor="middle" fontSize={7}
+                    fill={C.brand} fontFamily={NUM_FONT} fontWeight={700}>
+                {g.kills}
+              </text>
+            )}
+          </g>
+        )
+      })}
+
+      {/* X-axis labels — every other game to avoid crowding */}
+      {gameData.map((g, i) => {
+        if (gameData.length > 6 && i % 2 !== 0) return null
+        const x = padL + i * (chartW / gameData.length) + (chartW / gameData.length) / 2
+        return (
+          <text key={i} x={x} y={H - 4} textAnchor="middle" fontSize={6}
+                fill={C.muted} fontFamily={HDG_FONT}>
+            {g.label}
+          </text>
+        )
+      })}
+    </svg>
   )
 }
 
-// ─── Game Log Row ─────────────────────────────────────────────────────────────
-function GameLogRow({ game, onClick }: { game: GameEntry; onClick: () => void }) {
-  const isWin = game.result === 'W'
-  return (
-    <button onClick={onClick}
-            className="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors">
-      {/* W/L Badge */}
-      <div className="w-10 h-10 rounded flex items-center justify-center font-black text-lg shrink-0"
-           style={{ background: isWin ? '#10B98120' : '#EF444420',
-                    color: isWin ? '#10B981' : '#EF4444' }}>
-        {game.result}
-      </div>
-
-      {/* Info */}
-      <div className="flex-1 min-w-0">
-        <div className="font-semibold text-sm truncate" style={{ color: 'var(--text)' }}>vs {game.opponent}</div>
-        <div className="flex items-center gap-1.5 mt-0.5">
-          <span className="text-xs" style={{ color: 'var(--text-dim)' }}>{fmtDate(game.date)}</span>
-          <span style={{ color: 'var(--text-dim)' }}>·</span>
-          <span className="text-xs">{locationIcon(game.location)}</span>
-          <span className="text-xs capitalize" style={{ color: 'var(--text-dim)' }}>{game.location.toLowerCase()}</span>
-          {game.gameType && (
-            <>
-              <span style={{ color: 'var(--text-dim)' }}>·</span>
-              <span className="text-xs" style={{ color: 'var(--text-dim)' }}>{game.gameType}</span>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Score */}
-      {(game.teamScore > 0 || game.oppScore > 0) && (
-        <div className="flex items-baseline gap-1 shrink-0">
-          <span className="text-lg font-black" style={{ color: 'var(--text)' }}>{game.teamScore}</span>
-          <span style={{ color: 'var(--text-dim)' }}>–</span>
-          <span className="text-lg font-black" style={{ color: 'var(--text-dim)' }}>{game.oppScore}</span>
-        </div>
-      )}
-
-      <span style={{ color: 'var(--text-dim)', fontSize: 16 }}>›</span>
-    </button>
-  )
-}
-
-// ─── Game Detail Modal ────────────────────────────────────────────────────────
+// ─── Game Detail Modal (preserved from original) ─────────────────────────────
 function GameDetailModal({ game, stats, players, onClose }: {
   game: GameEntry; stats: GameStat[]; players: Player[]; onClose: () => void
 }) {
   const isWin    = game.result === 'W'
   const margin   = game.teamScore - game.oppScore
-  const totals   = teamTotals(stats)
   const playerMap = Object.fromEntries(players.map(p => [p.id, p]))
-  const sorted   = [...stats].sort((a, b) => b.pts - a.pts || a.playerId.localeCompare(b.playerId))
+  const sorted   = [...stats].sort((a, b) => b.pts - a.pts)
 
-  const first = stats[0]
-  const hasQ  = first && ((first.q1Team ?? 0) + (first.q2Team ?? 0) + (first.q3Team ?? 0) + (first.q4Team ?? 0)) > 0
-  const hasTeamMetrics = first && (
-    (first.teamPPP ?? 0) > 0 || (first.transitionPts ?? 0) > 0 ||
-    (first.paintPts ?? 0) > 0 || (first.secondChancePts ?? 0) > 0
-  )
+  const sum = (fn: (s: GameStat) => number) => stats.reduce((a, s) => a + fn(s), 0)
+  const pts = sum(s => s.pts), fgm = sum(s => s.fgm), fga = sum(s => s.fga)
+  const fgm3 = sum(s => s.fgm3), fga3 = sum(s => s.fga3)
+  const ftm = sum(s => s.ftm), fta = sum(s => s.fta)
+  const ast = sum(s => s.ast), to = sum(s => s.to)
+  const tsDenom = 2 * fga + 0.44 * fta
+  const tsPct = tsDenom > 0 ? pts / tsDenom : 0
+  const efgPct = fga > 0 ? (fgm + 0.5 * fgm3) / fga : 0
+  const fgPct = fga > 0 ? fgm / fga : 0
+  const fg3Pct = fga3 > 0 ? fgm3 / fga3 : 0
+  const ftPct = fta > 0 ? ftm / fta : 0
+  const ato = to > 0 ? ast / to : ast
 
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4"
          style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}
          onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="w-full md:max-w-2xl max-h-[90vh] overflow-y-auto rounded-t-xl md:rounded"
-           style={{ background: 'var(--bg)' }}>
-        {/* Handle bar (mobile) */}
+           style={{ background: C.cream }}>
         <div className="flex justify-center pt-3 pb-1 md:hidden">
-          <div className="w-10 h-1 rounded-full" style={{ background: 'var(--text-dim)' }} />
+          <div className="w-10 h-1 rounded-full" style={{ background: C.muted }} />
         </div>
 
         <div className="px-4 pb-8 space-y-4 pt-2 md:pt-4">
           {/* Score Header */}
-          <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)' }}>
+          <div className="rounded overflow-hidden" style={{ background: C.card }}>
             <div className="flex items-center px-5 pt-5 pb-4">
-              {/* W/L */}
               <div className="w-14 h-14 rounded flex items-center justify-center font-black text-2xl shrink-0"
-                   style={{ background: isWin ? '#10B98120' : '#EF444420',
-                            color: isWin ? '#10B981' : '#EF4444' }}>
+                   style={{ background: isWin ? '#10B98120' : '#EF444420', color: isWin ? '#10B981' : '#EF4444', fontFamily: NUM_FONT }}>
                 {game.result}
               </div>
-              {/* Score */}
               <div className="flex-1 flex justify-center items-baseline gap-3">
                 <div className="text-center">
-                  <div className="text-5xl font-black" style={{ color: 'var(--text)' }}>{game.teamScore}</div>
-                  <div className="text-xs font-bold tracking-widest" style={{ color: '#B20000' }}>VES</div>
+                  <div className="text-5xl font-black" style={{ color: C.text, fontFamily: NUM_FONT }}>{game.teamScore}</div>
+                  <div className="text-xs font-bold tracking-widest" style={{ color: C.brand, fontFamily: HDG_FONT }}>VES</div>
                 </div>
-                <div className="text-3xl font-black" style={{ color: 'var(--text-dim)' }}>–</div>
+                <div className="text-3xl font-black" style={{ color: C.muted, fontFamily: NUM_FONT }}>–</div>
                 <div className="text-center">
-                  <div className="text-5xl font-black" style={{ color: 'var(--text-dim)' }}>{game.oppScore}</div>
+                  <div className="text-5xl font-black" style={{ color: C.muted, fontFamily: NUM_FONT }}>{game.oppScore}</div>
                   <div className="text-xs font-bold tracking-widest truncate max-w-20"
-                       style={{ color: 'var(--text-dim)' }}>
+                       style={{ color: C.muted, fontFamily: HDG_FONT }}>
                     {game.opponent.split(' ')[0].toUpperCase()}
                   </div>
                 </div>
               </div>
-              {/* Margin */}
               <div className="w-14 text-center shrink-0">
-                <div className="text-xl font-black"
-                     style={{ color: margin >= 0 ? '#34D399' : '#EF4444' }}>
+                <div className="text-xl font-black" style={{ color: margin >= 0 ? '#34D399' : '#EF4444', fontFamily: NUM_FONT }}>
                   {margin === 0 ? 'TIE' : (margin > 0 ? `+${margin}` : margin)}
                 </div>
-                <div className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>PTS</div>
+                <div className="text-xs font-bold tracking-wider" style={{ color: C.muted, fontFamily: HDG_FONT }}>PTS</div>
               </div>
             </div>
 
-            {/* Quarter scores */}
-            {hasQ && first && (
-              <div className="border-t" style={{ borderColor: 'var(--border)' }}>
-                <div className="flex py-3">
-                  <div className="w-12 pl-4" style={{ color: 'var(--text-dim)' }}>
-                    <div className="text-xs font-bold py-1"> </div>
-                    <div className="text-xs font-black" style={{ color: '#B20000' }}>VES</div>
-                    <div className="text-xs font-black" style={{ color: 'var(--text-dim)' }}>OPP</div>
-                  </div>
-                  {(['Q1','Q2','Q3','Q4'] as const).map((q, i) => {
-                    const team = [first.q1Team ?? 0, first.q2Team ?? 0, first.q3Team ?? 0, first.q4Team ?? 0][i]
-                    const opp  = [first.q1Opp  ?? 0, first.q2Opp  ?? 0, first.q3Opp  ?? 0, first.q4Opp  ?? 0][i]
-                    return (
-                      <div key={q} className="flex-1 text-center space-y-1">
-                        <div className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>{q}</div>
-                        <div className="text-sm font-black" style={{ color: team > opp ? '#34D399' : 'var(--text)' }}>{team}</div>
-                        <div className="text-sm font-black" style={{ color: opp > team ? '#EF4444' : 'var(--text-muted)' }}>{opp}</div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
+            {/* Meta */}
+            <div className="border-t px-5 py-3 flex gap-4" style={{ borderColor: C.border }}>
+              <span style={{ fontFamily: HDG_FONT, fontSize: 11, color: C.sub }}>{longDate(game.date)}</span>
+              <span style={{ fontFamily: HDG_FONT, fontSize: 11, color: C.sub }}>{game.location}</span>
+              {game.gameType && <span style={{ fontFamily: HDG_FONT, fontSize: 11, color: C.sub }}>{game.gameType}</span>}
+            </div>
 
-          {/* Meta pills */}
-          <div className="flex flex-wrap gap-2">
-            {[
-              { text: fmtDate(game.date) },
-              { text: `${locationIcon(game.location)} ${game.location}` },
-              { text: game.gameType },
-              { text: `${stats.length} players` },
-            ].filter(p => p.text && p.text.trim()).map(p => (
-              <span key={p.text} className="text-xs font-semibold px-3 py-1.5 rounded-full"
-                    style={{ background: 'var(--bg-card)', color: 'var(--text-muted)' }}>
-                {p.text}
-              </span>
-            ))}
-          </div>
-
-          {/* Team Totals */}
-          <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)' }}>
-            <div className="px-4 pt-3 pb-2">
-              <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>TEAM BOX SCORE</span>
-            </div>
-            {/* Efficiency row */}
-            <div className="flex border-t" style={{ borderColor: 'var(--border)', background: 'var(--bg-raised)' }}>
+            {/* Efficiency strip */}
+            <div className="border-t flex" style={{ borderColor: C.border, background: C.phaseBg }}>
               {[
-                { label: 'TS%',  value: pct(totals.tsPct),  color: effColor(totals.tsPct, 0.60, 0.50) },
-                { label: 'EFG%', value: pct(totals.efgPct), color: effColor(totals.efgPct, 0.52, 0.40) },
-                { label: 'PPS',  value: totals.fga > 0 ? (totals.pts / totals.fga).toFixed(2) : '—',
-                                 color: effColor(totals.fga > 0 ? totals.pts / totals.fga : 0, 1.2, 0.8) },
-                { label: 'A/TO', value: fmt1(totals.ato),   color: effColor(totals.ato, 2.0, 1.0) },
+                { label: 'TS%',  value: pct(tsPct) },
+                { label: 'EFG%', value: pct(efgPct) },
+                { label: 'FG%',  value: pct(fgPct) },
+                { label: '3PT%', value: pct(fg3Pct) },
+                { label: 'FT%',  value: pct(ftPct) },
+                { label: 'A/TO', value: fmt1(ato) },
               ].map((c, i) => (
                 <div key={c.label} className="flex-1 text-center py-3 relative">
-                  {i > 0 && <div className="absolute left-0 top-2 bottom-2 w-px" style={{ background: 'var(--border)' }} />}
-                  <div className="font-black" style={{ color: c.color }}>{c.value}</div>
-                  <div className="text-xs tracking-wider mt-0.5" style={{ color: 'var(--text-dim)' }}>{c.label}</div>
+                  {i > 0 && <div className="absolute left-0 top-2 bottom-2 w-px" style={{ background: C.border }} />}
+                  <div style={{ fontFamily: NUM_FONT, fontWeight: 700, fontSize: 15, color: C.text }}>{c.value}</div>
+                  <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.08em', color: C.muted, textTransform: 'uppercase' }}>{c.label}</div>
                 </div>
               ))}
             </div>
-            {/* Counting stats */}
-            <div className="flex border-t" style={{ borderColor: 'var(--border)' }}>
-              {[
-                { label: 'PTS', value: totals.pts, red: false },
-                { label: 'REB', value: totals.reb, red: false },
-                { label: 'AST', value: totals.ast, red: false },
-                { label: 'STL', value: totals.stl, red: false },
-                { label: 'BLK', value: totals.blk, red: false },
-                { label: 'TO',  value: totals.to,  red: true  },
-              ].map((c, i) => (
-                <div key={c.label} className="flex-1 text-center py-3 relative">
-                  {i > 0 && <div className="absolute left-0 top-2 bottom-2 w-px" style={{ background: 'var(--border)' }} />}
-                  <div className="font-black text-lg" style={{ color: c.red ? '#EF4444' : 'var(--text)' }}>{c.value}</div>
-                  <div className="text-xs tracking-wider mt-0.5" style={{ color: 'var(--text-dim)' }}>{c.label}</div>
-                </div>
-              ))}
-            </div>
-            {/* Shooting */}
-            <div className="flex border-t" style={{ borderColor: 'var(--border)' }}>
-              {[
-                { label: 'FG%',  value: pct(totals.fgPct),  sub: `${totals.fgm}/${totals.fga}` },
-                { label: '2PT%', value: pct(totals.fg2Pct), sub: `${totals.fgm2}/${totals.fga2}` },
-                { label: '3PT%', value: pct(totals.fg3Pct), sub: `${totals.fgm3}/${totals.fga3}` },
-                { label: 'FT%',  value: pct(totals.ftPct),  sub: `${totals.ftm}/${totals.fta}` },
-              ].map((c, i) => (
-                <div key={c.label} className="flex-1 text-center py-3 relative">
-                  {i > 0 && <div className="absolute left-0 top-2 bottom-2 w-px" style={{ background: 'var(--border)' }} />}
-                  <div className="font-semibold" style={{ color: 'var(--text)' }}>{c.value}</div>
-                  <div className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>{c.label}</div>
-                  <div className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>{c.sub}</div>
-                </div>
-              ))}
-            </div>
-            {/* Team metrics if available */}
-            {hasTeamMetrics && first && (
-              <div className="flex border-t gap-0" style={{ borderColor: 'var(--border)' }}>
-                {[
-                  first.teamPPP    && { label: 'PPP',      value: (first.teamPPP ?? 0).toFixed(2) },
-                  first.paintPts   && { label: 'Paint Pts', value: first.paintPts },
-                  first.transitionPts && { label: 'Transition', value: first.transitionPts },
-                  first.secondChancePts && { label: '2nd Chance', value: first.secondChancePts },
-                ].filter(Boolean).map((c: any, _i) => (
-                  <div key={c.label} className="flex-1 text-center py-3 relative">
-                    <div className="font-black text-lg" style={{ color: 'var(--text)' }}>{c.value}</div>
-                    <div className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>{c.label}</div>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
 
           {/* Player Box Score */}
-          <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)' }}>
+          <div className="rounded overflow-hidden" style={{ background: C.card, border: `1px solid ${C.border}` }}>
             <div className="px-4 pt-3 pb-2">
-              <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>PLAYER BOX SCORE</span>
+              <span style={{ fontFamily: HDG_FONT, fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.muted }}>PLAYER BOX SCORE</span>
             </div>
-            <div className="border-t overflow-x-auto" style={{ borderColor: 'var(--border)' }}>
-              <table className="w-full text-xs" style={{ minWidth: 580 }}>
+            <div className="overflow-x-auto border-t" style={{ borderColor: C.border }}>
+              <table className="w-full" style={{ minWidth: 560, fontSize: 12, borderCollapse: 'collapse' }}>
                 <thead>
-                  <tr style={{ background: 'var(--bg-raised)', color: 'var(--text-dim)' }}>
-                    <th className="px-3 py-2 text-left font-semibold">PLAYER</th>
-                    {['MIN','PTS','REB','AST','STL','BLK','TO','FG','3PT','FT','+/-'].map(h => (
-                      <th key={h} className="px-2 py-2 text-center font-semibold">{h}</th>
+                  <tr style={{ background: C.phaseBg }}>
+                    {['PLAYER','PTS','REB','AST','STL','BLK','TO','FG','3PT','FT','+/-','KILLS'].map(h => (
+                      <th key={h} style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.08em', color: C.muted,
+                                          fontWeight: 400, textTransform: 'uppercase', padding: '6px 8px 6px 0',
+                                          borderBottom: `1px solid ${C.border}`, textAlign: h === 'PLAYER' ? 'left' : 'center' }}>
+                        {h}
+                      </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {sorted.map((s) => {
+                  {sorted.map(s => {
                     const p = playerMap[s.playerId]
                     const name = p ? p.name.split(' ').slice(-1)[0] : s.playerId.slice(0, 6)
                     const num  = p?.number ?? ''
+                    const kills = s.charges + s.deflections
                     return (
-                      <tr key={s.id}
-                          style={{ borderTopColor: 'var(--border)', borderTopWidth: 1 }}
-                          className="border-t">
-                        <td className="px-3 py-2 whitespace-nowrap">
-                          <div className="flex items-center gap-2">
-                            {num && (
-                              <span className="w-5 text-center font-black text-xs"
-                                    style={{ color: '#B20000' }}>#{num}</span>
-                            )}
-                            <span className="font-semibold" style={{ color: 'var(--text)' }}>{name}</span>
+                      <tr key={s.id} style={{ borderBottom: `1px solid ${C.border}` }}>
+                        <td style={{ padding: '7px 8px 7px 0', color: C.text }}>
+                          <div className="flex items-center gap-1.5">
+                            {num && <span style={{ color: C.brand, fontFamily: NUM_FONT, fontWeight: 700, fontSize: 12 }}>#{num}</span>}
+                            <span style={{ fontWeight: 600 }}>{name}</span>
                           </div>
-                          {(s.casperAward || s.lockAward) && (
-                            <div className="flex gap-1 mt-0.5">
-                              {s.casperAward && <span className="text-xs" title="Casper Award">👐</span>}
-                              {s.lockAward   && <span className="text-xs" title="Lock Award">🔒</span>}
-                            </div>
-                          )}
                         </td>
-                        <td className="px-2 py-2 text-center" style={{ color: 'var(--text-muted)' }}>{Math.round(s.minutes)}</td>
-                        <td className="px-2 py-2 text-center font-bold" style={{ color: 'var(--text)' }}>{s.pts}</td>
-                        <td className="px-2 py-2 text-center" style={{ color: 'var(--text-muted)' }}>{s.oreb + s.dreb}</td>
-                        <td className="px-2 py-2 text-center" style={{ color: 'var(--text-muted)' }}>{s.ast}</td>
-                        <td className="px-2 py-2 text-center" style={{ color: 'var(--text-muted)' }}>{s.stl}</td>
-                        <td className="px-2 py-2 text-center" style={{ color: 'var(--text-muted)' }}>{s.blk}</td>
-                        <td className="px-2 py-2 text-center" style={{ color: '#EF4444' }}>{s.to}</td>
-                        <td className="px-2 py-2 text-center whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>{s.fgm}/{s.fga}</td>
-                        <td className="px-2 py-2 text-center whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>{s.fgm3}/{s.fga3}</td>
-                        <td className="px-2 py-2 text-center whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>{s.ftm}/{s.fta}</td>
-                        <td className="px-2 py-2 text-center font-semibold"
-                            style={{ color: s.plusMinus > 0 ? '#34D399' : s.plusMinus < 0 ? '#EF4444' : 'var(--text-dim)' }}>
+                        <td style={{ textAlign: 'center', padding: '7px 8px 7px 0', fontFamily: NUM_FONT, fontWeight: 700, fontSize: 14, color: C.text }}>{s.pts}</td>
+                        <td style={{ textAlign: 'center', padding: '7px 8px 7px 0', color: C.sub }}>{s.oreb + s.dreb}</td>
+                        <td style={{ textAlign: 'center', padding: '7px 8px 7px 0', color: C.sub }}>{s.ast}</td>
+                        <td style={{ textAlign: 'center', padding: '7px 8px 7px 0', color: C.sub }}>{s.stl}</td>
+                        <td style={{ textAlign: 'center', padding: '7px 8px 7px 0', color: C.sub }}>{s.blk}</td>
+                        <td style={{ textAlign: 'center', padding: '7px 8px 7px 0', color: '#EF4444' }}>{s.to}</td>
+                        <td style={{ textAlign: 'center', padding: '7px 8px 7px 0', color: C.sub, whiteSpace: 'nowrap' }}>{s.fgm}/{s.fga}</td>
+                        <td style={{ textAlign: 'center', padding: '7px 8px 7px 0', color: C.sub, whiteSpace: 'nowrap' }}>{s.fgm3}/{s.fga3}</td>
+                        <td style={{ textAlign: 'center', padding: '7px 8px 7px 0', color: C.sub, whiteSpace: 'nowrap' }}>{s.ftm}/{s.fta}</td>
+                        <td style={{ textAlign: 'center', padding: '7px 8px 7px 0',
+                                     color: s.plusMinus > 0 ? '#34D399' : s.plusMinus < 0 ? '#EF4444' : C.muted,
+                                     fontWeight: 600 }}>
                           {s.plusMinus > 0 ? `+${s.plusMinus}` : s.plusMinus}
+                        </td>
+                        <td style={{ textAlign: 'center', padding: '7px 8px 7px 0',
+                                     fontFamily: NUM_FONT, fontWeight: 700, fontSize: 13,
+                                     color: kills >= 3 ? C.brand : C.muted }}>
+                          {kills || '—'}
                         </td>
                       </tr>
                     )
@@ -391,273 +269,13 @@ function GameDetailModal({ game, stats, players, onClose }: {
             </div>
           </div>
 
-          {/* Close button */}
           <button onClick={onClose}
                   className="w-full py-3 rounded font-bold text-sm"
-                  style={{ background: 'var(--bg-card)', color: 'var(--text-muted)' }}>
+                  style={{ background: C.card, border: `1px solid ${C.border}`, color: C.muted, fontFamily: HDG_FONT }}>
             Close
           </button>
         </div>
       </div>
-    </div>
-  )
-}
-
-// ─── One representative stat row per game ─────────────────────────────────────
-function repRowsFor(stats: GameStat[]): GameStat[] {
-  const seen = new Map<string, GameStat>()
-  for (const s of stats) {
-    const key = `${s.date.split('T')[0]}-${s.opponent.toLowerCase().trim()}`
-    if (!seen.has(key)) seen.set(key, s)
-  }
-  return Array.from(seen.values()).sort((a, b) => a.date.localeCompare(b.date))
-}
-
-function perScore(s: GameStat): number {
-  if (s.minutes === 0) return 0
-  const gp = 1
-  return (
-    s.pts + (s.oreb + s.dreb) + s.ast * 1.5 + s.stl * 2 + s.blk * 2 - s.to * 1.5
-  ) / gp
-}
-
-// ─── Team Shooting Card ───────────────────────────────────────────────────────
-function TeamShootingCard({ stats }: { stats: GameStat[] }) {
-  if (stats.length === 0) return null
-  const sum = (fn: (s: GameStat) => number) => stats.reduce((a, s) => a + fn(s), 0)
-  const fgm = sum(s => s.fgm),  fga = sum(s => s.fga)
-  const fgm2 = sum(s => s.fgm2), fga2 = sum(s => s.fga2)
-  const fgm3 = sum(s => s.fgm3), fga3 = sum(s => s.fga3)
-  const ftm  = sum(s => s.ftm),  fta  = sum(s => s.fta)
-
-  const cells = [
-    { label: 'FG%',  made: fgm,  att: fga,  t1: 0.45, t2: 0.38 },
-    { label: '2PT%', made: fgm2, att: fga2, t1: 0.48, t2: 0.40 },
-    { label: '3PT%', made: fgm3, att: fga3, t1: 0.33, t2: 0.27 },
-    { label: 'FT%',  made: ftm,  att: fta,  t1: 0.70, t2: 0.55 },
-  ]
-
-  return (
-    <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)' }}>
-      <div className="px-4 py-3 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
-        <span className="text-base">🎯</span>
-        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>TEAM SHOOTING</span>
-      </div>
-      <div className="flex border-b" style={{ borderColor: 'var(--border)' }}>
-        {cells.map((c, i) => {
-          const val = c.att > 0 ? c.made / c.att : null
-          const color = val != null ? effColor(val, c.t1, c.t2) : 'var(--text-dim)'
-          return (
-            <div key={c.label} className="flex-1 text-center py-4 relative">
-              {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: 'var(--border)' }} />}
-              <div className="text-xl font-black" style={{ color: val != null ? color : 'var(--text-dim)' }}>
-                {val != null ? pct(val) : '—'}
-              </div>
-              <div className="text-xs font-bold tracking-wider mt-0.5" style={{ color: 'var(--text-dim)' }}>{c.label}</div>
-              <div className="text-xs mt-1 font-mono" style={{ color: 'var(--text-dim)' }}>
-                {c.att > 0 ? `${c.made}/${c.att}` : '—'}
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-// ─── Quarter Averages Card ────────────────────────────────────────────────────
-function QuarterAvgsCard({ stats }: { stats: GameStat[] }) {
-  const reps = repRowsFor(stats).filter(s =>
-    (s.q1Team ?? 0) + (s.q2Team ?? 0) + (s.q3Team ?? 0) + (s.q4Team ?? 0) > 0
-  )
-  if (reps.length < 2) return null
-
-  const g = reps.length
-  const avg = (fn: (s: GameStat) => number) => reps.reduce((a, s) => a + fn(s), 0) / g
-
-  const quarters = [
-    { label: 'Q1', team: avg(s => s.q1Team ?? 0), opp: avg(s => s.q1Opp ?? 0) },
-    { label: 'Q2', team: avg(s => s.q2Team ?? 0), opp: avg(s => s.q2Opp ?? 0) },
-    { label: 'Q3', team: avg(s => s.q3Team ?? 0), opp: avg(s => s.q3Opp ?? 0) },
-    { label: 'Q4', team: avg(s => s.q4Team ?? 0), opp: avg(s => s.q4Opp ?? 0) },
-  ]
-
-  return (
-    <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)' }}>
-      <div className="px-4 py-3 border-b flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
-        <div className="flex items-center gap-2">
-          <span className="text-base">📈</span>
-          <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>QUARTER AVERAGES</span>
-        </div>
-        <span className="text-xs" style={{ color: 'var(--text-dim)' }}>{g} games</span>
-      </div>
-      <div className="flex">
-        <div className="w-12 py-3 pl-4 flex flex-col justify-around gap-3">
-          <div className="text-xs font-black" style={{ color: '#B20000' }}>VES</div>
-          <div className="text-xs font-black" style={{ color: 'var(--text-dim)' }}>OPP</div>
-        </div>
-        {quarters.map((q, i) => {
-          const ahead = q.team > q.opp
-          return (
-            <div key={q.label} className="flex-1 text-center py-3 relative">
-              {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: 'var(--border)' }} />}
-              <div className="text-xs font-bold tracking-wider mb-2" style={{ color: 'var(--text-dim)' }}>{q.label}</div>
-              <div className="text-lg font-black"
-                   style={{ color: ahead ? '#34D399' : q.team === q.opp ? 'var(--text-muted)' : 'var(--text)' }}>
-                {fmt1(q.team)}
-              </div>
-              <div className="text-lg font-black mt-1"
-                   style={{ color: !ahead ? '#EF4444' : 'var(--text-muted)' }}>
-                {fmt1(q.opp)}
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-// ─── Offensive Breakdown Card ─────────────────────────────────────────────────
-function OffensiveBreakdownCard({ stats }: { stats: GameStat[] }) {
-  const reps = repRowsFor(stats)
-  if (reps.length === 0) return null
-
-  const g = reps.length
-  const transPPG  = reps.reduce((a, s) => a + (s.transitionPts   ?? 0), 0) / g
-  const paintPPG  = reps.reduce((a, s) => a + (s.paintPts        ?? 0), 0) / g
-  const scPPG     = reps.reduce((a, s) => a + (s.secondChancePts ?? 0), 0) / g
-  const pppRows   = reps.filter(s => (s.teamPPP ?? 0) > 0)
-  const pppAvg    = pppRows.length > 0 ? pppRows.reduce((a, s) => a + (s.teamPPP ?? 0), 0) / pppRows.length : 0
-
-  if (transPPG === 0 && paintPPG === 0 && scPPG === 0 && pppAvg === 0) return null
-
-  const tiles = [
-    pppAvg    > 0 && { label: 'AVG PPP',    value: pppAvg.toFixed(2),    color: pppAvg >= 1.00 ? '#34D399' : pppAvg >= 0.90 ? '#F59E0B' : '#EF4444' },
-    transPPG  > 0 && { label: 'TRANS/G',    value: fmt1(transPPG),        color: 'var(--text-muted)' },
-    paintPPG  > 0 && { label: 'PAINT/G',    value: fmt1(paintPPG),        color: 'var(--text-muted)' },
-    scPPG     > 0 && { label: '2ND CH/G',   value: fmt1(scPPG),           color: 'var(--text-muted)' },
-  ].filter(Boolean) as { label: string; value: string; color: string }[]
-
-  return (
-    <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)' }}>
-      <div className="px-4 py-3 border-b flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
-        <span className="text-base">⚡</span>
-        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-muted)', fontFamily: "'Oswald', sans-serif" }}>OFFENSIVE BREAKDOWN</span>
-      </div>
-      <div className="flex">
-        {tiles.map((t, i) => (
-          <div key={t.label} className="flex-1 text-center py-4 relative">
-            {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: 'var(--border)' }} />}
-            <div className="text-xl font-black" style={{ color: t.color }}>{t.value}</div>
-            <div className="text-xs font-bold tracking-wider mt-1" style={{ color: 'var(--text-dim)' }}>{t.label}</div>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-// ─── Player Efficiency Rankings ───────────────────────────────────────────────
-interface PlayerEff {
-  playerId: string
-  gp: number
-  ppg: number
-  rpg: number
-  apg: number
-  efg: number
-  per: number
-  avgPlusMinus: number
-}
-
-function PlayerEfficiencyCard({ stats, players }: { stats: GameStat[]; players: Player[] }) {
-  const rankings = useMemo<PlayerEff[]>(() => {
-    const byPlayer = new Map<string, GameStat[]>()
-    for (const s of stats) {
-      const arr = byPlayer.get(s.playerId) ?? []
-      arr.push(s)
-      byPlayer.set(s.playerId, arr)
-    }
-
-    const result: PlayerEff[] = []
-    byPlayer.forEach((pStats, playerId) => {
-      const gp  = pStats.length
-      if (gp === 0) return
-      const sum = (fn: (s: GameStat) => number) => pStats.reduce((a, s) => a + fn(s), 0)
-      const fgm  = sum(s => s.fgm),  fga  = sum(s => s.fga)
-      const fgm3 = sum(s => s.fgm3)
-      const efg  = fga > 0 ? (fgm + 0.5 * fgm3) / fga : 0
-      const perTotal = pStats.reduce((a, s) => a + perScore(s), 0)
-      result.push({
-        playerId,
-        gp,
-        ppg:          sum(s => s.pts) / gp,
-        rpg:          sum(s => s.oreb + s.dreb) / gp,
-        apg:          sum(s => s.ast) / gp,
-        efg,
-        per:          perTotal / gp,
-        avgPlusMinus: sum(s => s.plusMinus) / gp,
-      })
-    })
-
-    return result.sort((a, b) => b.per - a.per)
-  }, [stats])
-
-  if (rankings.length === 0) return null
-
-  const playerMap = new Map(players.map(p => [p.id, p]))
-
-  return (
-    <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)' }}>
-      <div className="px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
-        <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-muted)', fontFamily: "'Oswald', sans-serif" }}>PLAYER EFFICIENCY</span>
-      </div>
-
-      {/* Column headers */}
-      <div className="grid px-4 py-2 text-xs font-bold tracking-wider border-b"
-           style={{ gridTemplateColumns: '1fr 2rem 2.5rem 2.5rem 2.5rem 3rem 3rem 3rem', borderColor: 'var(--border)', color: 'var(--text-dim)' }}>
-        <span>PLAYER</span>
-        <span className="text-center">GP</span>
-        <span className="text-center">PPG</span>
-        <span className="text-center">RPG</span>
-        <span className="text-center">APG</span>
-        <span className="text-center">EFG%</span>
-        <span className="text-center">PER</span>
-        <span className="text-center">+/-</span>
-      </div>
-
-      {rankings.map((r, i) => {
-        const p = playerMap.get(r.playerId)
-        const name = p ? p.name.split(' ').slice(-1)[0] : r.playerId.slice(0, 6)
-        const num  = p?.number ?? ''
-        return (
-          <div key={r.playerId}
-               className="grid items-center px-4 py-2.5 border-b last:border-0"
-               style={{ gridTemplateColumns: '1fr 2rem 2.5rem 2.5rem 2.5rem 3rem 3rem 3rem', borderColor: 'var(--border)' }}>
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-xs w-4 font-bold" style={{ color: 'var(--text-dim)' }}>{i + 1}</span>
-              {num && <span className="text-xs font-black shrink-0" style={{ color: '#B20000' }}>#{num}</span>}
-              <span className="text-sm font-semibold truncate" style={{ color: 'var(--text)' }}>{name}</span>
-            </div>
-            <span className="text-center text-sm" style={{ color: 'var(--text-muted)' }}>{r.gp}</span>
-            <span className="text-center text-sm font-bold" style={{ color: 'var(--text)' }}>{fmt1(r.ppg)}</span>
-            <span className="text-center text-sm" style={{ color: 'var(--text-muted)' }}>{fmt1(r.rpg)}</span>
-            <span className="text-center text-sm" style={{ color: 'var(--text-muted)' }}>{fmt1(r.apg)}</span>
-            <span className="text-center text-sm font-semibold"
-                  style={{ color: effColor(r.efg, 0.52, 0.40) }}>
-              {r.efg > 0 ? pct(r.efg) : '—'}
-            </span>
-            <span className="text-center text-sm font-bold"
-                  style={{ color: r.per >= 15 ? '#34D399' : r.per >= 10 ? '#F59E0B' : 'var(--text-muted)' }}>
-              {fmt1(r.per)}
-            </span>
-            <span className="text-center text-sm font-semibold"
-                  style={{ color: r.avgPlusMinus > 0 ? '#34D399' : r.avgPlusMinus < 0 ? '#EF4444' : 'var(--text-dim)' }}>
-              {r.avgPlusMinus > 0 ? `+${fmt1(r.avgPlusMinus)}` : fmt1(r.avgPlusMinus)}
-            </span>
-          </div>
-        )
-      })}
     </div>
   )
 }
@@ -668,119 +286,425 @@ export default function GamesPage() {
   const teamId = currentUser?.teamId ?? ''
   const { allStats, games, players, seasons, isLoading, error, reload } = useTeamGames(teamId)
 
-  const [selectedSeason, setSelectedSeason] = useState<string>('')
-  const [selectedGame, setSelectedGame]     = useState<GameEntry | null>(null)
-  const [showAddGame, setShowAddGame]       = useState(false)
+  // ── All state hooks ──────────────────────────────────────────────────────────
+  const [scheduleTab, setScheduleTab] = useState<'all' | 'results' | 'upcoming'>('all')
+  const [selectedGame, setSelectedGame] = useState<GameEntry | null>(null)
+  const [showAddGame, setShowAddGame]   = useState(false)
 
-  const activeSeason = selectedSeason || seasons[0] || ''
-  const seasonGames  = games.filter(g => !activeSeason || g.season === activeSeason)
-  const seasonStats  = allStats.filter(s => !activeSeason || s.season === activeSeason)
+  // ── All derived data (before early returns) ──────────────────────────────────
+  const canEdit     = currentUser ? isStaff(currentUser.role) : false
+  const activeSeason = seasons[0] ?? ''
+  const seasonGames  = useMemo(() => games.filter(g => !activeSeason || g.season === activeSeason), [games, activeSeason])
+  const seasonStats  = useMemo(() => allStats.filter(s => !activeSeason || s.season === activeSeason), [allStats, activeSeason])
+
   const wins   = seasonGames.filter(g => g.result === 'W').length
   const losses = seasonGames.filter(g => g.result === 'L').length
-  const canEdit = currentUser ? isStaff(currentUser.role) : false
 
+  // BRAC record
+  const bracGames = useMemo(() =>
+    seasonGames.filter(g => g.gameType?.toUpperCase().includes('BRAC') || g.gameType?.toUpperCase().includes('CONF')),
+    [seasonGames]
+  )
+  const bracW = bracGames.filter(g => g.result === 'W').length
+  const bracL = bracGames.filter(g => g.result === 'L').length
+
+  // Last game
+  const lastGame = seasonGames[0] ?? null
+  const lastGameStats = useMemo(() =>
+    lastGame ? statsForGame(allStats, lastGame) : [],
+    [lastGame, allStats]
+  )
+
+  // Per-game kills data for chart (oldest to newest)
+  const killsData = useMemo(() =>
+    [...seasonGames].reverse().map(g => ({
+      kills: gameKills(statsForGame(allStats, g)),
+      label: shortDate(g.date),
+    })),
+    [seasonGames, allStats]
+  )
+
+  const killsAtGoal = killsData.filter(d => d.kills >= 7).length
+  const killsAvg = killsData.length > 0
+    ? killsData.reduce((a, d) => a + d.kills, 0) / killsData.length
+    : 0
+
+  // Season leaders
+  const leaderData = useMemo(() => {
+    const byPlayer = new Map<string, GameStat[]>()
+    for (const s of seasonStats) {
+      const arr = byPlayer.get(s.playerId) ?? []
+      arr.push(s)
+      byPlayer.set(s.playerId, arr)
+    }
+    const playerMap = new Map(players.map(p => [p.id, p]))
+
+    const rows = Array.from(byPlayer.entries()).map(([id, pStats]) => {
+      const gp = pStats.length
+      const sum = (fn: (s: GameStat) => number) => pStats.reduce((a, s) => a + fn(s), 0)
+      const pts = sum(s => s.pts), fga = sum(s => s.fga), fta = sum(s => s.fta)
+      const ast = sum(s => s.ast), to  = sum(s => s.to)
+      const charges = sum(s => s.charges), deflections = sum(s => s.deflections)
+      const oreb = sum(s => s.oreb)
+      const ppsDenom = fga + 0.44 * fta
+      return {
+        id, gp,
+        name: playerMap.get(id)?.name ?? id.slice(0, 6),
+        ppg: gp > 0 ? pts / gp : 0,
+        pps: ppsDenom > 0 ? pts / ppsDenom : 0,
+        ato: to > 0 ? ast / to : (ast > 0 ? ast : 0),
+        casperPG: gp > 0 ? (charges * 4 + deflections * 2 + oreb * 1.5) / gp : 0,
+        chargesTotal: charges,
+      }
+    })
+
+    const sortBy = (key: keyof typeof rows[0]) =>
+      [...rows].sort((a, b) => (b[key] as number) - (a[key] as number))[0]
+
+    const atoLeader = [...rows].filter(r => r.gp >= 3).sort((a, b) => b.ato - a.ato)[0] ?? null
+
+    return {
+      ppg:     sortBy('ppg'),
+      pps:     sortBy('pps'),
+      ato:     atoLeader,
+      casper:  sortBy('casperPG'),
+      charges: sortBy('chargesTotal'),
+    }
+  }, [seasonStats, players])
+
+  // Per-game stats for the schedule table
+  const gameRows = useMemo(() =>
+    seasonGames.map(g => {
+      const gs = statsForGame(allStats, g)
+      return { game: g, kills: gameKills(gs), pps: gamePPS(gs) }
+    }),
+    [seasonGames, allStats]
+  )
+
+  // Last game hero stats
+  const lastPPS    = gamePPS(lastGameStats)
+  const lastTS     = gameTS(lastGameStats)
+  const lastATO    = gameATO(lastGameStats)
+  const lastKills  = gameKills(lastGameStats)
+  const lastCasper = gameCasper(lastGameStats)
+  const lastOreb   = teamSum(lastGameStats, s => s.oreb)
+
+  // Filtered schedule rows
+  const filteredRows = useMemo(() => {
+    if (scheduleTab === 'upcoming') return []
+    if (scheduleTab === 'results')  return gameRows.filter(r => r.game.result === 'W' || r.game.result === 'L')
+    return gameRows
+  }, [gameRows, scheduleTab])
+
+  // ── Early returns ────────────────────────────────────────────────────────────
   if (isLoading) return (
-    <div className="flex items-center justify-center min-h-96">
-      <div className="w-8 h-8 rounded-full border-2 border-t-transparent animate-spin"
-           style={{ borderColor: '#B20000', borderTopColor: 'transparent' }} />
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 384, background: C.cream }}>
+      <div style={{ width: 32, height: 32, borderRadius: '50%', border: `2px solid ${C.brand}`,
+                    borderTopColor: 'transparent', animation: 'spin 0.8s linear infinite' }} />
     </div>
   )
 
   if (error) return (
-    <div className="flex flex-col items-center justify-center min-h-96 gap-3">
-      <span className="text-4xl">⚠️</span>
-      <p className="font-bold" style={{ color: 'var(--text)' }}>Could not load games</p>
-      <p className="text-sm" style={{ color: 'var(--text-dim)' }}>{error}</p>
-      <button onClick={reload}
-              className="px-4 py-2 rounded-lg text-sm font-semibold"
-              style={{ background: '#B2000022', color: '#B20000' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                  minHeight: 384, gap: 12, background: C.cream, padding: '0 20px' }}>
+      <p style={{ fontFamily: HDG_FONT, fontSize: 18, color: C.text }}>Could not load games</p>
+      <p style={{ fontSize: 13, color: C.sub }}>{error}</p>
+      <button onClick={reload} style={{ padding: '8px 20px', borderRadius: 5, background: `${C.brand}22`, color: C.brand,
+                                        fontFamily: HDG_FONT, fontSize: 13, border: 'none', cursor: 'pointer' }}>
         Retry
       </button>
     </div>
   )
 
+  // ── Render ───────────────────────────────────────────────────────────────────
   return (
-    <div className="max-w-2xl mx-auto space-y-4" style={{ background: 'var(--bg)', minHeight: '100vh', padding: '0 20px 24px', fontFamily: "'Instrument Sans', sans-serif" }}>
-      {/* Top bar */}
-      <div className="flex items-center justify-between" style={{ padding: '12px 0 8px' }}>
-        <h1 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 22, fontWeight: 700, color: '#B20000', letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0 }}>GAMES</h1>
-        {canEdit && (
-          <button onClick={() => setShowAddGame(true)}
-                  className="px-3 py-2 rounded text-sm font-semibold text-white"
-                  style={{ background: '#3B82F6' }}>
-            + Add Game
-          </button>
-        )}
-      </div>
+    <div style={{ background: C.cream, minHeight: '100vh', padding: '0 20px 40px', fontFamily: "'Instrument Sans', sans-serif" }}>
 
-      {/* Season picker */}
-      {seasons.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {seasons.map(s => (
-            <button key={s} onClick={() => setSelectedSeason(s)}
-                    className="shrink-0 px-4 py-1.5 rounded-full text-sm font-semibold"
-                    style={activeSeason === s
-                      ? { background: '#B20000', color: '#fff' }
-                      : { background: 'var(--bg-card)', color: 'var(--text-muted)' }}>
-              {s}
-            </button>
-          ))}
+      {/* ── SECTION 1: Page Header ─────────────────────────────────────────── */}
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', padding: '14px 0 10px', gap: 12 }}>
+        {/* Left: breadcrumb + title */}
+        <div>
+          <div style={{ fontFamily: HDG_FONT, fontSize: 10, letterSpacing: '0.15em', textTransform: 'uppercase', color: C.muted, marginBottom: 2 }}>
+            {activeSeason} VARSITY · HUDL · ANOVA · LUDOLYTICS GAME REPORTS
+          </div>
+          <h1 style={{ fontFamily: NUM_FONT, fontSize: 'clamp(40px, 5vw, 60px)', fontWeight: 900,
+                       color: C.brand, textTransform: 'uppercase', margin: 0, lineHeight: 0.9, letterSpacing: '0.02em' }}>
+            GAMES
+          </h1>
         </div>
-      )}
 
-      {/* Season Record */}
-      {seasonGames.length > 0 ? (
-        <SeasonRecordCard games={seasonGames} stats={seasonStats} season={activeSeason} />
-      ) : (
-        <div className="rounded flex flex-col items-center justify-center py-16 gap-3"
-             style={{ background: 'var(--bg-card)' }}>
-          <span className="text-5xl">🏆</span>
-          <p className="font-bold" style={{ color: 'var(--text)' }}>No games yet</p>
-          {canEdit && (
-            <p className="text-sm" style={{ color: 'var(--text-dim)' }}>
-              Import Hudl stats or enter games manually
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* Additional season cards */}
-      {seasonStats.length > 0 && (
-        <>
-          <TeamShootingCard stats={seasonStats} />
-          <QuarterAvgsCard stats={seasonStats} />
-          <OffensiveBreakdownCard stats={seasonStats} />
-          <PlayerEfficiencyCard stats={seasonStats} players={players} />
-        </>
-      )}
-
-      {/* Game Log */}
-      {seasonGames.length > 0 && (
-        <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)' }}>
-          {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b"
-               style={{ borderColor: 'var(--border)' }}>
-            <span className="text-xs font-bold tracking-widest uppercase"
-                  style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>
-              {activeSeason} · {wins}W – {losses}L
-            </span>
-            <span className="text-xs" style={{ color: 'var(--text-dim)' }}>
-              {seasonGames.length} games
-            </span>
+        {/* Right: record boxes */}
+        <div style={{ display: 'flex', gap: 8, alignItems: 'stretch', flexShrink: 0 }}>
+          {/* OVERALL — garnet bg */}
+          <div style={{ background: C.brand, borderRadius: 5, padding: '10px 16px', minWidth: 72, textAlign: 'center' }}>
+            <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.7)', marginBottom: 2 }}>OVERALL</div>
+            <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 36, color: '#fff', lineHeight: 1 }}>{wins}-{losses}</div>
+          </div>
+          {/* BRAC */}
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderLeft: `3px solid ${C.brand}`, borderRadius: 5, padding: '10px 16px', minWidth: 72, textAlign: 'center' }}>
+            <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.muted, marginBottom: 2 }}>BRAC</div>
+            <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 36, color: C.text, lineHeight: 1 }}>{bracW}-{bracL}</div>
+          </div>
+          {/* VISAA RANK */}
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '10px 16px', minWidth: 90, textAlign: 'center' }}>
+            <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.muted, marginBottom: 2 }}>VISAA RANK</div>
+            <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 36, color: C.text, lineHeight: 1 }}>—</div>
           </div>
 
-          {/* Rows */}
-          <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
-            {seasonGames.map(game => (
-              <div key={game.id} style={{ borderColor: 'var(--border)' }} className="border-b last:border-0">
-                <GameLogRow game={game} onClick={() => setSelectedGame(game)} />
+          {/* Add Game button */}
+          {canEdit && (
+            <button onClick={() => setShowAddGame(true)}
+                    style={{ background: C.brand, color: '#fff', border: 'none', borderRadius: 5,
+                             padding: '10px 14px', fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700,
+                             cursor: 'pointer', letterSpacing: '0.05em', alignSelf: 'flex-end' }}>
+              + ADD GAME
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* ── SECTION 2: Last Game Hero Card ───────────────────────────────────── */}
+      {lastGame && (
+        <div style={{ background: C.dark, borderRadius: 5, padding: '20px 24px', marginBottom: 14,
+                      display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap' }}>
+          {/* Left: score + meta */}
+          <div style={{ minWidth: 220 }}>
+            <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.12em', textTransform: 'uppercase', color: C.muted, marginBottom: 8 }}>
+              LAST GAME · {longDate(lastGame.date)} · {lastGame.location.toUpperCase()}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 6 }}>
+              <span style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 'clamp(48px, 7vw, 72px)', color: '#fff', lineHeight: 1 }}>
+                {lastGame.teamScore}
+              </span>
+              <span style={{ fontFamily: NUM_FONT, fontSize: 24, color: C.muted, lineHeight: 1 }}>vs</span>
+              <span style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 'clamp(48px, 7vw, 72px)', color: '#fff', lineHeight: 1 }}>
+                {lastGame.oppScore}
+              </span>
+            </div>
+            <div style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 15, color: '#fff', marginBottom: 8 }}>
+              {lastGame.result} · VES VS {lastGame.opponent.toUpperCase()}
+            </div>
+            <button onClick={() => setSelectedGame(lastGame)}
+                    style={{ background: 'none', border: 'none', padding: 0, fontFamily: HDG_FONT, fontSize: 12,
+                             color: C.brand, cursor: 'pointer', letterSpacing: '0.05em' }}>
+              Open full Game Report →
+            </button>
+          </div>
+
+          {/* Right: 6 stat tiles */}
+          <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
+            {[
+              { label: 'PPS',        value: fmt2(lastPPS),               sub: 'Team' },
+              { label: 'TS%',        value: pct(lastTS),                  sub: 'Team' },
+              { label: 'A/TO',       value: fmt1(lastATO),                sub: 'Team' },
+              { label: 'HUNT KILLS', value: String(lastKills),            sub: 'Goal 7' },
+              { label: 'CASPER PTS', value: fmt1(lastCasper),             sub: 'Team' },
+              { label: 'OFF REB',    value: String(lastOreb),             sub: 'Team' },
+            ].map(tile => (
+              <div key={tile.label} style={{ textAlign: 'center', minWidth: 56 }}>
+                <div style={{ fontFamily: HDG_FONT, fontSize: 8, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.muted, marginBottom: 4 }}>{tile.label}</div>
+                <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 28, color: '#fff', lineHeight: 1 }}>{tile.value}</div>
+                <div style={{ fontSize: 10, color: C.sub, marginTop: 2 }}>{tile.sub}</div>
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {/* Game Detail Modal */}
+      {/* ── SECTION 3: Two-column ─────────────────────────────────────────────── */}
+      <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', marginBottom: 14 }}>
+
+        {/* Left: Schedule + Results (72%) */}
+        <div style={{ flex: '0 0 72%', background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, overflow: 'hidden' }}>
+          {/* Card header with tabs */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px 10px' }}>
+            <span style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 15, color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+              SCHEDULE + RESULTS
+            </span>
+            <div style={{ display: 'flex', gap: 4 }}>
+              {(['all', 'results', 'upcoming'] as const).map(tab => (
+                <button key={tab} onClick={() => setScheduleTab(tab)}
+                        style={{
+                          padding: '4px 10px', borderRadius: 4, fontSize: 11,
+                          fontFamily: HDG_FONT, fontWeight: 700, letterSpacing: '0.06em',
+                          textTransform: 'uppercase', cursor: 'pointer',
+                          background: scheduleTab === tab ? C.brand : 'transparent',
+                          color: scheduleTab === tab ? '#fff' : C.sub,
+                          border: scheduleTab === tab ? 'none' : `1px solid ${C.border}`,
+                        }}>
+                  {tab.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Table */}
+          {scheduleTab === 'upcoming' ? (
+            <div style={{ padding: '24px 14px', textAlign: 'center', borderTop: `1px solid ${C.border}` }}>
+              <span style={{ fontFamily: HDG_FONT, fontSize: 13, color: C.muted }}>No upcoming schedule loaded yet</span>
+            </div>
+          ) : filteredRows.length === 0 ? (
+            <div style={{ padding: '24px 14px', textAlign: 'center', borderTop: `1px solid ${C.border}` }}>
+              <span style={{ fontFamily: HDG_FONT, fontSize: 13, color: C.muted }}>No games to display</span>
+            </div>
+          ) : (
+            <div style={{ overflowX: 'auto', borderTop: `1px solid ${C.border}` }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 440 }}>
+                <thead>
+                  <tr>
+                    {['DATE', 'OPPONENT', 'SITE', 'RESULT', 'PPS', 'KILLS', 'REPORT'].map(h => (
+                      <th key={h} style={{
+                        fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.08em', color: C.muted,
+                        fontWeight: 400, textTransform: 'uppercase', padding: '0 12px 6px 0',
+                        textAlign: 'left', borderBottom: `2px solid ${C.border}`, paddingLeft: h === 'DATE' ? 14 : 0,
+                      }}>
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredRows.map(({ game, kills, pps }) => {
+                    const isBrac = game.gameType?.toUpperCase().includes('BRAC') || game.gameType?.toUpperCase().includes('CONF')
+                    const isW    = game.result === 'W'
+                    return (
+                      <tr key={game.id} style={{ borderBottom: `1px solid ${C.border}` }}>
+                        <td style={{ padding: '10px 12px 10px 14px', fontFamily: HDG_FONT, fontSize: 11, color: C.sub, whiteSpace: 'nowrap' }}>
+                          {shortDate(game.date)}
+                        </td>
+                        <td style={{ padding: '10px 12px 10px 0', fontSize: 12, color: C.text, fontWeight: 600 }}>
+                          {game.opponent}
+                          {isBrac && <span style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, marginLeft: 4 }}>(BRAC)</span>}
+                        </td>
+                        <td style={{ padding: '10px 12px 10px 0', fontSize: 12, color: C.sub }}>
+                          {game.location}
+                        </td>
+                        <td style={{ padding: '10px 12px 10px 0' }}>
+                          <span style={{
+                            display: 'inline-block',
+                            background: isW ? C.brand : 'transparent',
+                            color: isW ? '#fff' : '#DC2626',
+                            border: isW ? 'none' : '1px solid #DC2626',
+                            borderRadius: 3, padding: '3px 8px',
+                            fontFamily: HDG_FONT, fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap',
+                          }}>
+                            {game.result} {game.teamScore}-{game.oppScore}
+                          </span>
+                        </td>
+                        <td style={{ padding: '10px 12px 10px 0', fontFamily: NUM_FONT, fontWeight: 700, fontSize: 13, color: C.text }}>
+                          {fmt2(pps)}
+                        </td>
+                        <td style={{ padding: '10px 12px 10px 0', fontFamily: NUM_FONT, fontWeight: 700, fontSize: 13,
+                                     color: kills >= 7 ? C.brand : C.sub }}>
+                          {kills}
+                        </td>
+                        <td style={{ padding: '10px 12px 10px 0' }}>
+                          <button onClick={() => setSelectedGame(game)}
+                                  style={{ background: 'none', border: 'none', padding: 0,
+                                           fontFamily: HDG_FONT, fontSize: 11, color: C.brand, cursor: 'pointer' }}>
+                            Game Report
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* Right column (28%) */}
+        <div style={{ flex: '0 0 calc(28% - 7px)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+
+          {/* Hunt Kills Chart Card */}
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '12px 14px' }}>
+            <div style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 14, color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: 2 }}>
+              HUNT KILLS BY GAME
+            </div>
+            <div style={{ fontSize: 10, color: C.sub, marginBottom: 8 }}>Goal line at 7</div>
+            {killsData.length > 0 ? (
+              <>
+                <HuntKillsChart gameData={killsData} />
+                <div style={{ fontSize: 10, color: C.sub, marginTop: 6 }}>
+                  {killsAtGoal} of {killsData.length} games at goal · avg {fmt1(killsAvg)}
+                </div>
+              </>
+            ) : (
+              <div style={{ fontSize: 12, color: C.muted, padding: '12px 0' }}>No game data yet</div>
+            )}
+          </div>
+
+          {/* Next Game Card */}
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '12px 14px' }}>
+            <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.muted, marginBottom: 6 }}>NEXT GAME</div>
+            <div style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 18, color: C.text, marginBottom: 4 }}>
+              Schedule TBD
+            </div>
+            <div style={{ fontSize: 11, color: C.muted, marginBottom: 6 }}>
+              Upcoming schedule not yet loaded
+            </div>
+            <div style={{ fontFamily: HDG_FONT, fontSize: 11, color: C.brand }}>Scout pending</div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── SECTION 4: Season Leaders ─────────────────────────────────────────── */}
+      {seasonGames.length > 0 && (
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '14px 16px', marginBottom: 14 }}>
+          <div style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 15, color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: 12 }}>
+            SEASON LEADERS
+          </div>
+          <div style={{ display: 'flex', gap: 0 }}>
+            {[
+              {
+                label: 'POINTS PER GAME',
+                value: leaderData.ppg ? fmt1(leaderData.ppg.ppg) : '—',
+                name:  leaderData.ppg?.name ?? '',
+              },
+              {
+                label: 'PPS',
+                value: leaderData.pps ? fmt2(leaderData.pps.pps) : '—',
+                name:  leaderData.pps?.name ?? '',
+              },
+              {
+                label: 'A/TO RATIO',
+                value: leaderData.ato ? fmt1(leaderData.ato.ato) : '—',
+                name:  leaderData.ato?.name ?? 'Min 3 games',
+              },
+              {
+                label: 'CASPER PTS / GAME',
+                value: leaderData.casper ? fmt1(leaderData.casper.casperPG) : '—',
+                name:  leaderData.casper?.name ?? '',
+              },
+              {
+                label: 'CHARGES TAKEN',
+                value: leaderData.charges ? String(leaderData.charges.chargesTotal) : '—',
+                name:  leaderData.charges?.name ?? '',
+              },
+            ].map((tile, i) => (
+              <div key={tile.label} style={{
+                flex: 1, textAlign: 'center', padding: '0 8px',
+                borderLeft: i > 0 ? `1px solid ${C.border}` : 'none',
+                borderTop: `2px solid ${i === 0 ? C.brand : C.border}`,
+                paddingTop: 10,
+              }}>
+                <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.muted, marginBottom: 4 }}>
+                  {tile.label}
+                </div>
+                <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 36, color: C.text, lineHeight: 1, marginBottom: 4 }}>
+                  {tile.value}
+                </div>
+                <div style={{ fontSize: 11, color: C.sub }}>
+                  {tile.name ? tile.name.split(' ').slice(-1)[0] : '—'}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ── Modals ────────────────────────────────────────────────────────────── */}
       {selectedGame && (
         <GameDetailModal
           game={selectedGame}
@@ -790,7 +714,6 @@ export default function GamesPage() {
         />
       )}
 
-      {/* Add Game Modal */}
       {showAddGame && (
         <AddGameModal
           teamId={teamId}

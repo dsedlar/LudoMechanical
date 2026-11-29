@@ -34,7 +34,7 @@ function TeamOverviewCard({ workouts, summaries }: {
 }) {
   const bayW = workouts.filter(w => w.workoutType === 'Baylor')
   const ftW  = workouts.filter(w => w.workoutType === 'Free Throws')
-  const hcW  = workouts.filter(w => w.workoutType === 'HomeCourt+')
+  const hcW  = workouts.filter(w => w.workoutType === 'Ludo Arc')
 
   const ftM = ftW.reduce((n, w) => n + (w.ftMakes ?? 0), 0)
   const ftA = ftW.reduce((n, w) => n + (w.ftAttempts ?? 0), 0)
@@ -46,7 +46,7 @@ function TeamOverviewCard({ workouts, summaries }: {
       totalMade += w.baylorMakes; totalAtt += baylorTarget(w)
     } else if (w.workoutType === 'Free Throws') {
       totalMade += w.ftMakes ?? 0; totalAtt += w.ftAttempts ?? 0
-    } else if (w.workoutType === 'HomeCourt+') {
+    } else if (w.workoutType === 'Ludo Arc') {
       fg3M += w.hcFg3Made ?? 0; fg3A += w.hcFg3Att ?? 0
       totalMade += (w.hcFg2Made ?? 0) + (w.hcFg3Made ?? 0)
       totalAtt  += (w.hcFg2Att  ?? 0) + (w.hcFg3Att  ?? 0)
@@ -91,7 +91,7 @@ function TeamOverviewCard({ workouts, summaries }: {
         {[
           { label: '🔥 Baylor',    value: bayW.length, color: WORKOUT_TYPE_COLOR['Baylor'] },
           { label: '🏆 Free Throw', value: ftW.length,  color: WORKOUT_TYPE_COLOR['Free Throws'] },
-          { label: '🎯 HC+',       value: hcW.length,  color: WORKOUT_TYPE_COLOR['HomeCourt+'] },
+          { label: '🎯 Arc',       value: hcW.length,  color: WORKOUT_TYPE_COLOR['Ludo Arc'] },
           { label: '🔁 Top Streak', value: topStreak > 0 ? `${topStreak}d` : '—', color: topStreak >= 7 ? '#34D399' : topStreak >= 3 ? '#F59E0B' : 'var(--text-muted)' },
         ].map((t, i) => (
           <div key={t.label} className="flex-1 text-center py-3 relative">
@@ -114,15 +114,7 @@ function TeamOverviewCard({ workouts, summaries }: {
   )
 }
 
-function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <div className="rounded p-3" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
-      <div className="text-xs font-bold tracking-wider mb-1" style={{ color: 'var(--text-dim)' }}>{label}</div>
-      <div className="text-lg font-black text-white">{value}</div>
-      {sub && <div className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>{sub}</div>}
-    </div>
-  )
-}
+
 
 // ─── Workout Row ──────────────────────────────────────────────────────────────
 function WorkoutRow({ workout, playerName, onClick }: {
@@ -146,7 +138,7 @@ function WorkoutRow({ workout, playerName, onClick }: {
         </span>
       )
     }
-    if (workout.workoutType === 'HomeCourt+') {
+    if (workout.workoutType === 'Ludo Arc') {
       const parts: string[] = []
       if (workout.hcFg2Att) parts.push(`2FG ${workout.hcFg2Made}/${workout.hcFg2Att}`)
       if (workout.hcFg3Att) {
@@ -240,8 +232,8 @@ function WorkoutDetailModal({ workout, playerName, onClose }: {
             </div>
           )}
 
-          {/* HomeCourt+ */}
-          {workout.workoutType === 'HomeCourt+' && (
+          {/* Ludo Arc */}
+          {workout.workoutType === 'Ludo Arc' && (
             <div className="space-y-3">
               {workout.hcFg2Att != null && (
                 <>
@@ -447,7 +439,7 @@ export default function ShootingStatsPage() {
 
           {/* Type filter pills */}
           <div className="flex gap-2 mb-4 flex-wrap">
-            {(['All', 'Baylor', 'Free Throws', 'HomeCourt+'] as const).map(t => (
+            {(['All', 'Baylor', 'Free Throws', 'Ludo Arc'] as const).map(t => (
               <button key={t}
                       onClick={() => setFilterType(t)}
                       className="px-3 py-1.5 rounded-full text-xs font-bold transition-colors"
@@ -511,7 +503,7 @@ function EmptyState({ onLog }: { onLog: () => void }) {
     <div className="flex flex-col items-center justify-center py-24 gap-4">
       <span className="text-5xl" style={{ color: '#132340' }}>🎯</span>
       <p className="text-lg font-bold text-white">No shooting workouts yet</p>
-      <p className="text-sm" style={{ color: 'var(--text-dim)' }}>Log a Baylor drill, free throws, or HomeCourt+ session</p>
+      <p className="text-sm" style={{ color: 'var(--text-dim)' }}>Log a Baylor drill, free throws, or Ludo Arc session</p>
       <button onClick={onLog} className="mt-2 px-5 py-2.5 rounded text-sm font-bold text-white"
               style={{ background: '#8B5CF6' }}>
         + Log Workout

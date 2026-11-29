@@ -547,7 +547,7 @@ function PlayerPracticeDetailModal({ playerId, players, practiceSessions, onClos
   const avgTo    = n > 0 ? totals.to    / n : 0
   const efgSzn   = totals.fga  > 0 ? (totals.fgm + 0.5 * totals.fgm3) / totals.fga  : -1
   const ftPctSzn = totals.fta  > 0 ? totals.ftm  / totals.fta  : -1
-  const fg3Szn   = totals.fga3 > 0 ? totals.fgm3 / totals.fga3 : -1
+
   const cpTotal  = totals.charges * 4 + totals.stl * 2 + totals.oreb * 1.5
 
   return (
@@ -715,7 +715,7 @@ export default function PracticeStatsPage() {
   const sumFGA  = allStats.reduce((a, s) => a + (s.fga  ?? 0), 0)
   const sumFGM3 = allStats.reduce((a, s) => a + (s.fgm3 ?? 0), 0)
   const sumFGA3 = allStats.reduce((a, s) => a + (s.fga3 ?? 0), 0)
-  const sumFTM  = allStats.reduce((a, s) => a + (s.ftm  ?? 0), 0)
+
   const sumFTA  = allStats.reduce((a, s) => a + (s.fta  ?? 0), 0)
   const sumPts  = allStats.reduce((a, s) => a + (s.pts  ?? 0), 0)
   const sumTO   = allStats.reduce((a, s) => a + (s.to   ?? 0), 0)
@@ -734,7 +734,7 @@ export default function PracticeStatsPage() {
   const l5FGM3 = l5Stats.reduce((a, s) => a + (s.fgm3 ?? 0), 0)
   const l5FGA3 = l5Stats.reduce((a, s) => a + (s.fga3 ?? 0), 0)
   const l5TO   = l5Stats.reduce((a, s) => a + (s.to   ?? 0), 0)
-  const l5FTM  = l5Stats.reduce((a, s) => a + (s.ftm  ?? 0), 0)
+
   const l5FTA  = l5Stats.reduce((a, s) => a + (s.fta  ?? 0), 0)
   const efgLast5  = l5FGA > 0  ? (l5FGM + 0.5 * l5FGM3) / l5FGA  : 0
   const fg3Last5  = l5FGA3 > 0 ? l5FGM3 / l5FGA3 : 0
@@ -879,7 +879,7 @@ export default function PracticeStatsPage() {
   function rowRep(r: PlayerRow) { return r.sessCount > 0 ? (r.oreb + r.dreb) / r.sessCount : 0 }
 
   const colGetters: Record<string, (r: PlayerRow) => number> = {
-    num: r => Number(r.number), name: r => 0, wl: r => r.wins - r.losses,
+    num: r => Number(r.number), name: _r => 0, wl: r => r.wins - r.losses,
     efg: rowEfg, fg3: rowFg3, ft: rowFt, ts: rowTs, pps: rowPps,
     top: rowTop, rep: rowRep, nftm: r => r.nftm, per: rowPer, cp: rowCp,
   }

@@ -249,7 +249,6 @@ export default function RosterPage() {
   )
 
   // Group by position for display
-  const hasPositions = filtered.some(p => p.position)
 
   if (isLoading) return <PageLoading />
 

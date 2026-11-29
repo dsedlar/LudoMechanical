@@ -22,7 +22,7 @@ function workoutMakesAttempts(w: ShootingWorkout): { makes: number; attempts: nu
   if (w.workoutType === 'Free Throws') {
     return { makes: w.ftMakes ?? 0, attempts: w.ftAttempts ?? 0 }
   }
-  // HomeCourt+
+  // Ludo Arc
   return {
     makes:    (w.hcFg2Made ?? 0) + (w.hcFg3Made ?? 0),
     attempts: (w.hcFg2Att  ?? 0) + (w.hcFg3Att  ?? 0),
@@ -520,7 +520,7 @@ function BodyCompSection({ tests }: { tests: InBodyTest[] }) {
         {[
           { label: 'Weight',   value: `${latest.weight} lbs`,              color: '#3B82F6' },
           { label: 'Muscle',   value: `${latest.skeletalMuscleMass} lbs`,  color: '#34D399' },
-          { label: 'Body Fat', value: `${latest.bodyFatPercent}%`,          color: '#F59E0B' },
+          { label: 'Body Fat', value: `${latest.pbf}%`,                      color: '#F59E0B' },
           { label: 'BMI',      value: fmt1(latest.bmi),                     color: 'var(--text-muted)' },
         ].map(t => (
           <div key={t.label} className="rounded p-3 text-center"
@@ -537,7 +537,7 @@ function BodyCompSection({ tests }: { tests: InBodyTest[] }) {
                  style={{ background: 'var(--bg-raised)' }}>
               <span className="text-xs" style={{ color: 'var(--text-dim)' }}>{fmtDate(t.date)}</span>
               <span className="text-sm font-semibold flex-1" style={{ color: 'var(--text)' }}>{t.weight} lbs</span>
-              <span className="text-xs" style={{ color: '#F59E0B' }}>{t.bodyFatPercent}% BF</span>
+              <span className="text-xs" style={{ color: '#F59E0B' }}>{t.pbf}% BF</span>
               <span className="text-xs" style={{ color: '#34D399' }}>{t.skeletalMuscleMass} lbs SMM</span>
             </div>
           ))}
@@ -554,12 +554,10 @@ function AthleticTestingSection({ tests }: { tests: BaselineTest[] }) {
   )
   const latest = tests[0]
   const metrics = [
-    latest.verticalInches         && { label: 'Vertical',      value: `${latest.verticalInches}"`,           color: '#8B5CF6' },
-    latest.laneAgilitySec         && { label: 'Lane Agility',  value: `${latest.laneAgilitySec}s`,            color: '#3B82F6' },
-    latest.threeQuarterCourtSprint && { label: '3/4 Sprint',   value: `${latest.threeQuarterCourtSprint}s`,   color: '#F59E0B' },
-    latest.benchPress             && { label: 'Bench',         value: `${latest.benchPress} lbs`,             color: '#EF4444' },
-    latest.squatMax               && { label: 'Squat',         value: `${latest.squatMax} lbs`,               color: '#F97316' },
-    latest.mileTime               && { label: 'Mile',          value: latest.mileTime,                        color: '#10B981' },
+    latest.vertical  && { label: 'Vertical', value: `${latest.vertical}"`,    color: '#8B5CF6' },
+    latest.static10  && { label: '10-yd',    value: `${latest.static10}s`,    color: '#3B82F6' },
+    latest.fly10     && { label: 'Fly 10',   value: `${latest.fly10}s`,       color: '#F59E0B' },
+    latest.maxBench  && { label: 'Bench',    value: `${latest.maxBench} lbs`, color: '#EF4444' },
   ].filter(Boolean) as { label: string; value: string; color: string }[]
 
   if (metrics.length === 0) return (

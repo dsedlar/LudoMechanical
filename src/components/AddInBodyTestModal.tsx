@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
-import type { InBodyTest, SegmentalData, Player } from '../types'
+import type { Player } from '../types'
 
 function todayISO() { return new Date().toISOString().slice(0, 10) }
 function f(v: string, fallback = 0): number { return parseFloat(v) || fallback }
@@ -42,9 +42,6 @@ export default function AddInBodyTestModal({ teamId, players, onSaved, onClose }
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError]       = useState('')
 
-  function seg(s: { mass: string; pct: string }): SegmentalData {
-    return { mass: f(s.mass), percentage: f(s.pct) }
-  }
 
   async function handleSave() {
     if (!playerId) { setError('Select a player'); return }

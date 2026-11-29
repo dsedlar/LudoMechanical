@@ -101,7 +101,7 @@ export const LABEL: React.CSSProperties = {
 }
 
 // A stat tile used across pages (e.g. KPI tiles, summary numbers)
-export function statTile(value: string | number, label: string): {
+export function statTile(_value: string | number, _label: string): {
   wrapper: React.CSSProperties; value: React.CSSProperties; label: React.CSSProperties
 } {
   return {

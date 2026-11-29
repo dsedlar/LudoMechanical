@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { useTeamGames, gameEntries } from '../hooks/useTeamGames'
+import { useTeamGames } from '../hooks/useTeamGames'
 import { useTeamPractice } from '../hooks/useTeamPractice'
 import { useTeamShooting } from '../hooks/useTeamShooting'
 import { useCollegeTargets } from '../hooks/useCollegeTargets'
@@ -221,7 +221,7 @@ function buildReportHTML(opts: {
   function leaderTable(headers: string[], rows: string[][]): string {
     if (rows.length === 0) return ''
     const ths = headers.map(h => `<th>${h}</th>`).join('')
-    const trs = rows.map((row, i) => {
+    const trs = rows.map((row, _i) => {
       const tds = row.map((cell, j) => `<td class="${j > 0 ? 'center' : ''}">${cell}</td>`).join('')
       return `<tr>${tds}</tr>`
     }).join('')
@@ -296,7 +296,7 @@ function buildReportHTML(opts: {
       <div class="page-icon">🎯</div>
       <div>
         <div class="page-title">SHOOTING WORKOUTS</div>
-        <div class="page-sub">Baylor Drill · Free Throws · HomeCourt+</div>
+        <div class="page-sub">Baylor Drill · Free Throws · Ludo Arc</div>
       </div>
       <div class="page-num">Page 2</div>
     </div>

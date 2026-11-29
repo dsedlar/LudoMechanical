@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { WORKOUT_TYPE_COLOR, WORKOUT_TYPE_ICON, baylorTarget } from '../hooks/useTeamShooting'
-import type { WorkoutType, BaylorDuration, ShootingWorkout, Player } from '../types'
+import { WORKOUT_TYPE_COLOR, WORKOUT_TYPE_ICON } from '../hooks/useTeamShooting'
+import type { WorkoutType, BaylorDuration, Player } from '../types'
 
 function todayISO() { return new Date().toISOString().slice(0, 10) }
 
@@ -57,7 +57,7 @@ export default function LogShootingModal({ teamId, players, defaultPlayerId, onS
           ft_makes:    n(ftMakes),
           ft_attempts: n(ftAtts),
         } : {}),
-        ...(workoutType === 'HomeCourt+' ? {
+        ...(workoutType === 'Ludo Arc' ? {
           hc_fg2_made: hc2Att ? n(hc2Made) : null,
           hc_fg2_att:  hc2Att ? n(hc2Att)  : null,
           hc_fg3_made: hc3Att ? n(hc3Made) : null,
@@ -129,7 +129,7 @@ export default function LogShootingModal({ teamId, players, defaultPlayerId, onS
           {step === 'type' && (
             <div className="space-y-2">
               <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>WORKOUT TYPE</label>
-              {(['Baylor', 'Free Throws', 'HomeCourt+'] as WorkoutType[]).map(t => {
+              {(['Baylor', 'Free Throws', 'Ludo Arc'] as WorkoutType[]).map(t => {
                 const color = WORKOUT_TYPE_COLOR[t]
                 return (
                   <button key={t} onClick={() => { setWorkoutType(t); setStep('form') }}
@@ -144,7 +144,7 @@ export default function LogShootingModal({ teamId, players, defaultPlayerId, onS
                       <div className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>
                         {t === 'Baylor' && 'Baylor Shooting Drill · 5-min or 10-min'}
                         {t === 'Free Throws' && 'Free Throw Practice'}
-                        {t === 'HomeCourt+' && 'HomeCourt+ Manual Entry · 2FG / 3FG / Release'}
+                        {t === 'Ludo Arc' && 'Ludo Arc Manual Entry · 2FG / 3FG / Release'}
                       </div>
                     </div>
                   </button>
@@ -203,7 +203,7 @@ export default function LogShootingModal({ teamId, players, defaultPlayerId, onS
             </div>
           )}
 
-          {step === 'form' && workoutType === 'HomeCourt+' && (
+          {step === 'form' && workoutType === 'Ludo Arc' && (
             <div className="space-y-3">
               <div className="rounded-xl p-3 space-y-2" style={{ background: 'var(--bg-raised)' }}>
                 <p className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>2-POINT FIELD GOALS</p>

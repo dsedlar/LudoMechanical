@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
-import type { BaselineTest, Player } from '../types'
+import type { Player } from '../types'
 
 function todayISO() { return new Date().toISOString().slice(0, 10) }
 function currentSeason() {

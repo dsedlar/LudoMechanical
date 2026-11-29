@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
-import type { CollegeTarget, CollegeDivision, CollegeInterestType, Player } from '../types'
+import type { CollegeDivision, CollegeInterestType, Player } from '../types'
 import { DIVISION_COLOR } from '../types'
 
 const SCORECARD_KEY = 'TBzwwNYsWIYbm1U7ptUR1udFzIObSs6wFsNAayxB'

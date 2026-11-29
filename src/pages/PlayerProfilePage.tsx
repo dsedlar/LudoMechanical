@@ -57,23 +57,6 @@ function gradeColor(g: number) {
   return C.brand
 }
 
-function Toggle({ on }: { on: boolean }) {
-  return (
-    <div style={{
-      width: 36, height: 20, borderRadius: 10,
-      background: on ? C.brand : '#E8E3D8',
-      position: 'relative', cursor: 'pointer', flexShrink: 0,
-    }}>
-      <div style={{
-        position: 'absolute', top: 2,
-        left: on ? 18 : 2,
-        width: 16, height: 16, borderRadius: 8,
-        background: '#fff',
-        transition: 'left 0.2s',
-      }} />
-    </div>
-  )
-}
 
 export default function PlayerProfilePage() {
   useParams<{ id: string }>()

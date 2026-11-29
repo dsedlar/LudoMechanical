@@ -2,7 +2,7 @@ import { NavLink } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
 import {
-  LayoutDashboard, Users, Trophy, ClipboardList, BarChart2,
+  LayoutDashboard, Trophy, ClipboardList,
   MessageSquare, Calendar, FolderOpen, Settings,
   Target, Dumbbell, Activity, GraduationCap, Home, Flame,
   type LucideIcon,

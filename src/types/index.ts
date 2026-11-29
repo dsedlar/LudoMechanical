@@ -137,7 +137,7 @@ export interface PracticeSession {
 }
 
 // ─── Shooting Workout ─────────────────────────────────────────────────────────
-export type WorkoutType = 'Baylor' | 'Free Throws' | 'HomeCourt+'
+export type WorkoutType = 'Baylor' | 'Free Throws' | 'Ludo Arc'
 export type BaylorDuration = '5min' | '10min'
 
 export interface ShootingWorkout {
@@ -153,7 +153,7 @@ export interface ShootingWorkout {
   // Free throws
   ftMakes?: number
   ftAttempts?: number
-  // HomeCourt+ manual
+  // Ludo Arc manual
   hcFg2Made?: number; hcFg2Att?: number
   hcFg3Made?: number; hcFg3Att?: number
   releaseSec?: number

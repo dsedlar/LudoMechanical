@@ -1,9 +1,8 @@
 import { useState, useRef } from 'react'
 import { supabase } from '../lib/supabase'
-import type { TeamDocument, DocType } from '../types'
+import type { DocType } from '../types'
 import { DEFAULT_CATEGORIES } from '../hooks/useTeamDocuments'
 
-function todayISO() { return new Date().toISOString() }
 
 const AUDIENCE_OPTIONS = [
   { key: 'manager', label: 'Managers',  icon: '📋', color: '#8B5CF6' },
