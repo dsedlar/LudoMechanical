@@ -33,11 +33,42 @@ function formatTime(t: string | null): string {
   return m === 0 ? `${h12} ${ampm}` : `${h12}:${String(m).padStart(2,'0')} ${ampm}`
 }
 
-function EventChip({ ev }: { ev: GCalEvent }) {
+function EventChip({ ev, col = 0 }: { ev: GCalEvent; col?: number }) {
   const timeStr = ev.time ? ` · ${formatTime(ev.time)}` : ''
   const { summary, type, team, site } = ev
 
   if (type === 'RPE Day') return null // shown as badge, not chip
+
+  // Multi-day all-day band (Thanksgiving Break, Christmas Break, Tournaments, etc.)
+  const spanPos = ev._spanPos
+  if (spanPos && spanPos !== 'solo') {
+    const isRowStart = spanPos === 'start' || col === 0
+    const hasLeft  = spanPos === 'start'
+    const hasRight = spanPos === 'end'
+    const isBreak = type === 'School Calendar' || /break|holiday|closed/i.test(summary)
+    const bg    = isBreak ? '#E5E7EB' : type === 'Tournament' ? '#DBEAFE' : '#EDE8DB'
+    const color = isBreak ? C.sub : type === 'Tournament' ? '#1E40AF' : C.text
+    return (
+      <span style={{
+        display: 'block',
+        background: bg,
+        color,
+        fontFamily: HDG_FONT,
+        fontSize: 9,
+        fontStyle: isBreak ? 'italic' : 'normal',
+        letterSpacing: '0.03em',
+        padding: '2px 5px',
+        borderRadius: `${hasLeft ? 2 : 0}px ${hasRight ? 2 : 0}px ${hasRight ? 2 : 0}px ${hasLeft ? 2 : 0}px`,
+        marginLeft:  hasLeft  ? 0 : -6,
+        marginRight: hasRight ? 0 : -6,
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+      }}>
+        {isRowStart ? summary : ' '}
+      </span>
+    )
+  }
 
   if (type === 'Game') {
     const teamLabel = team ? ` (${team === 'Varsity' ? 'V' : team === 'JV' ? 'JV' : team})` : ''
@@ -333,7 +364,7 @@ export default function CalendarPage() {
                       <div key={col} style={{
                         borderRight: col < 6 ? `1px solid ${C.border}` : 'none',
                         borderBottom: `1px solid ${C.border}`,
-                        minHeight: 90, padding: 5, verticalAlign: 'top',
+                        minHeight: 90, padding: 5, verticalAlign: 'top', overflow: 'hidden',
                         outline: day.isToday ? `2px solid #D97706` : undefined,
                         outlineOffset: day.isToday ? '-2px' : undefined,
                         opacity: day.isPast && !day.isToday ? 0.7 : 1,
@@ -345,7 +376,7 @@ export default function CalendarPage() {
                           <DayTypeBadge dt={day.dayType} />
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                          {visible.slice(0, 4).map((ev, i) => <EventChip key={i} ev={ev} />)}
+                          {visible.slice(0, 4).map((ev, i) => <EventChip key={i} ev={ev} col={col} />)}
                           {visible.length > 4 && (
                             <span style={{ fontSize: 9, color: C.muted, fontFamily: HDG_FONT }}>+{visible.length - 4} more</span>
                           )}

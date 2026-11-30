@@ -14,6 +14,9 @@ export interface GCalEvent {
   location: string
   isAllDay: boolean
   note: string
+  // Set during grid building for multi-day all-day events
+  _spanPos?: 'start' | 'mid' | 'end' | 'solo'
+  _spanId?: string  // original event id, to group continuation days
 }
 
 export interface GCalDay {
@@ -78,8 +81,31 @@ export function buildMonthGrid(year: number, month: number, allEvents: GCalEvent
   const daysInMonth = new Date(year, month + 1, 0).getDate()
   const startDow = firstDay.getDay() // 0 = Sunday
 
-  const byDate = new Map<string, GCalEvent[]>()
+  // Expand multi-day all-day events across all their days
+  const expandedEvents: GCalEvent[] = []
   for (const ev of allEvents) {
+    if (!ev.isAllDay || !ev.endDate || ev.endDate <= ev.date) {
+      expandedEvents.push({ ...ev, _spanPos: 'solo', _spanId: ev.id })
+      continue
+    }
+    // iCal DTEND for all-day is exclusive — subtract 1 day for inclusive last day
+    const startMs = new Date(ev.date + 'T12:00:00').getTime()
+    const endMs   = new Date(ev.endDate + 'T12:00:00').getTime() - 86400000
+    const totalDays = Math.round((endMs - startMs) / 86400000) + 1
+
+    for (let i = 0; i < totalDays; i++) {
+      const d = new Date(startMs + i * 86400000)
+      const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      const spanPos: GCalEvent['_spanPos'] =
+        totalDays === 1 ? 'solo' :
+        i === 0 ? 'start' :
+        i === totalDays - 1 ? 'end' : 'mid'
+      expandedEvents.push({ ...ev, date: dateStr, _spanPos: spanPos, _spanId: ev.id })
+    }
+  }
+
+  const byDate = new Map<string, GCalEvent[]>()
+  for (const ev of expandedEvents) {
     if (!byDate.has(ev.date)) byDate.set(ev.date, [])
     byDate.get(ev.date)!.push(ev)
   }
