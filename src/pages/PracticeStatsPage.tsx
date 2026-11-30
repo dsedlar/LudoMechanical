@@ -723,8 +723,7 @@ export default function PracticeStatsPage() {
   const efgSeason = sumFGA > 0 ? (sumFGM + 0.5 * sumFGM3) / sumFGA : 0
   const fg3Season = sumFGA3 > 0 ? sumFGM3 / sumFGA3 : 0
   const toPerPractice = count > 0 ? sumTO / count : 0
-  const ppsDenom = sumFGA + 0.44 * sumFTA
-  const ppsAvg   = ppsDenom > 0 ? sumPts / ppsDenom : 0
+  const ppsAvg   = sumFGA > 0 ? sumPts / sumFGA : 0
 
   // Last 5 sessions (most recent)
   const last5 = practiceSessions.slice(0, 5)
@@ -868,8 +867,7 @@ export default function PracticeStatsPage() {
     return d > 0 ? r.pts / d : -1
   }
   function rowPps(r: PlayerRow) {
-    const d = r.fga + 0.44 * r.fta
-    return d > 0 ? r.pts / d : -1
+    return r.fga > 0 ? r.pts / r.fga : -1
   }
   function rowPer(r: PlayerRow) {
     return r.pts + 0.4*r.fgm - 0.6*r.fga - 0.4*(r.fta-r.ftm) + 0.7*r.oreb + 0.3*r.dreb + r.stl + r.ast + 0.7*r.blk - 1.2*r.to
@@ -1396,7 +1394,7 @@ export default function PracticeStatsPage() {
                         <td style={tdS}>{pps >= 0 ? fmt(pps, 2) : '—'}</td>
                         <td style={tdS}>{fmt(top, 1)}</td>
                         <td style={tdS}>{fmt(rep, 1)}</td>
-                        <td style={tdS}>{r.nftm > 0 ? `${r.nftm} made` : '—'}</td>
+                        <td style={tdS}>{r.nftm > 0 ? `${(r.nftm / r.sessCount).toFixed(1)}/20` : '—'}</td>
                         <td style={{ ...tdS, color: perColor(per) }}>{fmt(per, 1)}</td>
                         <td style={{ ...tdS, color: C.brand, fontWeight: 900 }}>{fmt(cp, 1)}</td>
                       </tr>
