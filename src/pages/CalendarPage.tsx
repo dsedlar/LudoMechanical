@@ -33,6 +33,99 @@ function formatTime(t: string | null): string {
   return m === 0 ? `${h12} ${ampm}` : `${h12}:${String(m).padStart(2,'0')} ${ampm}`
 }
 
+// ── Day overflow modal ─────────────────────────────────────────────────────
+
+function DayModal({ date, events, onSelectEvent, onClose }: {
+  date: string
+  events: GCalEvent[]
+  onSelectEvent: (ev: GCalEvent) => void
+  onClose: () => void
+}) {
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [onClose])
+
+  const d = new Date(date + 'T12:00:00')
+  const dow = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()]
+  const mon = MONTH_NAMES[d.getMonth()]
+
+  return (
+    <div
+      onClick={onClose}
+      style={{
+        position: 'fixed', inset: 0, zIndex: 1000,
+        background: 'rgba(0,0,0,0.35)', backdropFilter: 'blur(2px)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
+      }}
+    >
+      <div
+        onClick={e => e.stopPropagation()}
+        style={{
+          background: C.card, borderRadius: 8, width: '100%', maxWidth: 360,
+          boxShadow: '0 20px 60px rgba(0,0,0,0.25)', overflow: 'hidden',
+        }}
+      >
+        <div style={{ padding: '16px 20px 8px' }}>
+          <p style={{ fontFamily: HDG_FONT, fontSize: 10, color: C.muted, letterSpacing: '0.1em', textTransform: 'uppercase', margin: '0 0 2px' }}>
+            {dow}
+          </p>
+          <h2 style={{ fontFamily: HDG_FONT, fontSize: 20, fontWeight: 700, color: C.text, margin: '0 0 12px' }}>
+            {mon} {d.getDate()}, {d.getFullYear()}
+          </h2>
+        </div>
+        <div style={{ maxHeight: 400, overflowY: 'auto', padding: '0 20px 16px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {events.map((ev, i) => {
+            if (ev.type === 'RPE Day') return null
+            const timeStr = ev.time ? ` · ${formatTime(ev.time)}` : ''
+            const isGame = ev.type === 'Game'
+            const opp = isGame ? ev.summary.replace(/^(Home|Away|Neutral) Game (vs|at)\s+/, '').replace(/\s*\(\w+\)$/, '') : ''
+            const label = isGame ? `${ev.site === 'Home' ? 'vs' : 'at'} ${opp}` : ev.summary
+            const accent = typeAccent(ev.type, ev.summary)
+            return (
+              <div
+                key={i}
+                onClick={() => { onClose(); onSelectEvent(ev) }}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 10,
+                  padding: '8px 10px', borderRadius: 4, cursor: 'pointer',
+                  background: C.cream,
+                }}
+              >
+                <div style={{ width: 3, height: 28, borderRadius: 2, background: accent, flexShrink: 0 }} />
+                <div style={{ minWidth: 0 }}>
+                  <p style={{ fontFamily: HDG_FONT, fontSize: 12, fontWeight: 700, color: C.text, margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {label}
+                  </p>
+                  {(ev.time || ev.team) && (
+                    <p style={{ fontSize: 10, color: C.sub, margin: '1px 0 0' }}>
+                      {[ev.team, timeStr ? formatTime(ev.time) : ''].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+        <div style={{ padding: '0 20px 20px' }}>
+          <button
+            onClick={onClose}
+            style={{
+              width: '100%', padding: '10px', background: C.cream,
+              border: `1px solid ${C.border}`, borderRadius: 4,
+              fontFamily: HDG_FONT, fontSize: 11, letterSpacing: '0.08em',
+              textTransform: 'uppercase', color: C.sub, cursor: 'pointer',
+            }}
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ── Event detail modal ─────────────────────────────────────────────────────
 
 function typeAccent(type: string, summary: string): string {
@@ -335,6 +428,7 @@ export default function CalendarPage() {
   const [viewMode,    setViewMode]    = useState<'MONTH' | 'LIST'>('MONTH')
   const [teamFilter,  setTeamFilter]  = useState<TeamFilter>('ALL')
   const [selectedEv,  setSelectedEv]  = useState<GCalEvent | null>(null)
+  const [expandedDay, setExpandedDay] = useState<{ date: string; events: GCalEvent[] } | null>(null)
   const [isSyncing,   setIsSyncing]   = useState(false)
 
   async function syncNow() {
@@ -402,7 +496,15 @@ export default function CalendarPage() {
     <div style={{ background: C.cream, fontFamily: "'Instrument Sans', sans-serif", minHeight: '100vh', padding: '0 20px 32px' }}>
       <style>{`@keyframes spin { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }`}</style>
 
-      {selectedEv && <EventModal ev={selectedEv} onClose={() => setSelectedEv(null)} />}
+      {selectedEv  && <EventModal ev={selectedEv} onClose={() => setSelectedEv(null)} />}
+      {expandedDay && (
+        <DayModal
+          date={expandedDay.date}
+          events={expandedDay.events}
+          onSelectEvent={setSelectedEv}
+          onClose={() => setExpandedDay(null)}
+        />
+      )}
 
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '12px 0 8px' }}>
@@ -485,7 +587,12 @@ export default function CalendarPage() {
                             <EventChip key={i} ev={ev} col={col} onSelect={setSelectedEv} />
                           ))}
                           {visible.length > 4 && (
-                            <span style={{ fontSize: 9, color: C.muted, fontFamily: HDG_FONT }}>+{visible.length - 4} more</span>
+                            <span
+                              onClick={e => { e.stopPropagation(); setExpandedDay({ date: day.date, events: visible }) }}
+                              style={{ fontSize: 9, color: C.brand, fontFamily: HDG_FONT, cursor: 'pointer', fontWeight: 700 }}
+                            >
+                              +{visible.length - 4} more
+                            </span>
                           )}
                         </div>
                       </div>
