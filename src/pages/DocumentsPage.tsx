@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 
 const C = {
   cream: '#F5F0E8', card: '#FFFFFF', brand: '#B20000', border: '#E8E3D8',
@@ -17,6 +17,10 @@ interface Doc {
   date: string
   url?: string
   isUploaded?: boolean
+  hasLocalFile?: boolean   // file stored in IndexedDB
+  fileName?: string
+  fileSize?: number
+  fileMime?: string
 }
 
 const HARDCODED_DOCS: Doc[] = [
@@ -46,6 +50,53 @@ const AUDIENCE_OPTS: Doc['audience'][] = ['Everyone', 'Players', 'Families', 'St
 
 const LS_KEY = 'ludo_uploaded_docs'
 
+// ── IndexedDB helpers ─────────────────────────────────────────────────────────
+
+const IDB_NAME = 'ludo_docs_db'
+const IDB_STORE = 'files'
+
+function openIDB(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, 1)
+    req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE)
+    req.onsuccess = () => resolve(req.result)
+    req.onerror = () => reject(req.error)
+  })
+}
+
+async function saveFileToIDB(id: string, file: File): Promise<void> {
+  const buffer = await file.arrayBuffer()
+  const db = await openIDB()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB_STORE, 'readwrite')
+    tx.objectStore(IDB_STORE).put({ buffer, type: file.type, name: file.name }, id)
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error)
+  })
+}
+
+async function getFileFromIDB(id: string): Promise<{ buffer: ArrayBuffer; type: string; name: string } | null> {
+  const db = await openIDB()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB_STORE, 'readonly')
+    const req = tx.objectStore(IDB_STORE).get(id)
+    req.onsuccess = () => resolve(req.result ?? null)
+    req.onerror = () => reject(req.error)
+  })
+}
+
+async function deleteFileFromIDB(id: string): Promise<void> {
+  const db = await openIDB()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB_STORE, 'readwrite')
+    tx.objectStore(IDB_STORE).delete(id)
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error)
+  })
+}
+
+// ── localStorage helpers ──────────────────────────────────────────────────────
+
 function loadSaved(): Doc[] {
   try {
     const raw = localStorage.getItem(LS_KEY)
@@ -58,9 +109,20 @@ function saveDocs(docs: Doc[]) {
 }
 
 function todayLabel() {
-  const d = new Date()
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
+
+function fmtBytes(n: number) {
+  return n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function guessFormat(mimeOrName: string): Doc['format'] {
+  const s = mimeOrName.toLowerCase()
+  if (s.includes('pdf')) return 'PDF'
+  return 'PDF'
+}
+
+// ── Audience badge ────────────────────────────────────────────────────────────
 
 function audienceBadge(a: Doc['audience']) {
   const styles: Record<string, React.CSSProperties> = {
@@ -81,6 +143,8 @@ function audienceBadge(a: Doc['audience']) {
 
 // ── Upload Modal ──────────────────────────────────────────────────────────────
 
+type UploadMode = 'file' | 'url'
+
 interface UploadForm {
   title: string
   description: string
@@ -91,23 +155,48 @@ interface UploadForm {
   url: string
 }
 
-function UploadModal({ onSave, onClose }: { onSave: (doc: Doc) => void; onClose: () => void }) {
+function UploadModal({ onSave, onClose }: {
+  onSave: (doc: Doc, file?: File) => void
+  onClose: () => void
+}) {
+  const [mode, setMode] = useState<UploadMode>('file')
+  const [file, setFile] = useState<File | null>(null)
+  const [isDragging, setIsDragging] = useState(false)
   const [form, setForm] = useState<UploadForm>({
     title: '', description: '', category: 'Program', format: 'PDF',
     audience: 'Everyone', author: 'Coach Sedlar', url: '',
   })
   const [urlError, setUrlError] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
 
   function set(field: keyof UploadForm, val: string) {
     setForm(prev => ({ ...prev, [field]: val }))
     if (field === 'url') setUrlError('')
   }
 
-  function handleSave() {
-    if (!form.title.trim()) return
-    if (!form.url.trim()) { setUrlError('A URL is required (Google Drive, Dropbox, etc.)'); return }
-    try { new URL(form.url.trim()) } catch { setUrlError('Enter a valid URL starting with https://'); return }
+  function handleFileSelect(f: File) {
+    setFile(f)
+    if (!form.title) set('title', f.name.replace(/\.[^.]+$/, '').replace(/[-_]/g, ' ').toUpperCase())
+    set('format', guessFormat(f.type || f.name))
+  }
 
+  function handleDrop(e: React.DragEvent) {
+    e.preventDefault()
+    setIsDragging(false)
+    const f = e.dataTransfer.files[0]
+    if (f) handleFileSelect(f)
+  }
+
+  async function handleSave() {
+    if (!form.title.trim()) return
+    if (mode === 'url' && !form.url.trim()) { setUrlError('A URL is required'); return }
+    if (mode === 'url') {
+      try { new URL(form.url.trim()) } catch { setUrlError('Enter a valid URL starting with https://'); return }
+    }
+    if (mode === 'file' && !file) return
+
+    setIsSaving(true)
     const doc: Doc = {
       id: `u_${Date.now()}_${Math.random().toString(36).slice(2)}`,
       category: form.category,
@@ -117,10 +206,17 @@ function UploadModal({ onSave, onClose }: { onSave: (doc: Doc) => void; onClose:
       audience: form.audience,
       author: form.author.trim() || 'Staff',
       date: todayLabel(),
-      url: form.url.trim(),
       isUploaded: true,
+      ...(mode === 'file' && file ? {
+        hasLocalFile: true,
+        fileName: file.name,
+        fileSize: file.size,
+        fileMime: file.type,
+      } : {
+        url: form.url.trim(),
+      }),
     }
-    onSave(doc)
+    onSave(doc, mode === 'file' && file ? file : undefined)
   }
 
   const inputStyle: React.CSSProperties = {
@@ -132,6 +228,8 @@ function UploadModal({ onSave, onClose }: { onSave: (doc: Doc) => void; onClose:
     fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase',
     letterSpacing: '0.08em', display: 'block', marginBottom: 4,
   }
+
+  const canSave = !!form.title.trim() && (mode === 'url' ? !!form.url.trim() : !!file) && !isSaving
 
   return (
     <div
@@ -153,7 +251,81 @@ function UploadModal({ onSave, onClose }: { onSave: (doc: Doc) => void; onClose:
           <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: 22, cursor: 'pointer', color: C.muted }}>×</button>
         </div>
 
+        {/* Mode toggle */}
+        <div style={{ display: 'flex', gap: 0, marginBottom: 20, border: `1px solid ${C.border}`, borderRadius: 3, overflow: 'hidden' }}>
+          {(['file', 'url'] as UploadMode[]).map(m => (
+            <button
+              key={m}
+              onClick={() => setMode(m)}
+              style={{
+                flex: 1, padding: '8px 0', border: 'none', cursor: 'pointer',
+                fontFamily: HDG_FONT, fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.08em',
+                background: mode === m ? C.brand : '#fff',
+                color: mode === m ? '#fff' : C.sub,
+              }}
+            >
+              {m === 'file' ? 'Upload from Computer' : 'Paste URL'}
+            </button>
+          ))}
+        </div>
+
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+
+          {/* File drop zone or URL input */}
+          {mode === 'file' ? (
+            <div>
+              <label style={labelStyle}>FILE *</label>
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.png,.jpg,.jpeg"
+                style={{ display: 'none' }}
+                onChange={e => { const f = e.target.files?.[0]; if (f) handleFileSelect(f) }}
+              />
+              <div
+                onClick={() => fileRef.current?.click()}
+                onDragOver={e => { e.preventDefault(); setIsDragging(true) }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={handleDrop}
+                style={{
+                  border: `2px dashed ${isDragging ? C.brand : file ? '#10B981' : C.border}`,
+                  borderRadius: 4, padding: '24px 16px', textAlign: 'center', cursor: 'pointer',
+                  background: isDragging ? '#FFF5F5' : file ? '#F0FDF4' : '#fff',
+                  transition: 'all 0.15s',
+                }}
+              >
+                {file ? (
+                  <>
+                    <p style={{ fontFamily: HDG_FONT, fontSize: 13, color: '#10B981', margin: '0 0 4px', fontWeight: 700 }}>
+                      {file.name}
+                    </p>
+                    <p style={{ fontSize: 11, color: C.muted, margin: 0 }}>{fmtBytes(file.size)} · click to change</p>
+                  </>
+                ) : (
+                  <>
+                    <p style={{ fontFamily: HDG_FONT, fontSize: 13, color: C.sub, margin: '0 0 4px' }}>
+                      DROP FILE HERE or click to browse
+                    </p>
+                    <p style={{ fontSize: 11, color: C.muted, margin: 0 }}>PDF, Word, PowerPoint, Excel, images</p>
+                  </>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div>
+              <label style={labelStyle}>DOCUMENT URL *</label>
+              <input
+                value={form.url}
+                onChange={e => set('url', e.target.value)}
+                placeholder="https://drive.google.com/… or any shareable link"
+                style={{ ...inputStyle, borderColor: urlError ? C.brand : C.border }}
+              />
+              {urlError && <p style={{ fontFamily: HDG_FONT, fontSize: 10, color: C.brand, margin: '4px 0 0' }}>{urlError}</p>}
+              <p style={{ fontSize: 11, color: C.muted, margin: '4px 0 0' }}>
+                Paste a shareable link from Google Drive, Dropbox, or any web URL.
+              </p>
+            </div>
+          )}
 
           {/* Title */}
           <div>
@@ -175,21 +347,6 @@ function UploadModal({ onSave, onClose }: { onSave: (doc: Doc) => void; onClose:
               placeholder="Brief description of this document"
               style={inputStyle}
             />
-          </div>
-
-          {/* URL */}
-          <div>
-            <label style={labelStyle}>DOCUMENT URL *</label>
-            <input
-              value={form.url}
-              onChange={e => set('url', e.target.value)}
-              placeholder="https://drive.google.com/… or any shareable link"
-              style={{ ...inputStyle, borderColor: urlError ? '#B20000' : C.border }}
-            />
-            {urlError && <p style={{ fontFamily: HDG_FONT, fontSize: 10, color: C.brand, margin: '4px 0 0' }}>{urlError}</p>}
-            <p style={{ fontSize: 11, color: C.muted, margin: '4px 0 0' }}>
-              Paste a shareable link from Google Drive, Dropbox, or any web URL.
-            </p>
           </div>
 
           {/* Category + Format row */}
@@ -254,16 +411,16 @@ function UploadModal({ onSave, onClose }: { onSave: (doc: Doc) => void; onClose:
             </button>
             <button
               onClick={handleSave}
-              disabled={!form.title.trim() || !form.url.trim()}
+              disabled={!canSave}
               style={{
                 flex: 2, padding: '10px 0', border: 'none', borderRadius: 3,
-                background: form.title.trim() && form.url.trim() ? C.brand : '#D1C9BD',
+                background: canSave ? C.brand : '#D1C9BD',
                 fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700, color: '#fff',
-                cursor: form.title.trim() && form.url.trim() ? 'pointer' : 'not-allowed',
+                cursor: canSave ? 'pointer' : 'not-allowed',
                 textTransform: 'uppercase', letterSpacing: '0.08em',
               }}
             >
-              SAVE DOCUMENT
+              {isSaving ? 'SAVING...' : 'SAVE DOCUMENT'}
             </button>
           </div>
         </div>
@@ -287,7 +444,6 @@ export default function DocumentsPage() {
 
   const allDocs = useMemo(() => [...HARDCODED_DOCS, ...uploadedDocs], [uploadedDocs])
 
-  // Dynamic category counts
   const catCounts = useMemo(() => {
     const counts: Record<string, number> = { All: allDocs.length }
     for (const d of allDocs) {
@@ -309,26 +465,42 @@ export default function DocumentsPage() {
     })
   }, [allDocs, catFilter, audienceFilter, search])
 
-  // Recently updated: last 3 by date (uploaded first)
-  const recentlyUpdated = useMemo(() => {
-    return [...uploadedDocs].reverse().slice(0, 3)
-  }, [uploadedDocs])
+  const recentlyUpdated = useMemo(() => [...uploadedDocs].reverse().slice(0, 3), [uploadedDocs])
 
-  function handleSaveDoc(doc: Doc) {
+  async function handleSaveDoc(doc: Doc, file?: File) {
+    if (file && doc.hasLocalFile) {
+      await saveFileToIDB(String(doc.id), file)
+    }
     const next = [...uploadedDocs, doc]
     setUploadedDocs(next)
     saveDocs(next)
     setShowUpload(false)
   }
 
-  function handleDeleteDoc(id: string | number) {
+  async function handleDeleteDoc(id: string | number) {
+    const doc = uploadedDocs.find(d => d.id === id)
+    if (doc?.hasLocalFile) await deleteFileFromIDB(String(id)).catch(() => {})
     const next = uploadedDocs.filter(d => d.id !== id)
     setUploadedDocs(next)
     saveDocs(next)
   }
 
-  function openDoc(doc: Doc) {
-    if (doc.url) window.open(doc.url, '_blank', 'noopener,noreferrer')
+  async function openDoc(doc: Doc) {
+    if (doc.hasLocalFile) {
+      try {
+        const stored = await getFileFromIDB(String(doc.id))
+        if (stored) {
+          const blob = new Blob([stored.buffer], { type: stored.type || 'application/octet-stream' })
+          const url = URL.createObjectURL(blob)
+          window.open(url, '_blank')
+          setTimeout(() => URL.revokeObjectURL(url), 60000)
+        }
+      } catch (e) {
+        console.error('Could not open file from storage', e)
+      }
+    } else if (doc.url) {
+      window.open(doc.url, '_blank', 'noopener,noreferrer')
+    }
   }
 
   return (
@@ -375,35 +547,18 @@ export default function DocumentsPage() {
 
       {/* Featured hero cards */}
       <div style={{ display: 'flex', gap: 16, marginBottom: 24 }}>
-        {/* Card 1 */}
         <div style={{ flex: 1, background: C.brand, borderRadius: 5, padding: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <p style={{ fontFamily: HDG_FONT, fontSize: 9, color: 'rgba(255,255,255,0.65)', textTransform: 'uppercase', letterSpacing: '0.1em', margin: 0 }}>
-            START HERE · EVERYONE
-          </p>
-          <p style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 22, color: '#fff', textTransform: 'uppercase', margin: 0, lineHeight: 1.1 }}>
-            PROGRAM PHILOSOPHY
-          </p>
-          <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', margin: 0 }}>
-            Our mission, the four core values and the #BeLikeMitch principle.
-          </p>
+          <p style={{ fontFamily: HDG_FONT, fontSize: 9, color: 'rgba(255,255,255,0.65)', textTransform: 'uppercase', letterSpacing: '0.1em', margin: 0 }}>START HERE · EVERYONE</p>
+          <p style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 22, color: '#fff', textTransform: 'uppercase', margin: 0, lineHeight: 1.1 }}>PROGRAM PHILOSOPHY</p>
+          <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', margin: 0 }}>Our mission, the four core values and the #BeLikeMitch principle.</p>
           <div style={{ marginTop: 'auto' }}>
-            <span style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 11, color: '#fff', textDecoration: 'underline', cursor: 'pointer' }}>
-              OPEN PDF
-            </span>
+            <span style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 11, color: '#fff', textDecoration: 'underline', cursor: 'pointer' }}>OPEN PDF</span>
           </div>
         </div>
-
-        {/* Card 2 */}
         <div style={{ flex: 1, background: '#8C0000', borderRadius: 5, padding: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <p style={{ fontFamily: HDG_FONT, fontSize: 9, color: 'rgba(255,255,255,0.65)', textTransform: 'uppercase', letterSpacing: '0.1em', margin: 0 }}>
-            REQUIRED THIS WEEK · PLAYERS
-          </p>
-          <p style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 22, color: '#fff', textTransform: 'uppercase', margin: 0, lineHeight: 1.1 }}>
-            2026-27 PLAYER AND PROGRAM PACKET
-          </p>
-          <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', margin: 0 }}>
-            Schedule, HUNT defense, offensive philosophy. Bring questions to The Huddle.
-          </p>
+          <p style={{ fontFamily: HDG_FONT, fontSize: 9, color: 'rgba(255,255,255,0.65)', textTransform: 'uppercase', letterSpacing: '0.1em', margin: 0 }}>REQUIRED THIS WEEK · PLAYERS</p>
+          <p style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 22, color: '#fff', textTransform: 'uppercase', margin: 0, lineHeight: 1.1 }}>2026-27 PLAYER AND PROGRAM PACKET</p>
+          <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', margin: 0 }}>Schedule, HUNT defense, offensive philosophy. Bring questions to The Huddle.</p>
           <div style={{ marginTop: 'auto' }}>
             <p style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 13, color: '#fff', margin: '0 0 6px' }}>42 of 50 opened</p>
             <div style={{ width: '100%', height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.2)', overflow: 'hidden' }}>
@@ -411,22 +566,12 @@ export default function DocumentsPage() {
             </div>
           </div>
         </div>
-
-        {/* Card 3 */}
         <div style={{ flex: 1, background: C.phaseBg, border: `1px solid ${C.border}`, borderRadius: 5, padding: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <p style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em', margin: 0 }}>
-            LATEST ISSUE · FAMILIES
-          </p>
-          <p style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 22, color: C.brand, textTransform: 'uppercase', margin: 0, lineHeight: 1.1 }}>
-            THE LUDO MECHANICAL MINUTE
-          </p>
-          <p style={{ fontSize: 12, color: C.sub, margin: 0 }}>
-            Issue [#] · weekly newsletter, published Sundays at 8 PM.
-          </p>
+          <p style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em', margin: 0 }}>LATEST ISSUE · FAMILIES</p>
+          <p style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 22, color: C.brand, textTransform: 'uppercase', margin: 0, lineHeight: 1.1 }}>THE LUDO MECHANICAL MINUTE</p>
+          <p style={{ fontSize: 12, color: C.sub, margin: 0 }}>Issue [#] · weekly newsletter, published Sundays at 8 PM.</p>
           <div style={{ marginTop: 'auto' }}>
-            <span style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 11, color: C.brand, textDecoration: 'underline', cursor: 'pointer' }}>
-              READ ISSUE
-            </span>
+            <span style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 11, color: C.brand, textDecoration: 'underline', cursor: 'pointer' }}>READ ISSUE</span>
           </div>
         </div>
       </div>
@@ -436,11 +581,7 @@ export default function DocumentsPage() {
 
         {/* Left sidebar */}
         <div style={{ width: 180, flexShrink: 0 }}>
-
-          {/* Category */}
-          <p style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6, marginTop: 0 }}>
-            CATEGORY
-          </p>
+          <p style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6, marginTop: 0 }}>CATEGORY</p>
           {CATS.map(cat => {
             const active = catFilter === cat
             const count = catCounts[cat] ?? 0
@@ -452,8 +593,7 @@ export default function DocumentsPage() {
                 style={{
                   display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                   padding: '5px 8px', borderRadius: 3, cursor: 'pointer', marginBottom: 1,
-                  background: active ? C.brand : 'transparent',
-                  color: active ? '#fff' : C.sub,
+                  background: active ? C.brand : 'transparent', color: active ? '#fff' : C.sub,
                 }}
                 onMouseEnter={e => { if (!active) (e.currentTarget as HTMLDivElement).style.background = C.phaseBg }}
                 onMouseLeave={e => { if (!active) (e.currentTarget as HTMLDivElement).style.background = 'transparent' }}
@@ -464,10 +604,7 @@ export default function DocumentsPage() {
             )
           })}
 
-          {/* Audience */}
-          <p style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6, marginTop: 20 }}>
-            WHO IT IS FOR
-          </p>
+          <p style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6, marginTop: 20 }}>WHO IT IS FOR</p>
           {AUDIENCES.map(aud => {
             const active = audienceFilter === aud
             return (
@@ -476,8 +613,7 @@ export default function DocumentsPage() {
                 onClick={() => setAudienceFilter(aud)}
                 style={{
                   padding: '5px 8px', borderRadius: 3, cursor: 'pointer', marginBottom: 1,
-                  background: active ? C.brand : 'transparent',
-                  color: active ? '#fff' : C.sub,
+                  background: active ? C.brand : 'transparent', color: active ? '#fff' : C.sub,
                 }}
                 onMouseEnter={e => { if (!active) (e.currentTarget as HTMLDivElement).style.background = C.phaseBg }}
                 onMouseLeave={e => { if (!active) (e.currentTarget as HTMLDivElement).style.background = 'transparent' }}
@@ -487,29 +623,19 @@ export default function DocumentsPage() {
             )
           })}
 
-          {/* Recently updated */}
-          {recentlyUpdated.length > 0 && (
+          {recentlyUpdated.length > 0 ? (
             <>
-              <p style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6, marginTop: 20 }}>
-                RECENTLY ADDED
-              </p>
+              <p style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6, marginTop: 20 }}>RECENTLY ADDED</p>
               {recentlyUpdated.map(r => (
-                <div
-                  key={r.id}
-                  onClick={() => openDoc(r)}
-                  style={{ marginBottom: 8, cursor: r.url ? 'pointer' : 'default' }}
-                >
+                <div key={r.id} onClick={() => openDoc(r)} style={{ marginBottom: 8, cursor: 'pointer' }}>
                   <p style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 12, color: C.text, margin: '0 0 1px' }}>{r.title}</p>
                   <p style={{ fontSize: 10, color: C.muted, margin: 0 }}>{r.date}</p>
                 </div>
               ))}
             </>
-          )}
-          {recentlyUpdated.length === 0 && (
+          ) : (
             <>
-              <p style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6, marginTop: 20 }}>
-                RECENTLY UPDATED
-              </p>
+              <p style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6, marginTop: 20 }}>RECENTLY UPDATED</p>
               {[
                 { name: 'Scout · [OPPONENT]', date: 'Today' },
                 { name: 'Offensive Philosophy', date: 'Nov 24' },
@@ -531,17 +657,14 @@ export default function DocumentsPage() {
               {catFilter === 'All' ? 'ALL DOCUMENTS' : catFilter.toUpperCase()}
             </span>
             <span style={{ fontSize: 12, color: C.muted }}>
-              {filtered.length} document{filtered.length !== 1 ? 's' : ''}
-              {search && <span> matching "{search}"</span>}
+              {filtered.length} document{filtered.length !== 1 ? 's' : ''}{search && ` matching "${search}"`}
             </span>
           </div>
 
           {filtered.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '48px 0', color: C.muted }}>
               <p style={{ fontFamily: HDG_FONT, fontSize: 16, textTransform: 'uppercase', margin: '0 0 8px' }}>No documents found</p>
-              <p style={{ fontSize: 12 }}>
-                {search ? `No results for "${search}"` : 'No documents in this category yet.'}
-              </p>
+              <p style={{ fontSize: 12 }}>{search ? `No results for "${search}"` : 'No documents in this category yet.'}</p>
             </div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
@@ -551,57 +674,46 @@ export default function DocumentsPage() {
                   onClick={() => openDoc(doc)}
                   style={{
                     background: C.card, border: `1px solid ${C.border}`, borderRadius: 5,
-                    padding: 14, cursor: doc.url ? 'pointer' : 'default',
-                    display: 'flex', flexDirection: 'column',
-                    transition: 'box-shadow 0.15s',
+                    padding: 14, cursor: (doc.url || doc.hasLocalFile) ? 'pointer' : 'default',
+                    display: 'flex', flexDirection: 'column', transition: 'box-shadow 0.15s',
                     position: 'relative',
                   }}
                   onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)' }}
                   onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.boxShadow = 'none' }}
                 >
-                  {/* Uploaded indicator dot */}
                   {doc.isUploaded && (
-                    <div style={{
-                      position: 'absolute', top: 8, right: 8, width: 6, height: 6,
-                      borderRadius: '50%', background: '#10B981',
-                    }} title="Uploaded document" />
+                    <div style={{ position: 'absolute', top: 8, right: 8, width: 6, height: 6, borderRadius: '50%', background: '#10B981' }} title="Uploaded document" />
                   )}
 
-                  {/* Top row */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 4 }}>
-                    <span style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-                      {doc.category}
-                    </span>
-                    <span style={{ border: `1px solid ${C.border}`, borderRadius: 2, padding: '1px 6px', fontFamily: HDG_FONT, fontSize: 9, color: C.sub, whiteSpace: 'nowrap' }}>
-                      {doc.format}
-                    </span>
+                    <span style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.08em' }}>{doc.category}</span>
+                    <span style={{ border: `1px solid ${C.border}`, borderRadius: 2, padding: '1px 6px', fontFamily: HDG_FONT, fontSize: 9, color: C.sub, whiteSpace: 'nowrap' }}>{doc.format}</span>
                   </div>
 
-                  {/* Title */}
                   <p style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 16, color: C.text, textTransform: 'uppercase', marginTop: 6, marginBottom: 0, lineHeight: 1.2 }}>
                     {doc.title}
                   </p>
 
-                  {/* Description */}
                   <p style={{ fontSize: 11, color: C.sub, marginTop: 4, marginBottom: 0, lineHeight: 1.4 }}>
-                    {doc.description || ' '}
+                    {doc.description || (doc.fileName ? doc.fileName : ' ')}
                   </p>
 
-                  {/* Bottom */}
+                  {doc.fileSize && (
+                    <p style={{ fontSize: 10, color: C.muted, margin: '2px 0 0' }}>{fmtBytes(doc.fileSize)}</p>
+                  )}
+
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto', paddingTop: 10, flexWrap: 'wrap' }}>
                     {audienceBadge(doc.audience)}
                     <span style={{ fontSize: 10, color: C.muted }}>{doc.author}</span>
                     <span style={{ fontSize: 10, color: C.muted }}>· {doc.date}</span>
                   </div>
 
-                  {/* Delete button for uploaded docs */}
                   {doc.isUploaded && (
                     <button
                       onClick={e => { e.stopPropagation(); handleDeleteDoc(doc.id) }}
                       style={{
-                        position: 'absolute', bottom: 8, right: 8,
-                        background: 'none', border: 'none', cursor: 'pointer',
-                        fontFamily: HDG_FONT, fontSize: 9, color: C.muted,
+                        position: 'absolute', bottom: 8, right: 8, background: 'none', border: 'none',
+                        cursor: 'pointer', fontFamily: HDG_FONT, fontSize: 9, color: C.muted,
                         textTransform: 'uppercase', letterSpacing: '0.05em', padding: 2,
                       }}
                       onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = C.brand }}
