@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
 import { useTeamPractice, PRACTICE_LEVEL_INFO } from '../hooks/useTeamPractice'
@@ -218,55 +218,140 @@ function HexShotChart() {
   )
 }
 
-// ─── Practice Plan for Today ──────────────────────────────────────────────────
+// ─── Shared IDB helpers (mirror of DocumentsPage) ────────────────────────────
+const _IDB_NAME  = 'ludo_docs_db'
+const _IDB_STORE = 'files'
+const _LS_KEY    = 'ludo_uploaded_docs'
+
+function _openIDB(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(_IDB_NAME, 1)
+    req.onupgradeneeded = () => req.result.createObjectStore(_IDB_STORE)
+    req.onsuccess = () => resolve(req.result)
+    req.onerror   = () => reject(req.error)
+  })
+}
+
+async function _getFileFromIDB(id: string): Promise<{ buffer: ArrayBuffer; type: string; name: string } | null> {
+  const db = await _openIDB()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(_IDB_STORE, 'readonly')
+    const req = tx.objectStore(_IDB_STORE).get(id)
+    req.onsuccess = () => resolve(req.result ?? null)
+    req.onerror   = () => reject(req.error)
+  })
+}
+
+interface UploadedDoc {
+  id: number | string
+  category: string
+  title: string
+  description: string
+  date: string
+  author: string
+  format: string
+  url?: string
+  hasLocalFile?: boolean
+  fileName?: string
+}
+
+async function _openDoc(doc: UploadedDoc) {
+  if (doc.hasLocalFile) {
+    try {
+      const stored = await _getFileFromIDB(String(doc.id))
+      if (stored) {
+        const blob = new Blob([stored.buffer], { type: stored.type || 'application/octet-stream' })
+        const url  = URL.createObjectURL(blob)
+        window.open(url, '_blank')
+        setTimeout(() => URL.revokeObjectURL(url), 60000)
+      }
+    } catch (e) { console.error('Could not open practice plan', e) }
+  } else if (doc.url) {
+    window.open(doc.url, '_blank', 'noopener,noreferrer')
+  }
+}
+
+// ─── Practice Plans panel ─────────────────────────────────────────────────────
 function PracticePlanToday() {
-  const blocks = [
-    { time: '3:45', dur: '30 min', label: 'LIFT · EXPLODE GROUP',    note: 'TeamBuildr · Coach Holleran',     color: '#16A34A' },
-    { time: '4:30', dur: '15 min', label: 'DYNAMIC WARM-UP',          note: 'Full team together',              color: '#6B7280' },
-    { time: '4:45', dur: '20 min', label: 'SKILL WORK · 3 STATIONS',  note: 'Shooting · Ball handling · Post', color: C.brand   },
-    { time: '5:05', dur: '30 min', label: 'SCOUT BREAKDOWN',          note: 'Opp G scouting + walk-through',  color: '#00142D' },
-    { time: '5:35', dur: '40 min', label: 'LIVE 5-ON-5',              note: 'Garnet vs Grey · full court',    color: C.brand   },
-    { time: '6:15', dur: '10 min', label: 'THE HUDDLE',               note: 'Daily Vitamins · close out',     color: '#D97706' },
-  ]
-  return (
-    <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '14px 16px', marginTop: 12 }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
-        <div>
-          <div style={{ fontFamily: HDG_FONT, fontSize: 8, letterSpacing: '0.12em', color: C.muted, textTransform: 'uppercase', marginBottom: 2 }}>
-            NOV 28 · SATURDAY · YELLOW PRACTICE
-          </div>
-          <span style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 700, color: C.brand, textTransform: 'uppercase' }}>
-            Practice Plan · Today
-          </span>
+  const [plans, setPlans] = useState<UploadedDoc[]>([])
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(_LS_KEY)
+      if (raw) {
+        const all: UploadedDoc[] = JSON.parse(raw)
+        const pp = all.filter(d => d.category === 'Practice Plans')
+        // most recent first
+        pp.sort((a, b) => String(b.id).localeCompare(String(a.id)))
+        setPlans(pp)
+      }
+    } catch { /* localStorage unavailable */ }
+  }, [])
+
+  if (plans.length === 0) {
+    return (
+      <div style={{ background: C.phaseBg, border: `1px dashed ${C.border}`, borderRadius: 5, padding: '14px 16px', marginTop: 12, textAlign: 'center' }}>
+        <div style={{ fontFamily: HDG_FONT, fontSize: 11, fontWeight: 700, color: C.muted, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+          No Practice Plans Uploaded
         </div>
-        <button style={{
-          fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, letterSpacing: '0.08em',
-          textTransform: 'uppercase', border: `1px solid ${C.brand}`, color: C.brand,
-          background: 'transparent', padding: '5px 12px', borderRadius: 3, cursor: 'pointer',
-        }}>Open PDF</button>
+        <div style={{ fontSize: 10, color: C.muted, marginTop: 4 }}>
+          Upload plans in Documents → Practice Plans to see them here
+        </div>
       </div>
-      <div style={{ background: '#FEF3C7', border: '1px solid #FDE68A', borderRadius: 3, padding: '6px 10px', marginBottom: 10 }}>
-        <span style={{ fontFamily: HDG_FONT, fontSize: 9, fontWeight: 700, color: '#92400E', textTransform: 'uppercase', letterSpacing: '0.1em' }}>FOCUS TODAY:</span>
-        <span style={{ fontSize: 12, color: '#78350F', marginLeft: 8 }}>Defensive assignment + Opp G scout · keep energy high, yellow day</span>
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        {blocks.map((b, i) => (
-          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ width: 3, height: 32, background: b.color, borderRadius: 2, flexShrink: 0 }} />
-            <div style={{ width: 36, flexShrink: 0 }}>
-              <div style={{ fontFamily: NUM_FONT, fontWeight: 700, fontSize: 13, color: C.text, lineHeight: 1 }}>{b.time}</div>
-              <div style={{ fontSize: 9, color: C.muted }}>{b.dur}</div>
+    )
+  }
+
+  const newest = plans[0]
+  const rest   = plans.slice(1)
+
+  return (
+    <div style={{ marginTop: 12 }}>
+      {/* Featured plan */}
+      <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '14px 16px' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 8 }}>
+          <div>
+            <div style={{ fontFamily: HDG_FONT, fontSize: 8, letterSpacing: '0.12em', color: C.muted, textTransform: 'uppercase', marginBottom: 2 }}>
+              {newest.date} · {newest.author}
             </div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 12, color: C.text, textTransform: 'uppercase' }}>{b.label}</div>
-              <div style={{ fontSize: 10, color: C.sub }}>{b.note}</div>
+            <div style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 700, color: C.brand, textTransform: 'uppercase', lineHeight: 1.1 }}>
+              {newest.title}
             </div>
+            {newest.description && (
+              <div style={{ fontSize: 11, color: C.sub, marginTop: 4 }}>{newest.description}</div>
+            )}
           </div>
-        ))}
+          <button
+            onClick={() => _openDoc(newest)}
+            style={{
+              fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, letterSpacing: '0.08em',
+              textTransform: 'uppercase', border: `1px solid ${C.brand}`, color: C.brand,
+              background: 'transparent', padding: '5px 12px', borderRadius: 3, cursor: 'pointer',
+              flexShrink: 0, marginLeft: 10,
+            }}
+          >
+            Open
+          </button>
+        </div>
       </div>
-      <div style={{ marginTop: 10, fontSize: 9, fontFamily: HDG_FONT, color: C.muted, letterSpacing: '0.08em', textTransform: 'uppercase', textAlign: 'right' }}>
-        SAMPLE DATA · UPLOAD PLAN IN DOCUMENTS TO REPLACE
-      </div>
+
+      {/* Older plans */}
+      {rest.length > 0 && (
+        <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {rest.map(doc => (
+            <div key={String(doc.id)}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                       background: C.phaseBg, borderRadius: 4, padding: '8px 12px', cursor: 'pointer' }}
+              onClick={() => _openDoc(doc)}
+            >
+              <div>
+                <div style={{ fontFamily: HDG_FONT, fontSize: 11, fontWeight: 700, color: C.text, textTransform: 'uppercase' }}>{doc.title}</div>
+                <div style={{ fontSize: 9, color: C.muted }}>{doc.date} · {doc.author}</div>
+              </div>
+              <div style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.brand, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Open →</div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
