@@ -421,6 +421,90 @@ function getDayTypeFromEvents(events: GCalEvent[]): GCalDay['dayType'] {
   return null
 }
 
+// ── Upcoming Games strip ───────────────────────────────────────────────────
+
+function UpcomingGames({ events, todayStr, onSelect }: {
+  events: GCalEvent[]
+  todayStr: string
+  onSelect: (ev: GCalEvent) => void
+}) {
+  const games = useMemo(() => {
+    const seen = new Set<string>()
+    return events
+      .filter(e => e.type === 'Game' && e.date >= todayStr)
+      .sort((a, b) => `${a.date}${a.time ?? ''}`.localeCompare(`${b.date}${b.time ?? ''}`))
+      .filter(e => {
+        const key = `${e.date}|${e.summary}|${e.team}`
+        if (seen.has(key)) return false
+        seen.add(key); return true
+      })
+      .slice(0, 8)
+  }, [events, todayStr])
+
+  if (games.length === 0) return null
+
+  return (
+    <div style={{ marginTop: 20 }}>
+      <p style={{ fontFamily: HDG_FONT, fontSize: 10, color: C.muted, letterSpacing: '0.15em', textTransform: 'uppercase', margin: '0 0 10px' }}>
+        UPCOMING GAMES
+      </p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 10 }}>
+        {games.map((ev, i) => {
+          const d   = new Date(ev.date + 'T12:00:00')
+          const dow = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]
+          const mon = MONTH_NAMES[d.getMonth()].slice(0, 3)
+          const opp = ev.summary.replace(/^(Home|Away|Neutral) Game (vs|at)\s+/, '').replace(/\s*\(\w+\)$/, '')
+          const isHome = ev.site === 'Home'
+          const isAway = ev.site === 'Away'
+          const isVarsity = /varsity/i.test(ev.team)
+          const teamLabel = isVarsity ? 'V' : ev.team ? 'JV' : ''
+          return (
+            <div
+              key={i}
+              onClick={() => onSelect(ev)}
+              style={{
+                background: C.card, border: `1px solid ${C.border}`, borderRadius: 5,
+                padding: '12px 14px', cursor: 'pointer', position: 'relative', overflow: 'hidden',
+              }}
+            >
+              {/* left accent bar */}
+              <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, background: C.navy }} />
+              <div style={{ paddingLeft: 8 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4 }}>
+                  <span style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                    {dow} {mon} {d.getDate()}{ev.time ? ` · ${formatTime(ev.time)}` : ''}
+                  </span>
+                  {teamLabel && (
+                    <span style={{ fontFamily: HDG_FONT, fontSize: 8, color: '#fff', background: C.navy, padding: '1px 5px', borderRadius: 2, letterSpacing: '0.06em' }}>
+                      {teamLabel}
+                    </span>
+                  )}
+                </div>
+                <p style={{ fontFamily: HDG_FONT, fontSize: 14, fontWeight: 700, color: C.text, margin: '0 0 4px', lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {isHome ? 'vs' : isAway ? 'at' : 'vs'} {opp}
+                </p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{
+                    fontFamily: HDG_FONT, fontSize: 8, letterSpacing: '0.08em', textTransform: 'uppercase',
+                    padding: '1px 6px', borderRadius: 2,
+                    background: isHome ? '#DCFCE7' : isAway ? '#FEE2E2' : '#F3F4F6',
+                    color: isHome ? '#16A34A' : isAway ? C.brand : C.muted,
+                  }}>
+                    {isHome ? 'Home' : isAway ? 'Away' : ev.site || 'TBD'}
+                  </span>
+                  {ev.location && (
+                    <span style={{ fontSize: 10, color: C.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ev.location}</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 // ── Main component ─────────────────────────────────────────────────────────
 
 export default function CalendarPage() {
@@ -763,6 +847,9 @@ export default function CalendarPage() {
           )}
         </div>
       </div>
+
+      {/* ── Upcoming Games strip ── */}
+      <UpcomingGames events={events} todayStr={todayStr} onSelect={setSelectedEv} />
     </div>
   )
 }
