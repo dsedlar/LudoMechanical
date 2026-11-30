@@ -110,8 +110,10 @@ export interface PracticeStat {
   w: number; l: number
   // Skill development
   bay: number         // Baylor drill makes / 75
-  nftm: number        // non-live FT / 20
+  nftm: number        // FT drill makes / 20
   ninetyS: number     // 90-second drill makes / 20
+  vftm: number        // Clutch FT makes (virtual FT events)
+  vfta: number        // Clutch FT attempts (virtual FT events)
   // Session quality / conditioning
   practiceLevel?: number    // 1–5
   effortRating?: number     // 1–10

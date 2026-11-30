@@ -57,6 +57,8 @@ function rowToPracticeStat(row: any): PracticeStat {
     bay:              row.bay ?? 0,
     nftm:             row.nftm ?? 0,
     ninetyS:          row.ninety_s ?? 0,
+    vftm:             row.vftm ?? 0,
+    vfta:             row.vfta ?? 0,
     practiceLevel:    row.practice_level ?? undefined,
     effortRating:     row.effort_rating ?? undefined,
     sprintTimeSec:    row.sprint_time_sec ?? undefined,

@@ -538,7 +538,9 @@ function PlayerPracticeDetailModal({ playerId, players, practiceSessions, onClos
     bay: acc.bay + (s.bay ?? 0),
     nftm: acc.nftm + (s.nftm ?? 0),
     ninetyS: acc.ninetyS + (s.ninetyS ?? 0),
-  }), { pts:0, fgm:0, fga:0, fgm3:0, fga3:0, ftm:0, fta:0, oreb:0, dreb:0, ast:0, stl:0, blk:0, to:0, charges:0, w:0, l:0, bay:0, nftm:0, ninetyS:0 })
+    vftm: acc.vftm + (s.vftm ?? 0),
+    vfta: acc.vfta + (s.vfta ?? 0),
+  }), { pts:0, fgm:0, fga:0, fgm3:0, fga3:0, ftm:0, fta:0, oreb:0, dreb:0, ast:0, stl:0, blk:0, to:0, charges:0, w:0, l:0, bay:0, nftm:0, ninetyS:0, vftm:0, vfta:0 })
 
   const n = playerSessions.length
   const avgPts   = n > 0 ? totals.pts   / n : 0
@@ -765,6 +767,7 @@ export default function PracticeStatsPage() {
   const bayRows    = allStats.filter(s => (s.bay     ?? 0) > 0)
   const ninetyRows = allStats.filter(s => (s.ninetyS ?? 0) > 0)
   const nftmRows   = allStats.filter(s => (s.nftm    ?? 0) > 0)
+  const vftRows    = allStats.filter(s => (s.vfta    ?? 0) > 0)
   const t3Rows     = allStats.filter(s => (s.t3fga   ?? 0) > 0)
   const ftRows     = allStats.filter(s => (s.fta     ?? 0) > 0)
 
@@ -774,6 +777,9 @@ export default function PracticeStatsPage() {
   const bayBest   = bayRows.length    > 0 ? Math.max(...bayRows.map(r    => r.bay     ?? 0)) : 0
   const nsBest    = ninetyRows.length > 0 ? Math.max(...ninetyRows.map(r => r.ninetyS ?? 0)) : 0
   const nftmBest  = nftmRows.length   > 0 ? Math.max(...nftmRows.map(r   => r.nftm    ?? 0)) : 0
+  const vftMakes  = vftRows.reduce((a, r) => a + (r.vftm ?? 0), 0)
+  const vftAtt    = vftRows.reduce((a, r) => a + (r.vfta ?? 0), 0)
+  const vftPct    = vftAtt > 0 ? vftMakes / vftAtt : 0
 
   const ftSumMakes = ftRows.reduce((a, r) => a + (r.ftm ?? 0), 0)
   const ftSumAtt   = ftRows.reduce((a, r) => a + (r.fta ?? 0), 0)
@@ -820,7 +826,7 @@ export default function PracticeStatsPage() {
     wins: number; losses: number; sessCount: number
     fgm: number; fga: number; fgm3: number; fga3: number; ftm: number; fta: number
     pts: number; oreb: number; dreb: number; ast: number; stl: number; blk: number; to: number
-    charges: number; nftm: number
+    charges: number; nftm: number; vftm: number; vfta: number
   }
 
   const playerRows = useMemo<PlayerRow[]>(() => {
@@ -839,7 +845,7 @@ export default function PracticeStatsPage() {
             ftm: s.ftm ?? 0, fta: s.fta ?? 0,
             pts: s.pts ?? 0, oreb: s.oreb ?? 0, dreb: s.dreb ?? 0,
             ast: s.ast ?? 0, stl: s.stl ?? 0, blk: s.blk ?? 0, to: s.to ?? 0,
-            charges: s.charges ?? 0, nftm: s.nftm ?? 0,
+            charges: s.charges ?? 0, nftm: s.nftm ?? 0, vftm: s.vftm ?? 0, vfta: s.vfta ?? 0,
           })
         } else {
           existing.wins    += s.w ?? 0
@@ -853,6 +859,7 @@ export default function PracticeStatsPage() {
           existing.stl  += s.stl  ?? 0; existing.blk  += s.blk  ?? 0
           existing.to   += s.to   ?? 0; existing.charges += s.charges ?? 0
           existing.nftm += s.nftm ?? 0
+          existing.vftm += s.vftm ?? 0; existing.vfta += s.vfta ?? 0
         }
       }
     }
@@ -879,7 +886,7 @@ export default function PracticeStatsPage() {
   const colGetters: Record<string, (r: PlayerRow) => number> = {
     num: r => Number(r.number), name: _r => 0, wl: r => r.wins - r.losses,
     efg: rowEfg, fg3: rowFg3, ft: rowFt, ts: rowTs, pps: rowPps,
-    top: rowTop, rep: rowRep, nftm: r => r.nftm, per: rowPer, cp: rowCp,
+    top: rowTop, rep: rowRep, nftm: r => r.vfta > 0 ? r.vftm / r.vfta : -1, per: rowPer, cp: rowCp,
   }
 
   const sortedRows = useMemo(() => {
@@ -1256,7 +1263,7 @@ export default function PracticeStatsPage() {
                         <DrillStat label="Team FT%"  value={pct(teamFtPct)}              trend="same" />
                         <DrillStat label="Avg Makes" value={fmt(ftAvgMakes, 1)}          trend="same" />
                         <DrillStat label="Avg Att"   value={fmt(ftAvgAtt, 1)}            trend="same" />
-                        <DrillStat label="Clutch FT" value={nftmRows.length > 0 ? pct(nftmAvg / 20) : '—'} trend="same" />
+                        <DrillStat label="Clutch FT" value={vftAtt > 0 ? pct(vftPct) : '—'} trend="same" />
                       </div>
                     ) : (
                       <div style={{ fontSize: 11, color: C.muted, fontFamily: HDG_FONT, letterSpacing: '0.06em' }}>NO DATA YET · LOG FTM/FTA</div>
@@ -1394,7 +1401,7 @@ export default function PracticeStatsPage() {
                         <td style={tdS}>{pps >= 0 ? fmt(pps, 2) : '—'}</td>
                         <td style={tdS}>{fmt(top, 1)}</td>
                         <td style={tdS}>{fmt(rep, 1)}</td>
-                        <td style={tdS}>{r.nftm > 0 ? `${(r.nftm / r.sessCount).toFixed(1)}/20` : '—'}</td>
+                        <td style={tdS}>{r.vfta > 0 ? pct(r.vftm / r.vfta) : '—'}</td>
                         <td style={{ ...tdS, color: perColor(per) }}>{fmt(per, 1)}</td>
                         <td style={{ ...tdS, color: C.brand, fontWeight: 900 }}>{fmt(cp, 1)}</td>
                       </tr>
