@@ -331,10 +331,17 @@ function getDayTypeFromEvents(events: GCalEvent[]): GCalDay['dayType'] {
 // ── Main component ─────────────────────────────────────────────────────────
 
 export default function CalendarPage() {
-  const { events, isLoading, error, fetchedAt } = useGCalendar()
+  const { events, isLoading, error, fetchedAt, reload } = useGCalendar()
   const [viewMode,    setViewMode]    = useState<'MONTH' | 'LIST'>('MONTH')
   const [teamFilter,  setTeamFilter]  = useState<TeamFilter>('ALL')
   const [selectedEv,  setSelectedEv]  = useState<GCalEvent | null>(null)
+  const [isSyncing,   setIsSyncing]   = useState(false)
+
+  async function syncNow() {
+    setIsSyncing(true)
+    await reload(true)
+    setIsSyncing(false)
+  }
 
   const today    = new Date()
   const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`
@@ -377,9 +384,12 @@ export default function CalendarPage() {
   }, [events, teamFilter])
 
   if (isLoading) return (
-    <div style={{ background: C.cream, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <span style={{ fontFamily: HDG_FONT, fontSize: 14, color: C.muted, letterSpacing: '0.1em' }}>LOADING CALENDAR…</span>
-    </div>
+    <>
+      <style>{`@keyframes spin { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }`}</style>
+      <div style={{ background: C.cream, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span style={{ fontFamily: HDG_FONT, fontSize: 14, color: C.muted, letterSpacing: '0.1em' }}>LOADING CALENDAR…</span>
+      </div>
+    </>
   )
 
   if (error) return (
@@ -390,6 +400,7 @@ export default function CalendarPage() {
 
   return (
     <div style={{ background: C.cream, fontFamily: "'Instrument Sans', sans-serif", minHeight: '100vh', padding: '0 20px 32px' }}>
+      <style>{`@keyframes spin { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }`}</style>
 
       {selectedEv && <EventModal ev={selectedEv} onClose={() => setSelectedEv(null)} />}
 
@@ -525,6 +536,47 @@ export default function CalendarPage() {
 
         {/* Sidebar */}
         <div style={{ width: 280, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+
+          {/* Action buttons */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <button
+              onClick={syncNow}
+              disabled={isSyncing}
+              style={{
+                width: '100%', padding: '10px 0',
+                background: isSyncing ? '#E5E7EB' : C.brand,
+                color: isSyncing ? C.muted : '#fff',
+                border: 'none', borderRadius: 4, cursor: isSyncing ? 'default' : 'pointer',
+                fontFamily: HDG_FONT, fontSize: 11, letterSpacing: '0.1em',
+                textTransform: 'uppercase', fontWeight: 700,
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+              }}
+            >
+              {isSyncing ? (
+                <>
+                  <span style={{ display: 'inline-block', animation: 'spin 1s linear infinite', fontSize: 13 }}>&#8635;</span>
+                  SYNCING…
+                </>
+              ) : (
+                <>↻ Sync Now</>
+              )}
+            </button>
+            <a
+              href="https://calendar.google.com/calendar/u/0?cid=Y184ZTIyMTM3NWM1YWFkMTZlMTg0YmU2ZTYwOWU1NWJlNzJlYTVhNmM2NzRhMmEwMGViNmE0YmI0OTkyNTFhN2Q1QGdyb3VwLmNhbGVuZGFyLmdvb2dsZS5jb20"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'block', width: '100%', padding: '10px 0', boxSizing: 'border-box',
+                background: C.card, color: C.sub,
+                border: `1px solid ${C.border}`, borderRadius: 4,
+                fontFamily: HDG_FONT, fontSize: 11, letterSpacing: '0.1em',
+                textTransform: 'uppercase', fontWeight: 700, textDecoration: 'none',
+                textAlign: 'center',
+              }}
+            >
+              + Subscribe to Calendar
+            </a>
+          </div>
 
           {/* Season to date */}
           <div style={{ background: C.dark, borderRadius: 5, padding: 16 }}>

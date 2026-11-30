@@ -88,7 +88,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
     if (!r.ok) throw new Error(`Google Calendar fetch failed: ${r.status}`)
     const ics = await r.text()
     const events = parseIcal(ics)
-    res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate')
+    res.setHeader('Cache-Control', 's-maxage=900, stale-while-revalidate')
     res.setHeader('Access-Control-Allow-Origin', '*')
     res.json({ events, fetchedAt: new Date().toISOString() })
   } catch (err: any) {

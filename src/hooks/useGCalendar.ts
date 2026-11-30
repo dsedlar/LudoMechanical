@@ -137,11 +137,12 @@ export function useGCalendar() {
   const [fetchedAt, setFetchedAt] = useState<string | null>(null)
   const [error, setError]       = useState<string | null>(null)
 
-  async function load() {
+  async function load(forceFresh = false) {
     setLoading(true)
     setError(null)
     try {
-      const r = await fetch('/api/calendar')
+      const url = forceFresh ? `/api/calendar?_t=${Date.now()}` : '/api/calendar'
+      const r = await fetch(url)
       if (!r.ok) throw new Error(`HTTP ${r.status}`)
       const data = await r.json()
       setEvents(data.events ?? [])
