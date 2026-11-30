@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import {
   useGCalendar, buildMonthGrid, filterDayEvents,
   type GCalDay, type GCalEvent, type TeamFilter,
@@ -14,14 +14,14 @@ const HDG_FONT = "'Oswald', sans-serif"
 const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December']
 
-// ── Chip helpers ───────────────────────────────────────────────────────────
+// ── Helpers ────────────────────────────────────────────────────────────────
 
-function chipStyle(bg: string, color: string, border?: string): React.CSSProperties {
+function chipStyle(bg: string, color: string): React.CSSProperties {
   return {
     fontFamily: HDG_FONT, fontSize: 9, padding: '1px 5px', borderRadius: 2,
     letterSpacing: '0.04em', display: 'block', whiteSpace: 'nowrap' as const,
     overflow: 'hidden', textOverflow: 'ellipsis',
-    background: bg, color, border: border ?? 'none',
+    background: bg, color, border: 'none',
   }
 }
 
@@ -33,13 +33,110 @@ function formatTime(t: string | null): string {
   return m === 0 ? `${h12} ${ampm}` : `${h12}:${String(m).padStart(2,'0')} ${ampm}`
 }
 
-function EventChip({ ev, col = 0 }: { ev: GCalEvent; col?: number }) {
+// ── Event detail modal ─────────────────────────────────────────────────────
+
+function typeAccent(type: string, summary: string): string {
+  if (type === 'Game') return C.navy
+  if (type === 'Postseason' || type === 'Tournament') return '#7C3AED'
+  if (/huddle/i.test(summary)) return C.brand
+  if (type === 'Varsity Practice') return C.brand
+  if (type === 'JV Practice') return C.sub
+  return C.sub
+}
+
+function EventModal({ ev, onClose }: { ev: GCalEvent; onClose: () => void }) {
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [onClose])
+
+  const d = new Date(ev.date + 'T12:00:00')
+  const dow = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()]
+  const mon = MONTH_NAMES[d.getMonth()]
+  const dateLabel = `${dow}, ${mon} ${d.getDate()}, ${d.getFullYear()}`
+  const accent = typeAccent(ev.type, ev.summary)
+  const isGame = ev.type === 'Game'
+  const opp    = isGame ? ev.summary.replace(/^(Home|Away|Neutral) Game (vs|at)\s+/, '').replace(/\s*\(\w+\)$/, '') : ''
+  const title  = isGame ? `${ev.site === 'Home' ? 'vs' : 'at'} ${opp}` : ev.summary
+
+  const rows: { label: string; value: string }[] = []
+  if (ev._spanPos && ev._spanPos !== 'solo' && ev.endDate) {
+    const endD = new Date(ev.endDate + 'T12:00:00')
+    endD.setDate(endD.getDate() - 1)
+    rows.push({ label: 'Dates', value: `${mon} ${d.getDate()} – ${MONTH_NAMES[endD.getMonth()]} ${endD.getDate()}` })
+  }
+  if (ev.time) {
+    rows.push({ label: 'Time', value: formatTime(ev.time) + (ev.endTime ? ` – ${formatTime(ev.endTime)}` : '') })
+  }
+  if (ev.type && ev.type !== 'School Calendar') rows.push({ label: 'Type', value: ev.type })
+  if (ev.team)     rows.push({ label: 'Team',     value: ev.team })
+  if (ev.site)     rows.push({ label: 'Site',     value: ev.site })
+  if (ev.location) rows.push({ label: 'Location', value: ev.location })
+  if (ev.rpe)      rows.push({ label: 'RPE Day',  value: ev.rpe })
+  if (ev.note)     rows.push({ label: 'Note',     value: ev.note })
+
+  return (
+    <div
+      onClick={onClose}
+      style={{
+        position: 'fixed', inset: 0, zIndex: 1000,
+        background: 'rgba(0,0,0,0.35)', backdropFilter: 'blur(2px)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
+      }}
+    >
+      <div
+        onClick={e => e.stopPropagation()}
+        style={{
+          background: C.card, borderRadius: 8, width: '100%', maxWidth: 380,
+          boxShadow: '0 20px 60px rgba(0,0,0,0.25)', overflow: 'hidden',
+        }}
+      >
+        <div style={{ height: 4, background: accent }} />
+        <div style={{ padding: '20px 20px 24px' }}>
+          <p style={{ fontFamily: HDG_FONT, fontSize: 10, color: C.muted, letterSpacing: '0.1em', textTransform: 'uppercase', margin: '0 0 4px' }}>
+            {dateLabel}
+          </p>
+          <h2 style={{ fontFamily: HDG_FONT, fontSize: 22, fontWeight: 700, color: C.text, margin: '0 0 16px', lineHeight: 1.2 }}>
+            {title}
+          </h2>
+          {rows.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
+              {rows.map(r => (
+                <div key={r.label} style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                  <span style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.08em', textTransform: 'uppercase', minWidth: 60, paddingTop: 2 }}>
+                    {r.label}
+                  </span>
+                  <span style={{ fontSize: 13, color: C.text, lineHeight: 1.4, flex: 1 }}>{r.value}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          <button
+            onClick={onClose}
+            style={{
+              width: '100%', padding: '10px', background: C.cream,
+              border: `1px solid ${C.border}`, borderRadius: 4,
+              fontFamily: HDG_FONT, fontSize: 11, letterSpacing: '0.08em',
+              textTransform: 'uppercase', color: C.sub, cursor: 'pointer',
+            }}
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ── Event chips ────────────────────────────────────────────────────────────
+
+function chipInner(ev: GCalEvent, col: number): React.ReactNode {
   const timeStr = ev.time ? ` · ${formatTime(ev.time)}` : ''
   const { summary, type, team, site } = ev
 
-  if (type === 'RPE Day') return null // shown as badge, not chip
+  if (type === 'RPE Day') return null
 
-  // Multi-day all-day band (Thanksgiving Break, Christmas Break, Tournaments, etc.)
   const spanPos = ev._spanPos
   if (spanPos && spanPos !== 'solo') {
     const isRowStart = spanPos === 'start' || col === 0
@@ -50,20 +147,11 @@ function EventChip({ ev, col = 0 }: { ev: GCalEvent; col?: number }) {
     const color = isBreak ? C.sub : type === 'Tournament' ? '#1E40AF' : C.text
     return (
       <span style={{
-        display: 'block',
-        background: bg,
-        color,
-        fontFamily: HDG_FONT,
-        fontSize: 9,
-        fontStyle: isBreak ? 'italic' : 'normal',
-        letterSpacing: '0.03em',
-        padding: '2px 5px',
+        display: 'block', background: bg, color, fontFamily: HDG_FONT, fontSize: 9,
+        fontStyle: isBreak ? 'italic' : 'normal', letterSpacing: '0.03em', padding: '2px 5px',
         borderRadius: `${hasLeft ? 2 : 0}px ${hasRight ? 2 : 0}px ${hasRight ? 2 : 0}px ${hasLeft ? 2 : 0}px`,
-        marginLeft:  hasLeft  ? 0 : -6,
-        marginRight: hasRight ? 0 : -6,
-        whiteSpace: 'nowrap',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
+        marginLeft: hasLeft ? 0 : -6, marginRight: hasRight ? 0 : -6,
+        whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
       }}>
         {isRowStart ? summary : ' '}
       </span>
@@ -73,57 +161,49 @@ function EventChip({ ev, col = 0 }: { ev: GCalEvent; col?: number }) {
   if (type === 'Game') {
     const teamLabel = team ? ` (${team === 'Varsity' ? 'V' : team === 'JV' ? 'JV' : team})` : ''
     const siteLabel = site === 'Home' ? 'vs' : site === 'Away' ? 'at' : 'vs'
-    // "Home Game vs X" or "Away Game at X" → extract opponent
     const opp = summary.replace(/^(Home|Away|Neutral) Game (vs|at)\s+/, '').replace(/\s*\(\w+\)$/, '')
     return <span style={chipStyle(C.navy, '#fff')}>{siteLabel} {opp}{teamLabel}{timeStr}</span>
   }
-
-  if (type === 'Varsity Practice' || summary.toLowerCase().includes('varsity practice')) {
+  if (type === 'Varsity Practice' || summary.toLowerCase().includes('varsity practice'))
     return <span style={chipStyle('#FEE2E2', C.brand)}>Varsity{timeStr}</span>
-  }
-
-  if (type === 'JV Practice') {
+  if (type === 'JV Practice')
     return <span style={chipStyle('#EDE8DB', C.sub)}>JV{timeStr}</span>
-  }
-
-  if (type === 'Postseason') {
+  if (type === 'Postseason')
     return <span style={chipStyle('#7C3AED', '#fff')}>{summary}{timeStr}</span>
-  }
-
-  if (type === 'Tournament') {
+  if (type === 'Tournament')
     return <span style={chipStyle('#0369A1', '#fff')}>{summary}</span>
-  }
-
-  if (/film|lift|strength/i.test(summary)) {
+  if (/film|lift|strength/i.test(summary))
     return <span style={{ ...chipStyle('transparent', C.muted), padding: '1px 0', fontSize: 9 }}>{summary}{timeStr}</span>
-  }
-
-  if (/huddle|meeting|program meeting/i.test(summary)) {
+  if (/huddle|meeting|program meeting/i.test(summary))
     return <span style={chipStyle(C.brand, '#fff')}>The Huddle{timeStr}</span>
-  }
-
-  if (/skill|shooting workout|open gym/i.test(summary)) {
+  if (/skill|shooting workout|open gym/i.test(summary))
     return <span style={{ ...chipStyle('transparent', C.muted), padding: '1px 0', fontSize: 9 }}>{summary}{timeStr}</span>
-  }
-
-  if (type === 'Team Meeting') {
+  if (type === 'Team Meeting')
     return <span style={{ ...chipStyle('transparent', C.sub), padding: '1px 0', fontSize: 9 }}>{summary}{timeStr}</span>
-  }
-
-  if (type === 'Travel') {
+  if (type === 'Travel')
     return <span style={{ ...chipStyle('#F3F4F6', C.sub), fontSize: 9 }}>Depart{timeStr}</span>
-  }
-
-  if (type === 'School Calendar') {
+  if (type === 'School Calendar')
     return <span style={{ ...chipStyle('transparent', C.muted), fontStyle: 'italic', padding: '1px 0', fontSize: 9 }}>{summary}</span>
-  }
-
-  if (type === 'Program Event') {
+  if (type === 'Program Event')
     return <span style={chipStyle('#EDE8DB', C.text)}>{summary}{timeStr}</span>
-  }
-
   return <span style={{ ...chipStyle('transparent', C.muted), padding: '1px 0', fontSize: 9 }}>{summary}{timeStr}</span>
 }
+
+function EventChip({ ev, col = 0, onSelect }: { ev: GCalEvent; col?: number; onSelect?: (ev: GCalEvent) => void }) {
+  const inner = chipInner(ev, col)
+  if (!inner) return null
+  return (
+    <span
+      onClick={e => { e.stopPropagation(); onSelect?.(ev) }}
+      title={ev.summary}
+      style={{ display: 'contents', cursor: 'pointer' }}
+    >
+      {inner}
+    </span>
+  )
+}
+
+// ── Shared sub-components ──────────────────────────────────────────────────
 
 function DayTypeBadge({ dt }: { dt: GCalDay['dayType'] }) {
   if (!dt) return null
@@ -170,23 +250,20 @@ function computeSeasonStats(events: GCalEvent[], todayStr: string) {
   const games        = pastEvents.filter(e => e.type === 'Game' && /varsity/i.test(e.team)).length
   const liftSessions = pastEvents.filter(e => /lift|strength/i.test(e.summary)).length
   const huddles      = pastEvents.filter(e => /huddle/i.test(e.summary)).length
+  const redDays      = pastEvents.filter(e => e.type === 'RPE Day' && /red/i.test(e.summary)).length
+  const yellowDays   = pastEvents.filter(e => e.type === 'RPE Day' && /yellow/i.test(e.summary)).length
+  const greenDays    = pastEvents.filter(e => e.type === 'RPE Day' && /green/i.test(e.summary)).length
 
-  const redDays    = pastEvents.filter(e => e.type === 'RPE Day' && /red/i.test(e.summary)).length
-  const yellowDays = pastEvents.filter(e => e.type === 'RPE Day' && /yellow/i.test(e.summary)).length
-  const greenDays  = pastEvents.filter(e => e.type === 'RPE Day' && /green/i.test(e.summary)).length
-
-  const seasonStart  = firstPractice ?? todayStr
   const daysInSeason = firstPractice
     ? Math.floor((new Date(todayStr).getTime() - new Date(firstPractice).getTime()) / 86400000) + 1
     : 0
 
-  // Days until VISAA
   const visaa = events.find(e => /visaa/i.test(e.summary) && e.date > todayStr)
   const daysUntilVisaa = visaa
     ? Math.ceil((new Date(visaa.date).getTime() - new Date(todayStr).getTime()) / 86400000)
     : null
 
-  return { practices, games, liftSessions, huddles, redDays, yellowDays, greenDays, daysInSeason, daysUntilVisaa, seasonStart }
+  return { practices, games, liftSessions, huddles, redDays, yellowDays, greenDays, daysInSeason, daysUntilVisaa }
 }
 
 function computeNextUp(events: GCalEvent[], todayStr: string): GCalEvent[] {
@@ -194,8 +271,6 @@ function computeNextUp(events: GCalEvent[], todayStr: string): GCalEvent[] {
   const upcoming = events
     .filter(e => e.date >= todayStr && important.includes(e.type))
     .sort((a, b) => `${a.date}${a.time ?? ''}`.localeCompare(`${b.date}${b.time ?? ''}`))
-
-  // Deduplicate by date+summary
   const seen = new Set<string>()
   const deduped: GCalEvent[] = []
   for (const e of upcoming) {
@@ -208,7 +283,6 @@ function computeNextUp(events: GCalEvent[], todayStr: string): GCalEvent[] {
 function nextUpBarColor(ev: GCalEvent): string {
   if (ev.type === 'Game') return C.navy
   if (ev.type === 'Postseason' || ev.type === 'Tournament') return '#7C3AED'
-  if (/huddle/i.test(ev.summary)) return C.brand
   return C.brand
 }
 
@@ -233,15 +307,37 @@ function nextUpDetail(ev: GCalEvent): string {
   return parts.join(' · ')
 }
 
+function getDayTypeFromEvents(events: GCalEvent[]): GCalDay['dayType'] {
+  const hasGame = events.some(e => e.type === 'Game')
+  const rpeDay  = events.find(e => e.type === 'RPE Day')
+  const isOff   = events.some(e =>
+    e.type === 'School Calendar' && /break|no class|thanksgiving|christmas|closed/i.test(e.summary)
+  )
+  if (isOff) return 'OFF'
+  if (hasGame && rpeDay) {
+    if (/red/i.test(rpeDay.summary)) return 'RED'
+    if (/yellow/i.test(rpeDay.summary)) return 'YELLOW'
+    return 'GAME'
+  }
+  if (hasGame) return 'GAME'
+  if (rpeDay) {
+    if (/red/i.test(rpeDay.summary)) return 'RED'
+    if (/yellow/i.test(rpeDay.summary)) return 'YELLOW'
+    if (/green/i.test(rpeDay.summary)) return 'GREEN'
+  }
+  return null
+}
+
 // ── Main component ─────────────────────────────────────────────────────────
 
 export default function CalendarPage() {
   const { events, isLoading, error, fetchedAt } = useGCalendar()
-  const [viewMode, setViewMode]   = useState<'MONTH' | 'LIST'>('MONTH')
-  const [teamFilter, setTeamFilter] = useState<TeamFilter>('ALL')
+  const [viewMode,    setViewMode]    = useState<'MONTH' | 'LIST'>('MONTH')
+  const [teamFilter,  setTeamFilter]  = useState<TeamFilter>('ALL')
+  const [selectedEv,  setSelectedEv]  = useState<GCalEvent | null>(null)
 
-  const today = new Date()
-  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  const today    = new Date()
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`
 
   const [viewYear,  setViewYear]  = useState(() => today.getFullYear())
   const [viewMonth, setViewMonth] = useState(() => today.getMonth())
@@ -255,15 +351,11 @@ export default function CalendarPage() {
     else setViewMonth(m => m + 1)
   }
 
-  const cells = useMemo(
-    () => buildMonthGrid(viewYear, viewMonth, events),
-    [viewYear, viewMonth, events]
-  )
+  const cells  = useMemo(() => buildMonthGrid(viewYear, viewMonth, events), [viewYear, viewMonth, events])
+  const stats  = useMemo(() => computeSeasonStats(events, todayStr), [events, todayStr])
+  const nextUp = useMemo(() => computeNextUp(events, todayStr), [events, todayStr])
 
-  const stats   = useMemo(() => computeSeasonStats(events, todayStr), [events, todayStr])
-  const nextUp  = useMemo(() => computeNextUp(events, todayStr), [events, todayStr])
-
-  const totalRPE = stats.redDays + stats.yellowDays + stats.greenDays
+  const totalRPE  = stats.redDays + stats.yellowDays + stats.greenDays
   const fetchTime = fetchedAt
     ? new Date(fetchedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
     : null
@@ -298,6 +390,8 @@ export default function CalendarPage() {
 
   return (
     <div style={{ background: C.cream, fontFamily: "'Instrument Sans', sans-serif", minHeight: '100vh', padding: '0 20px 32px' }}>
+
+      {selectedEv && <EventModal ev={selectedEv} onClose={() => setSelectedEv(null)} />}
 
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '12px 0 8px' }}>
@@ -365,7 +459,7 @@ export default function CalendarPage() {
                         borderRight: col < 6 ? `1px solid ${C.border}` : 'none',
                         borderBottom: `1px solid ${C.border}`,
                         minHeight: 90, padding: 5, verticalAlign: 'top', overflow: 'hidden',
-                        outline: day.isToday ? `2px solid #D97706` : undefined,
+                        outline: day.isToday ? '2px solid #D97706' : undefined,
                         outlineOffset: day.isToday ? '-2px' : undefined,
                         opacity: day.isPast && !day.isToday ? 0.7 : 1,
                       }}>
@@ -376,7 +470,9 @@ export default function CalendarPage() {
                           <DayTypeBadge dt={day.dayType} />
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                          {visible.slice(0, 4).map((ev, i) => <EventChip key={i} ev={ev} col={col} />)}
+                          {visible.slice(0, 4).map((ev, i) => (
+                            <EventChip key={i} ev={ev} col={col} onSelect={setSelectedEv} />
+                          ))}
                           {visible.length > 4 && (
                             <span style={{ fontSize: 9, color: C.muted, fontFamily: HDG_FONT }}>+{visible.length - 4} more</span>
                           )}
@@ -390,10 +486,10 @@ export default function CalendarPage() {
               {/* Legend */}
               <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' as const, marginTop: 10, paddingTop: 8, borderTop: `1px solid ${C.border}` }}>
                 {[
-                  { color: C.brand, label: 'Red day' },
+                  { color: C.brand,   label: 'Red day' },
                   { color: '#D97706', label: 'Yellow day' },
                   { color: '#16A34A', label: 'Green / off' },
-                  { color: C.navy, label: 'Game day' },
+                  { color: C.navy,    label: 'Game day' },
                   { color: '#7C3AED', label: 'Postseason' },
                 ].map(item => (
                   <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
@@ -411,14 +507,14 @@ export default function CalendarPage() {
                 const isToday = date === todayStr
                 const mon = MONTH_NAMES[d.getMonth()].slice(0, 3)
                 return (
-                  <div key={date} style={{ background: C.cream, borderRadius: 4, padding: '8px 12px', outline: isToday ? `2px solid #D97706` : undefined }}>
+                  <div key={date} style={{ background: C.cream, borderRadius: 4, padding: '8px 12px', outline: isToday ? '2px solid #D97706' : undefined }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                       <span style={{ fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700, color: C.text }}>{mon} {d.getDate()}</span>
                       <DayTypeBadge dt={dayType} />
                       {isToday && <span style={{ fontSize: 9, color: '#D97706', fontFamily: HDG_FONT, fontWeight: 700 }}>TODAY</span>}
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap' as const, gap: 4 }}>
-                      {dayEvs.map((ev, i) => <EventChip key={i} ev={ev} />)}
+                      {dayEvs.map((ev, i) => <EventChip key={i} ev={ev} onSelect={setSelectedEv} />)}
                     </div>
                   </div>
                 )
@@ -448,10 +544,10 @@ export default function CalendarPage() {
             )}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               {[
-                { label: 'RED', value: String(stats.redDays), color: '#fff', size: 32 },
-                { label: 'YELLOW', value: String(stats.yellowDays), color: '#fff', size: 32 },
-                { label: 'GREEN · OFF', value: String(stats.greenDays), color: C.muted, size: 24 },
-                { label: 'GAMES', value: String(stats.games), color: C.muted, size: 24 },
+                { label: 'RED',        value: String(stats.redDays),    color: '#fff',  size: 32 },
+                { label: 'YELLOW',     value: String(stats.yellowDays), color: '#fff',  size: 32 },
+                { label: 'GREEN · OFF', value: String(stats.greenDays),  color: C.muted, size: 24 },
+                { label: 'GAMES',      value: String(stats.games),      color: C.muted, size: 24 },
               ].map(s => (
                 <div key={s.label}>
                   <div style={{ fontFamily: NUM_FONT, fontSize: s.size, fontWeight: 900, color: s.color, lineHeight: 1 }}>{s.value}</div>
@@ -467,11 +563,11 @@ export default function CalendarPage() {
               EVERY DAY COUNTED
             </h3>
             {[
-              { label: 'Days in season',              value: String(stats.daysInSeason) },
-              { label: 'Games played (Varsity)',       value: String(stats.games) },
-              { label: 'Lift sessions',               value: String(stats.liftSessions) },
-              { label: 'The Huddle',                  value: String(stats.huddles) },
-              { label: 'Days until VISAA',            value: stats.daysUntilVisaa != null ? String(stats.daysUntilVisaa) : '—', highlight: true },
+              { label: 'Days in season',        value: String(stats.daysInSeason) },
+              { label: 'Games played (Varsity)', value: String(stats.games) },
+              { label: 'Lift sessions',          value: String(stats.liftSessions) },
+              { label: 'The Huddle',             value: String(stats.huddles) },
+              { label: 'Days until VISAA',       value: stats.daysUntilVisaa != null ? String(stats.daysUntilVisaa) : '—', highlight: true },
             ].map((row, i, arr) => (
               <div key={row.label} style={{
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -491,7 +587,11 @@ export default function CalendarPage() {
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {nextUp.map((ev, i) => (
-                  <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                  <div
+                    key={i}
+                    onClick={() => setSelectedEv(ev)}
+                    style={{ display: 'flex', gap: 10, alignItems: 'flex-start', cursor: 'pointer' }}
+                  >
                     <div style={{ width: 3, minHeight: 36, borderRadius: 2, background: nextUpBarColor(ev), flexShrink: 0 }} />
                     <div>
                       <p style={{ fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700, color: C.text, margin: '0 0 2px' }}>{nextUpLabel(ev)}</p>
@@ -506,27 +606,4 @@ export default function CalendarPage() {
       </div>
     </div>
   )
-}
-
-// Module-level helper used in list view (needs to match hook's getDayType)
-function getDayTypeFromEvents(events: GCalEvent[]): GCalDay['dayType'] {
-  const hasGame = events.some(e => e.type === 'Game')
-  const rpeDay  = events.find(e => e.type === 'RPE Day')
-  const isOff   = events.some(e =>
-    e.type === 'School Calendar' &&
-    /break|no class|thanksgiving|christmas|closed/i.test(e.summary)
-  )
-  if (isOff) return 'OFF'
-  if (hasGame && rpeDay) {
-    if (/red/i.test(rpeDay.summary)) return 'RED'
-    if (/yellow/i.test(rpeDay.summary)) return 'YELLOW'
-    return 'GAME'
-  }
-  if (hasGame) return 'GAME'
-  if (rpeDay) {
-    if (/red/i.test(rpeDay.summary)) return 'RED'
-    if (/yellow/i.test(rpeDay.summary)) return 'YELLOW'
-    if (/green/i.test(rpeDay.summary)) return 'GREEN'
-  }
-  return null
 }
