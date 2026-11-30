@@ -17,7 +17,9 @@ export default function LoginPage() {
       {/* Top header bar */}
       <header className="flex items-center px-6 py-4"
               style={{ background: '#3C0019', borderBottom: '1px solid #5a0028' }}>
-        <img src="/ves-shield.png" alt="VES" className="shrink-0 mr-3" style={{ height: 24, width: 'auto' }} />
+        <div style={{ width: 24, height: 24, background: '#fff', borderRadius: 3, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 2, flexShrink: 0, marginRight: 10 }}>
+          <img src="/lm-logo.png" alt="LM" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+        </div>
         <span className="text-white font-bold text-sm tracking-wider"
               style={{ fontFamily: 'var(--font-compressed, "Arial Narrow", Arial)' }}>
           VES BASKETBALL
@@ -38,7 +40,9 @@ export default function LoginPage() {
           <div className="px-10 pt-10 pb-6 text-center border-b" style={{ borderColor: '#F0EDE8' }}>
             {/* Wordmark */}
             <div className="flex flex-col items-center gap-3 mb-4">
-              <img src="/ves-shield.png" alt="VES" style={{ height: 64, width: 'auto' }} />
+              <div style={{ width: 72, height: 72, background: '#F5F3EE', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 10 }}>
+                <img src="/lm-logo.png" alt="LM" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+              </div>
               <span className="text-xl font-black tracking-widest"
                     style={{ color: '#3C0019', fontFamily: 'var(--font-compressed, "Arial Narrow", Arial)', letterSpacing: '0.08em' }}>
                 LUDO MECHANICAL

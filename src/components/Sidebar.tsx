@@ -62,10 +62,16 @@ export default function Sidebar() {
 
       {/* Logo */}
       <div className="px-5 py-4 border-b flex items-center gap-3" style={{ borderColor: '#1E2D3D' }}>
-        <img src="/ves-shield.png" alt="VES" style={{ height: 32, width: 'auto' }} />
+        <div style={{
+          width: 36, height: 36, borderRadius: 6, background: '#fff',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+          padding: 4,
+        }}>
+          <img src="/lm-logo.png" alt="LM" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+        </div>
         <div>
-          <p className="font-black text-white text-sm leading-tight tracking-tight"
-             style={{ fontFamily: 'var(--font-compressed)', letterSpacing: '0.05em' }}>
+          <p className="font-black text-white leading-tight"
+             style={{ fontFamily: 'var(--font-compressed)', letterSpacing: '0.05em', fontSize: 13 }}>
             LUDO MECHANICAL
           </p>
           <p className="font-medium tracking-widest uppercase"
