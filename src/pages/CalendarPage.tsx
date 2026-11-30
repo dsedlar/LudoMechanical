@@ -616,8 +616,9 @@ export default function CalendarPage() {
 
       <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
 
-        {/* Calendar card */}
-        <div style={{ flex: 1, background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: 16, minWidth: 0 }}>
+        {/* Left column: calendar card + upcoming games */}
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: 16 }}>
           {/* Nav + filter */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -724,6 +725,10 @@ export default function CalendarPage() {
             </div>
           )}
         </div>
+
+        <UpcomingGames events={events} todayStr={todayStr} onSelect={setSelectedEv} />
+
+        </div>{/* end left column wrapper */}
 
         {/* Sidebar */}
         <div style={{ width: 280, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -848,8 +853,6 @@ export default function CalendarPage() {
         </div>
       </div>
 
-      {/* ── Upcoming Games strip ── */}
-      <UpcomingGames events={events} todayStr={todayStr} onSelect={setSelectedEv} />
     </div>
   )
 }
