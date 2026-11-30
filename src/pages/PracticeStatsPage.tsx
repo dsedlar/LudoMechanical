@@ -801,22 +801,36 @@ export default function PracticeStatsPage() {
   const cpAvg = cpPerSession.length > 0 ? cpPerSession.reduce((a, b) => a + b, 0) / cpPerSession.length : 0
 
   // ── Team Records ──────────────────────────────────────────────────────────
-  const totalW = allStats.reduce((a, s) => a + (s.w ?? 0), 0)
-  const totalL = allStats.reduce((a, s) => a + (s.l ?? 0), 0)
+  // Use a reference player on Grey to determine per-session team outcomes.
+  // This player participated in all scrimmage sessions; their w/l maps directly
+  // to Grey's result that day without needing a team_color column in the DB.
+  const GREY_REF_ID = '16659870-8be6-4142-bd85-f092a43893be'
 
-  // Simple streak: check last N sessions in order
-  let streakN = 0
-  let streakIsW = true
+  let greyW = 0, greyL = 0
   for (const sess of practiceSessions) {
-    const sessW = sess.rawStats.reduce((a, s) => a + (s.w ?? 0), 0)
-    const sessL = sess.rawStats.reduce((a, s) => a + (s.l ?? 0), 0)
+    const ref = sess.rawStats.find(s => s.playerId === GREY_REF_ID)
+    if (!ref) continue
+    if ((ref.w ?? 0) === 1) greyW++
+    else if ((ref.l ?? 0) === 1) greyL++
+  }
+  const garnetW = greyL
+  const garnetL = greyW
+
+  // Streak: sessions are newest-first; skip sessions where ref player was absent
+  // or had no scrimmage (w=0 and l=0)
+  let streakN = 0
+  let streakIsGreyW = true
+  for (const sess of practiceSessions) {
+    const ref = sess.rawStats.find(s => s.playerId === GREY_REF_ID)
+    if (!ref || ((ref.w ?? 0) === 0 && (ref.l ?? 0) === 0)) continue
+    const isGreyW = (ref.w ?? 0) === 1
     if (streakN === 0) {
-      streakIsW = sessW >= sessL
+      streakIsGreyW = isGreyW
       streakN = 1
+    } else if (isGreyW === streakIsGreyW) {
+      streakN++
     } else {
-      const isW = sessW >= sessL
-      if (isW === streakIsW) streakN++
-      else break
+      break
     }
   }
 
@@ -1088,9 +1102,14 @@ export default function PracticeStatsPage() {
               {/* Team record tiles */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 12 }}>
                 {[
-                  { label: 'TEAM GARNET', borderColor: C.brand, w: totalW, l: totalL },
-                  { label: 'TEAM GREY',   borderColor: C.muted, w: totalL, l: totalW },
-                ].map(({ label, borderColor, w, l }) => (
+                  { label: 'TEAM GARNET', borderColor: C.brand, w: garnetW, l: garnetL },
+                  { label: 'TEAM GREY',   borderColor: C.muted,  w: greyW,   l: greyL  },
+                ].map(({ label, borderColor, w, l }) => {
+                  const isGrey = label.includes('GREY')
+                  const streakLabel = streakN > 0
+                    ? (isGrey === streakIsGreyW ? `W${streakN}` : `L${streakN}`)
+                    : '—'
+                  return (
                   <div key={label} style={{ ...CARD, borderLeft: `3px solid ${borderColor}`, padding: '10px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
                       <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', color: borderColor, textTransform: 'uppercase', marginBottom: 2 }}>{label}</div>
@@ -1101,10 +1120,11 @@ export default function PracticeStatsPage() {
                       background: '#1F2937', color: '#fff',
                       padding: '2px 7px', borderRadius: 3, letterSpacing: '0.04em',
                     }}>
-                      {streakIsW && label.includes('GARNET') ? `W${streakN}` : !streakIsW && label.includes('GREY') ? `W${streakN}` : 'L1'}
+                      {streakLabel}
                     </div>
                   </div>
-                ))}
+                  )
+                })}
               </div>
 
               {/* Season Calendar */}
