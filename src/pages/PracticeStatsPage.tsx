@@ -665,17 +665,17 @@ function PlayerPracticeDetailModal({ playerId, players, practiceSessions, onClos
           </button>
         </div>
 
-        {/* Season avg tiles */}
+        {/* Season avg tiles — game stats */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 0, background: C.phaseBg, borderBottom: `1px solid ${C.border}` }}>
           {[
-            { label: 'W-L',      value: `${totals.w}-${totals.l}` },
-            { label: 'PTS/P',    value: fmt(avgPts, 1) },
-            { label: 'REB/P',    value: fmt(avgReb, 1) },
-            { label: 'AST/P',    value: fmt(avgAst, 1) },
-            { label: 'TO/P',     value: fmt(avgTo, 1) },
-            { label: 'EFG%',     value: efgSzn >= 0 ? pct(efgSzn) : '—' },
-            { label: 'FT%',      value: ftPctSzn >= 0 ? pct(ftPctSzn) : '—' },
-            { label: 'CP',       value: fmt(cpTotal, 0) },
+            { label: 'W-L',   value: `${totals.w}-${totals.l}` },
+            { label: 'PTS/P', value: fmt(avgPts, 1) },
+            { label: 'REB/P', value: fmt(avgReb, 1) },
+            { label: 'AST/P', value: fmt(avgAst, 1) },
+            { label: 'TO/P',  value: fmt(avgTo, 1) },
+            { label: 'EFG%',  value: efgSzn >= 0 ? pct(efgSzn) : '—' },
+            { label: 'FT%',   value: ftPctSzn >= 0 ? pct(ftPctSzn) : '—' },
+            { label: 'CP',    value: fmt(cpTotal, 0) },
           ].map(({ label, value }) => (
             <div key={label} style={{ padding: '10px 0', textAlign: 'center', borderRight: `1px solid ${C.border}` }}>
               <div style={{ fontSize: 9, fontFamily: HDG_FONT, letterSpacing: '0.08em', color: C.muted, textTransform: 'uppercase' }}>{label}</div>
@@ -683,6 +683,40 @@ function PlayerPracticeDetailModal({ playerId, players, practiceSessions, onClos
             </div>
           ))}
         </div>
+
+        {/* Drill stat tiles */}
+        {(() => {
+          const bayN  = playerSessions.filter(({ stat: s }) => (s.bay     ?? 0) > 0).length
+          const nsN   = playerSessions.filter(({ stat: s }) => (s.ninetyS ?? 0) > 0).length
+          const nftmN = playerSessions.filter(({ stat: s }) => (s.nftm    ?? 0) > 0).length
+          const t3N   = playerSessions.filter(({ stat: s }) => (s.t3fga   ?? 0) > 0).length
+          const bayAvgP  = bayN  > 0 ? playerSessions.filter(({stat:s})=>(s.bay??0)>0).reduce((a,{stat:s})=>a+(s.bay??0),0)/bayN  : -1
+          const nsAvgP   = nsN   > 0 ? playerSessions.filter(({stat:s})=>(s.ninetyS??0)>0).reduce((a,{stat:s})=>a+(s.ninetyS??0),0)/nsN  : -1
+          const nftmAvgP = nftmN > 0 ? playerSessions.filter(({stat:s})=>(s.nftm??0)>0).reduce((a,{stat:s})=>a+(s.nftm??0),0)/nftmN : -1
+          const t3FGM = playerSessions.reduce((a,{stat:s})=>a+(s.t3fgm??0),0)
+          const t3FGA = playerSessions.reduce((a,{stat:s})=>a+(s.t3fga??0),0)
+          const tiles = [
+            { label: 'Baylor Avg',   value: bayAvgP  >= 0 ? fmt(bayAvgP,  1) : '—', sub: bayAvgP  >= 0 ? `${pct(bayAvgP/75)} of 75` : '' },
+            { label: '90-Sec Avg',   value: nsAvgP   >= 0 ? fmt(nsAvgP,   1) : '—', sub: nsAvgP   >= 0 ? `${pct(nsAvgP/20)} of 20`  : '' },
+            { label: 'Thespian Avg', value: nftmAvgP >= 0 ? fmt(nftmAvgP, 1) : '—', sub: nftmAvgP >= 0 ? `${pct(nftmAvgP/20)} of 20` : '' },
+            { label: 'Transition 3s', value: t3N > 0 ? `${t3FGM}/${t3FGA}` : '—', sub: t3FGA > 0 ? pct(t3FGM/t3FGA) : '' },
+            { label: 'Charges',      value: String(totals.charges), sub: '' },
+            { label: 'STL Total',    value: String(totals.stl), sub: '' },
+            { label: 'BLK Total',    value: String(totals.blk), sub: '' },
+            { label: 'O-REB',        value: String(totals.oreb), sub: '' },
+          ]
+          return (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 0, background: C.bg, borderBottom: `1px solid ${C.border}` }}>
+              {tiles.map(({ label, value, sub }) => (
+                <div key={label} style={{ padding: '8px 0', textAlign: 'center', borderRight: `1px solid ${C.border}` }}>
+                  <div style={{ fontSize: 8, fontFamily: HDG_FONT, letterSpacing: '0.07em', color: C.muted, textTransform: 'uppercase' }}>{label}</div>
+                  <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 16, color: C.text, lineHeight: 1.1 }}>{value}</div>
+                  {sub && <div style={{ fontSize: 9, color: C.muted, fontFamily: HDG_FONT }}>{sub}</div>}
+                </div>
+              ))}
+            </div>
+          )
+        })()}
 
         {/* Session table */}
         <div style={{ overflowY: 'auto', flex: 1 }}>
@@ -692,10 +726,10 @@ function PlayerPracticeDetailModal({ playerId, players, practiceSessions, onClos
             </div>
           ) : (
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 1060 }}>
                 <thead>
                   <tr style={{ background: C.phaseBg, borderBottom: `1px solid ${C.border}` }}>
-                    {['DATE','SESSION','TYPE','W-L','PTS','REB','AST','STL','TO','FG','FT','3PT','PER','EFT'].map(h => (
+                    {['DATE','SESSION','TYPE','W-L','PTS','REB','AST','STL','TO','FG','FT','3PT','BAY','90S','THES','T3','PER','EFT'].map(h => (
                       <th key={h} style={{
                         fontSize: 9, fontFamily: HDG_FONT, letterSpacing: '0.08em', color: C.muted,
                         textTransform: 'uppercase', padding: '8px 10px', textAlign: h === 'DATE' || h === 'SESSION' || h === 'TYPE' ? 'left' : 'center',
@@ -747,6 +781,18 @@ function PlayerPracticeDetailModal({ playerId, players, practiceSessions, onClos
                         </td>
                         <td style={{ ...tdS, fontSize: 11 }}>
                           {s.fga3 > 0 ? <>{s.fgm3}/{s.fga3}<br/><span style={{ color: C.muted, fontSize: 10 }}>{fg3Pct >= 0 ? pct(fg3Pct) : ''}</span></> : '—'}
+                        </td>
+                        <td style={{ ...tdS, color: (s.bay ?? 0) > 0 ? C.text : C.muted }}>
+                          {(s.bay ?? 0) > 0 ? s.bay : '—'}
+                        </td>
+                        <td style={{ ...tdS, color: (s.ninetyS ?? 0) > 0 ? C.text : C.muted }}>
+                          {(s.ninetyS ?? 0) > 0 ? s.ninetyS : '—'}
+                        </td>
+                        <td style={{ ...tdS, color: (s.nftm ?? 0) > 0 ? C.text : C.muted }}>
+                          {(s.nftm ?? 0) > 0 ? s.nftm : '—'}
+                        </td>
+                        <td style={{ ...tdS, fontSize: 11 }}>
+                          {(s.t3fga ?? 0) > 0 ? <>{s.t3fgm}/{s.t3fga}<br/><span style={{ color: C.muted, fontSize: 10 }}>{pct((s.t3fgm??0)/(s.t3fga??1))}</span></> : '—'}
                         </td>
                         <td style={{ ...tdS, color: perColor(per) }}>{fmt(per, 1)}</td>
                         <td style={{ ...tdS, color: (s.effortRating ?? 0) >= 8 ? '#16A34A' : C.sub }}>{s.effortRating ?? '—'}</td>
