@@ -4,6 +4,10 @@ import { isStaff } from '../types'
 import { useTeamPractice, PRACTICE_LEVEL_INFO } from '../hooks/useTeamPractice'
 import AddPracticeSessionModal from '../components/AddPracticeSessionModal'
 import type { PracticeSession, PracticeStat, Player } from '../types'
+import {
+  ResponsiveContainer, LineChart, Line, XAxis, YAxis,
+  CartesianGrid, Tooltip, Legend, ReferenceLine,
+} from 'recharts'
 
 const TEAM_ID = 'ves-basketball'
 
@@ -706,7 +710,7 @@ function PlayerPracticeDetailModal({ playerId, players, practiceSessions, onClos
             { label: 'O-REB',        value: String(totals.oreb), sub: '' },
           ]
           return (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 0, background: C.bg, borderBottom: `1px solid ${C.border}` }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 0, background: C.phaseBg, borderBottom: `1px solid ${C.border}` }}>
               {tiles.map(({ label, value, sub }) => (
                 <div key={label} style={{ padding: '8px 0', textAlign: 'center', borderRight: `1px solid ${C.border}` }}>
                   <div style={{ fontSize: 8, fontFamily: HDG_FONT, letterSpacing: '0.07em', color: C.muted, textTransform: 'uppercase' }}>{label}</div>
@@ -714,6 +718,42 @@ function PlayerPracticeDetailModal({ playerId, players, practiceSessions, onClos
                   {sub && <div style={{ fontSize: 9, color: C.muted, fontFamily: HDG_FONT }}>{sub}</div>}
                 </div>
               ))}
+            </div>
+          )
+        })()}
+
+        {/* Drill trends chart */}
+        {(() => {
+          const chartData = [...playerSessions].reverse().map(({ sess, stat: s }) => ({
+            date: sess.date.slice(5),   // MM-DD
+            Bay:    (s.bay     ?? 0) > 0 ? (s.bay     ?? 0) : null,
+            '90s':  (s.ninetyS ?? 0) > 0 ? (s.ninetyS ?? 0) : null,
+            Thes:   (s.nftm    ?? 0) > 0 ? (s.nftm    ?? 0) : null,
+          }))
+          const hasAny = chartData.some(d => d.Bay != null || d['90s'] != null || d.Thes != null)
+          if (!hasAny) return null
+          return (
+            <div style={{ padding: '12px 16px 4px', borderBottom: `1px solid ${C.border}` }}>
+              <div style={{ fontSize: 9, fontFamily: HDG_FONT, letterSpacing: '0.12em', color: C.muted, textTransform: 'uppercase', marginBottom: 8 }}>
+                Drill Trends · Per Session
+              </div>
+              <ResponsiveContainer width="100%" height={160}>
+                <LineChart data={chartData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={C.border} />
+                  <XAxis dataKey="date" tick={{ fontSize: 9, fontFamily: HDG_FONT, fill: C.muted }} />
+                  <YAxis tick={{ fontSize: 9, fontFamily: HDG_FONT, fill: C.muted }} domain={[0, 'auto']} />
+                  <Tooltip
+                    contentStyle={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, fontSize: 11, fontFamily: HDG_FONT }}
+                    labelStyle={{ color: C.muted, fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase' }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: 9, fontFamily: HDG_FONT, letterSpacing: '0.08em', textTransform: 'uppercase' }} />
+                  <ReferenceLine y={75} stroke="#B20000" strokeDasharray="4 2" strokeOpacity={0.4} label={{ value: '75', position: 'right', fontSize: 8, fill: '#B20000' }} />
+                  <ReferenceLine y={20} stroke="#2563EB" strokeDasharray="4 2" strokeOpacity={0.3} label={{ value: '20', position: 'right', fontSize: 8, fill: '#2563EB' }} />
+                  <Line type="monotone" dataKey="Bay"  stroke="#B20000" strokeWidth={2} dot={{ r: 3 }} connectNulls activeDot={{ r: 5 }} />
+                  <Line type="monotone" dataKey="90s"  stroke="#2563EB" strokeWidth={2} dot={{ r: 3 }} connectNulls activeDot={{ r: 5 }} />
+                  <Line type="monotone" dataKey="Thes" stroke="#16A34A" strokeWidth={2} dot={{ r: 3 }} connectNulls activeDot={{ r: 5 }} />
+                </LineChart>
+              </ResponsiveContainer>
             </div>
           )
         })()}
