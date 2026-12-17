@@ -57,13 +57,16 @@ const CARD: React.CSSProperties = {
 }
 
 // ─── Drill Stat cell with trend arrow ────────────────────────────────────────
-function DrillStat({ label, value, trend }: { label: string; value: string; trend: 'up' | 'down' | 'same' }) {
+function DrillStat({ label, value, trend, good }: {
+  label: string; value: string; trend: 'up' | 'down' | 'same'; good?: boolean
+}) {
+  const numColor = good === true ? '#16A34A' : good === false ? '#DC2626' : C.text
   return (
     <div style={{ textAlign: 'center' }}>
-      <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 20, color: C.text, lineHeight: 1 }}>
+      <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 20, color: numColor, lineHeight: 1 }}>
         {value}
         {trend !== 'same' && (
-          <span style={{ fontSize: 11, marginLeft: 2, color: trend === 'up' ? '#16A34A' : '#DC2626' }}>
+          <span style={{ fontSize: 12, marginLeft: 3, color: trend === 'up' ? '#16A34A' : '#DC2626' }}>
             {trend === 'up' ? '▲' : '▼'}
           </span>
         )}
@@ -879,6 +882,43 @@ export default function PracticeStatsPage() {
   const t3Pct      = t3SumAtt > 0 ? t3SumMakes / t3SumAtt : 0
   const toPerRow   = allStats.length > 0 ? sumTO / allStats.length : 0
 
+  // ── Last-session drill avgs (for trend arrows) ────────────────────────────
+  // practiceSessions is newest-first; find the most recent session with each drill
+  const lastBaySess  = practiceSessions.find(s => s.rawStats.some(r => (r.bay     ?? 0) > 0))
+  const lastNsSess   = practiceSessions.find(s => s.rawStats.some(r => (r.ninetyS ?? 0) > 0))
+  const lastNftmSess = practiceSessions.find(s => s.rawStats.some(r => (r.nftm    ?? 0) > 0))
+  const lastFtSess   = practiceSessions.find(s => s.rawStats.some(r => (r.fta     ?? 0) > 0))
+  const lastT3Sess   = practiceSessions.find(s => s.rawStats.some(r => (r.t3fga   ?? 0) > 0))
+
+  const _lastBayRows  = lastBaySess?.rawStats.filter(r => (r.bay     ?? 0) > 0) ?? []
+  const _lastNsRows   = lastNsSess?.rawStats.filter(r  => (r.ninetyS ?? 0) > 0) ?? []
+  const _lastNftmRows = lastNftmSess?.rawStats.filter(r => (r.nftm   ?? 0) > 0) ?? []
+  const _lastFtRows   = lastFtSess?.rawStats.filter(r  => (r.fta     ?? 0) > 0) ?? []
+  const _lastT3Rows   = lastT3Sess?.rawStats.filter(r  => (r.t3fga   ?? 0) > 0) ?? []
+
+  const lastBayAvg  = _lastBayRows.length  > 0 ? _lastBayRows.reduce((a, r)  => a + (r.bay     ?? 0), 0) / _lastBayRows.length  : null
+  const lastNsAvg   = _lastNsRows.length   > 0 ? _lastNsRows.reduce((a, r)   => a + (r.ninetyS ?? 0), 0) / _lastNsRows.length   : null
+  const lastNftmAvg = _lastNftmRows.length > 0 ? _lastNftmRows.reduce((a, r) => a + (r.nftm    ?? 0), 0) / _lastNftmRows.length : null
+  const lastFtPct   = _lastFtRows.reduce((a, r) => a + (r.fta ?? 0), 0) > 0
+    ? _lastFtRows.reduce((a, r) => a + (r.ftm ?? 0), 0) / _lastFtRows.reduce((a, r) => a + (r.fta ?? 0), 0)
+    : null
+  const lastT3Pct   = _lastT3Rows.reduce((a, r) => a + (r.t3fga ?? 0), 0) > 0
+    ? _lastT3Rows.reduce((a, r) => a + (r.t3fgm ?? 0), 0) / _lastT3Rows.reduce((a, r) => a + (r.t3fga ?? 0), 0)
+    : null
+
+  function drillTrend(last: number | null, season: number, delta = 0.3): 'up' | 'down' | 'same' {
+    if (last == null) return 'same'
+    if (last > season + delta) return 'up'
+    if (last < season - delta) return 'down'
+    return 'same'
+  }
+
+  const bayTrend  = drillTrend(lastBayAvg,  bayAvg,   0.5)
+  const nsTrend   = drillTrend(lastNsAvg,   nsAvg,    0.3)
+  const nftmTrend = drillTrend(lastNftmAvg, nftmAvg,  0.3)
+  const ftTrend   = drillTrend(lastFtPct,   teamFtPct, 0.02)
+  const t3Trend   = drillTrend(lastT3Pct,   t3Pct,    0.02)
+
   // Casper Points per session
   const cpPerSession = practiceSessions.map(s =>
     s.rawStats.reduce((a, r) => a + (r.charges ?? 0) * 4 + (r.stl ?? 0) * 2 + (r.oreb ?? 0) * 1.5, 0)
@@ -1335,10 +1375,10 @@ export default function PracticeStatsPage() {
                     <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Baylor</div>
                     {bayRows.length > 0 ? (
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
-                        <DrillStat label="Avg Makes" value={fmt(bayAvg, 1)}             trend="same" />
-                        <DrillStat label="Target"    value="75"                          trend="same" />
-                        <DrillStat label="Make%"     value={pct(bayAvg / 75)}            trend="same" />
-                        <DrillStat label="Best"      value={String(bayBest)}             trend="same" />
+                        <DrillStat label="Avg Makes" value={fmt(bayAvg, 1)}          trend={bayTrend}  good={bayAvg >= 75} />
+                        <DrillStat label="Target"    value="75"                       trend="same" />
+                        <DrillStat label="Make%"     value={pct(bayAvg / 75)}         trend="same"      good={bayAvg / 75 >= 0.75} />
+                        <DrillStat label="Best"      value={String(bayBest)}          trend="same" />
                       </div>
                     ) : (
                       <div style={{ fontSize: 11, color: C.muted, fontFamily: HDG_FONT, letterSpacing: '0.06em' }}>NO DATA YET · LOG BAY COLUMN</div>
@@ -1350,10 +1390,10 @@ export default function PracticeStatsPage() {
                     <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>90-Second Drill</div>
                     {ninetyRows.length > 0 ? (
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
-                        <DrillStat label="Avg Makes" value={fmt(nsAvg, 1)}              trend="same" />
-                        <DrillStat label="Target"    value="20"                          trend="same" />
-                        <DrillStat label="Make%"     value={pct(nsAvg / 20)}             trend="same" />
-                        <DrillStat label="Best"      value={String(nsBest)}              trend="same" />
+                        <DrillStat label="Avg Makes" value={fmt(nsAvg, 1)}           trend={nsTrend}   good={nsAvg >= 20} />
+                        <DrillStat label="Target"    value="20"                       trend="same" />
+                        <DrillStat label="Make%"     value={pct(nsAvg / 20)}          trend="same"      good={nsAvg / 20 >= 0.75} />
+                        <DrillStat label="Best"      value={String(nsBest)}           trend="same" />
                       </div>
                     ) : (
                       <div style={{ fontSize: 11, color: C.muted, fontFamily: HDG_FONT, letterSpacing: '0.06em' }}>NO DATA YET · LOG NINETY_S COLUMN</div>
@@ -1365,10 +1405,10 @@ export default function PracticeStatsPage() {
                     <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>FT Drill</div>
                     {ftRows.length > 0 ? (
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
-                        <DrillStat label="Team FT%"  value={pct(teamFtPct)}              trend="same" />
-                        <DrillStat label="Avg Makes" value={fmt(ftAvgMakes, 1)}          trend="same" />
-                        <DrillStat label="Avg Att"   value={fmt(ftAvgAtt, 1)}            trend="same" />
-                        <DrillStat label="Clutch FT" value={vftAtt > 0 ? pct(vftPct) : '—'} trend="same" />
+                        <DrillStat label="Team FT%"  value={pct(teamFtPct)}           trend={ftTrend}   good={teamFtPct >= 0.70} />
+                        <DrillStat label="Avg Makes" value={fmt(ftAvgMakes, 1)}       trend="same" />
+                        <DrillStat label="Avg Att"   value={fmt(ftAvgAtt, 1)}         trend="same" />
+                        <DrillStat label="Clutch FT" value={vftAtt > 0 ? pct(vftPct) : '—'} trend="same" good={vftAtt > 0 ? vftPct >= 0.70 : undefined} />
                       </div>
                     ) : (
                       <div style={{ fontSize: 11, color: C.muted, fontFamily: HDG_FONT, letterSpacing: '0.06em' }}>NO DATA YET · LOG FTM/FTA</div>
@@ -1380,10 +1420,10 @@ export default function PracticeStatsPage() {
                     <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Thespian</div>
                     {nftmRows.length > 0 ? (
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
-                        <DrillStat label="Avg Makes" value={fmt(nftmAvg, 1)}            trend="same" />
-                        <DrillStat label="Target"    value="20"                          trend="same" />
-                        <DrillStat label="Make%"     value={pct(nftmAvg / 20)}           trend="same" />
-                        <DrillStat label="Best"      value={String(nftmBest)}            trend="same" />
+                        <DrillStat label="Avg Makes" value={fmt(nftmAvg, 1)}         trend={nftmTrend} good={nftmAvg >= 20} />
+                        <DrillStat label="Target"    value="20"                       trend="same" />
+                        <DrillStat label="Make%"     value={pct(nftmAvg / 20)}        trend="same"      good={nftmAvg / 20 >= 0.75} />
+                        <DrillStat label="Best"      value={String(nftmBest)}         trend="same" />
                       </div>
                     ) : (
                       <div style={{ fontSize: 11, color: C.muted, fontFamily: HDG_FONT, letterSpacing: '0.06em' }}>NO DATA YET · LOG NFTM COLUMN</div>
@@ -1395,10 +1435,10 @@ export default function PracticeStatsPage() {
                     <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Transition Shooting</div>
                     {t3Rows.length > 0 ? (
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
-                        <DrillStat label="Avg 3FGM"  value={fmt(t3AvgMakes, 1)}         trend="same" />
-                        <DrillStat label="Avg 3FGA"  value={fmt(t3AvgAtt, 1)}           trend="same" />
-                        <DrillStat label="3FG%"      value={pct(t3Pct)}                 trend="same" />
-                        <DrillStat label="TO/Player" value={fmt(toPerRow, 1)}            trend="same" />
+                        <DrillStat label="Avg 3FGM"  value={fmt(t3AvgMakes, 1)}  trend="same" />
+                        <DrillStat label="Avg 3FGA"  value={fmt(t3AvgAtt, 1)}    trend="same" />
+                        <DrillStat label="3FG%"      value={pct(t3Pct)}          trend={t3Trend}   good={t3Pct >= 0.33} />
+                        <DrillStat label="TO/Player" value={fmt(toPerRow, 1)}     trend="same" />
                       </div>
                     ) : (
                       <div style={{ fontSize: 11, color: C.muted, fontFamily: HDG_FONT, letterSpacing: '0.06em' }}>NO DATA YET · LOG T3FGM/T3FGA</div>
