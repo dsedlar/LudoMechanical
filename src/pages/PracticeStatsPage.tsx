@@ -22,18 +22,19 @@ const HDG_FONT = "'Oswald', sans-serif"
 function fmt(n: number, dec = 0) { return n.toFixed(dec) }
 function pct(n: number) { return `${(n * 100).toFixed(1)}%` }
 
+// PER = PTS + 4×FGM − 0.7×FGA − 0.4×(FTA−FTM) + 0.7×OReb + 0.3×DReb + AST + 0.7×STL + 0.7×BLK − TO
 function computePER(s: PracticeStat): number {
   return (
-    (s.pts ?? 0)
-    + 0.4  * (s.fgm ?? 0)
-    - 0.6  * (s.fga ?? 0)
+    (s.pts  ?? 0)
+    + 4    * (s.fgm  ?? 0)
+    - 0.7  * (s.fga  ?? 0)
     - 0.4  * ((s.fta ?? 0) - (s.ftm ?? 0))
     + 0.7  * (s.oreb ?? 0)
     + 0.3  * (s.dreb ?? 0)
-    + (s.stl ?? 0)
     + (s.ast ?? 0)
-    + 0.7  * (s.blk ?? 0)
-    - 1.2  * (s.to ?? 0)
+    + 0.7  * (s.stl  ?? 0)
+    + 0.7  * (s.blk  ?? 0)
+    - (s.to ?? 0)
   )
 }
 
@@ -642,7 +643,7 @@ function PlayerPracticeDetailModal({ playerId, players, practiceSessions, onClos
   const efgSzn   = totals.fga  > 0 ? (totals.fgm + 0.5 * totals.fgm3) / totals.fga  : -1
   const ftPctSzn = totals.fta  > 0 ? totals.ftm  / totals.fta  : -1
 
-  const cpTotal  = totals.charges * 4 + totals.stl * 2 + totals.oreb * 1.5
+  const cpTotal  = totals.charges * 4 + totals.stl * 1 + totals.oreb * 1.5
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
@@ -1007,7 +1008,7 @@ export default function PracticeStatsPage() {
 
   // Casper Points per session
   const cpPerSession = practiceSessions.map(s =>
-    s.rawStats.reduce((a, r) => a + (r.charges ?? 0) * 4 + (r.stl ?? 0) * 2 + (r.oreb ?? 0) * 1.5, 0)
+    s.rawStats.reduce((a, r) => a + (r.charges ?? 0) * 4 + (r.stl ?? 0) * 1 + (r.oreb ?? 0) * 1.5, 0)
   )
   const cpAvg = cpPerSession.length > 0 ? cpPerSession.reduce((a, b) => a + b, 0) / cpPerSession.length : 0
 
@@ -1102,9 +1103,10 @@ export default function PracticeStatsPage() {
     return r.fga > 0 ? r.pts / r.fga : -1
   }
   function rowPer(r: PlayerRow) {
-    return r.pts + 0.4*r.fgm - 0.6*r.fga - 0.4*(r.fta-r.ftm) + 0.7*r.oreb + 0.3*r.dreb + r.stl + r.ast + 0.7*r.blk - 1.2*r.to
+    const total = r.pts + 4*r.fgm - 0.7*r.fga - 0.4*(r.fta-r.ftm) + 0.7*r.oreb + 0.3*r.dreb + r.ast + 0.7*r.stl + 0.7*r.blk - r.to
+    return r.sessCount > 0 ? total / r.sessCount : 0
   }
-  function rowCp(r: PlayerRow)  { return r.charges * 4 + r.stl * 2 + r.oreb * 1.5 }
+  function rowCp(r: PlayerRow)  { return r.charges * 4 + r.stl * 1 + r.oreb * 1.5 }
   function rowTop(r: PlayerRow) { return r.sessCount > 0 ? r.to / r.sessCount : 0 }
   function rowRep(r: PlayerRow) { return r.sessCount > 0 ? (r.oreb + r.dreb) / r.sessCount : 0 }
 
