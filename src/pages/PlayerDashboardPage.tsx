@@ -3,6 +3,8 @@ import { useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { usePlayerDashboard } from '../hooks/usePlayerDashboard'
 import { gamePer } from '../hooks/useGameReports'
+import { useTeamGrades, useMyGrades, type GradeRecord } from '../hooks/useTeamGrades'
+import { nameKey } from '../lib/gradebook'
 import type { SeasonAverages } from '../hooks/usePlayerDashboard'
 import { isStaff } from '../types'
 import type { GameStat, PracticeStat, ShootingWorkout, InBodyTest, BaselineTest } from '../types'
@@ -459,6 +461,57 @@ function PracticeStatsSection({ stats }: { stats: PracticeStat[] }) {
   )
 }
 
+// ─── Grades Section ─────────────────────────────────────────────
+function GradesSection({ records, rank }: { records: GradeRecord[]; rank?: { rank: number; total: number } | null }) {
+  if (records.length === 0) return (
+    <p className="px-4 py-6 text-sm text-center" style={{ color: 'var(--text-dim)' }}>No grades uploaded for this player</p>
+  )
+  const latest = records[records.length - 1]
+  const status = latest.gradePct >= 75 ? { label: 'Start-eligible', color: '#10B981' }
+               : latest.gradePct >= 70 ? { label: 'Play only', color: '#D97706' }
+               : { label: 'Ineligible', color: '#EF4444' }
+  const tiles = [
+    { label: 'Average', value: latest.gradePct.toFixed(1), color: 'var(--text)' },
+    { label: 'GPA',     value: latest.gpa.toFixed(1),      color: 'var(--text)' },
+    { label: 'Status',  value: status.label,               color: status.color },
+    ...(rank ? [{ label: 'Overall rank', value: `${rank.rank} of ${rank.total}`, color: 'var(--text)' }] : []),
+  ]
+  return (
+    <div className="p-4 space-y-3">
+      <p className="text-xs" style={{ color: 'var(--text-dim)' }}>Grade check {fmtDate(latest.importDate + 'T12:00:00')}</p>
+      <div className={`grid gap-2 ${rank ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
+        {tiles.map(t => (
+          <div key={t.label} className="rounded p-3 flex flex-col items-center" style={{ background: 'var(--bg-raised)' }}>
+            <span className="text-xl font-black text-center" style={{ color: t.color, fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>{t.value}</span>
+            <span className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-dim)' }}>{t.label}</span>
+          </div>
+        ))}
+      </div>
+      {latest.courses.length > 0 && (
+        <div>
+          {[...latest.courses].sort((a, b) => a.grade - b.grade).map(c => (
+            <div key={c.course} className="flex justify-between gap-3 py-1.5 border-b text-sm" style={{ borderColor: 'var(--border)' }}>
+              <span style={{ color: 'var(--text)' }}>{c.course}</span>
+              <span className="font-bold" style={{ color: c.grade < 70 ? '#EF4444' : c.grade < 75 ? '#D97706' : 'var(--text)' }}>{c.grade}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {records.length > 1 && (
+        <div>
+          <p className="text-xs font-bold tracking-widest mb-1" style={{ color: 'var(--text-dim)' }}>EARLIER CHECKS</p>
+          {records.slice(0, -1).reverse().slice(0, 6).map(r => (
+            <div key={r.id} className="flex justify-between text-xs py-1" style={{ color: 'var(--text-muted)' }}>
+              <span>{fmtDate(r.importDate + 'T12:00:00')}</span>
+              <span>Average {r.gradePct.toFixed(1)} · GPA {r.gpa.toFixed(1)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ─── Shooting Section ─────────────────────────────────────────────────────────
 function ShootingSection({ workouts }: { workouts: ShootingWorkout[] }) {
   if (workouts.length === 0) return (
@@ -618,6 +671,13 @@ export default function PlayerDashboardPage() {
     isLoading, error,
   } = usePlayerDashboard(playerId)
 
+  const { records: gradeRecords } = useTeamGrades(viewerIsStaff ? currentUser?.teamId ?? '' : '')
+  const ownPage = !viewerIsStaff && !!playerId && playerId === currentUser?.linkedPlayerId
+  const mine = useMyGrades(ownPage)
+  const playerGrades = ownPage ? mine.records
+    : player ? gradeRecords.filter(r => r.playerId === player.id || nameKey(r.playerName) === nameKey(player.name))
+    : []
+
   // Staff landed on /dashboard with no player — redirect them to pick one
   if (viewerIsStaff && !paramId) return (
     <div className="flex items-center justify-center min-h-96">
@@ -704,6 +764,12 @@ export default function PlayerDashboardPage() {
       <Section icon="🏀" title="Practice Stats" count={practiceStats.length} color="#B20000">
         <PracticeStatsSection stats={practiceStats} />
       </Section>
+
+      {(viewerIsStaff || ownPage) && (
+        <Section icon="📚" title="Grades" count={playerGrades.length} color="#3B82F6" defaultOpen={ownPage}>
+          <GradesSection records={playerGrades} rank={ownPage ? mine.rank : null} />
+        </Section>
+      )}
 
       <Section icon="🎯" title="Shooting Workouts" count={shootingWorkouts.length} color="#8B5CF6">
         <ShootingSection workouts={shootingWorkouts} />

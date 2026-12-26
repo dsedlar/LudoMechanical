@@ -4,6 +4,7 @@ import { nameKey, type Gradebook, type Squad, type CourseGrade } from '../lib/gr
 
 export interface GradeRecord {
   id: string
+  playerId: string | null
   playerName: string
   squad: Squad | 'Manager'
   gradePct: number
@@ -19,6 +20,36 @@ export function seasonForDate(date: string): string {
   return `${start}-${String(start + 1).slice(2)}`
 }
 
+function toRecord(r: any): GradeRecord {
+  return {
+    id: r.id,
+    playerId: r.player_id,
+    playerName: r.player_name,
+    squad: r.squad === 'JV' || r.squad === 'Manager' ? r.squad : 'Varsity', // imports before the split were Varsity
+    gradePct: Number(r.grade_pct),
+    gpa: Number(r.gpa),
+    courses: r.courses ?? [],
+    importDate: (r.import_date ?? '').slice(0, 10),
+    season: r.season,
+  }
+}
+
+/** A player's own grades and class rank. The database returns nothing about anyone else. */
+export function useMyGrades(enabled: boolean) {
+  const [records, setRecords] = useState<GradeRecord[]>([])
+  const [rank, setRank]       = useState<{ rank: number; total: number } | null>(null)
+
+  useEffect(() => {
+    if (!enabled) return
+    supabase.rpc('my_grades').then(({ data }) => {
+      setRecords((data?.records ?? []).map(toRecord))
+      setRank(data?.rank ? { rank: data.rank, total: data.total } : null)
+    })
+  }, [enabled])
+
+  return { records, rank }
+}
+
 export function useTeamGrades(teamId: string) {
   const [records, setRecords]   = useState<GradeRecord[]>([])
   const [isLoading, setLoading] = useState(true)
@@ -29,16 +60,7 @@ export function useTeamGrades(teamId: string) {
     const { data, error } = await supabase
       .from('team_grades').select('*').eq('team_id', teamId).order('import_date', { ascending: true })
     setError(error?.message ?? null)
-    setRecords((data ?? []).map(r => ({
-      id: r.id,
-      playerName: r.player_name,
-      squad: r.squad === 'JV' || r.squad === 'Manager' ? r.squad : 'Varsity', // imports before the split were Varsity
-      gradePct: Number(r.grade_pct),
-      gpa: Number(r.gpa),
-      courses: r.courses ?? [],
-      importDate: (r.import_date ?? '').slice(0, 10),
-      season: r.season,
-    })))
+    setRecords((data ?? []).map(toRecord))
     setLoading(false)
   }, [teamId])
 

@@ -27,7 +27,8 @@ async function fetchProfile(userId: string): Promise<AppUser | null> {
     displayName:     data.display_name ?? '',
     role:            data.role,
     teamId:          data.team_id ?? '',
-    linkedPlayerId:  data.linked_player_id ?? undefined,
+    // The practice app's Users screen stores the link in player_id
+    linkedPlayerId:  data.linked_player_id ?? data.player_id ?? undefined,
     profilePhotoURL: data.profile_photo_url ?? undefined,
   }
 }
