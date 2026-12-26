@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import TrendChart from '../components/TrendChart'
 import TeamTrend from '../components/TeamTrend'
-import { Change, Rate } from '../components/Metric'
+import { Rate } from '../components/Metric'
+import StrengthTable from '../components/StrengthTable'
 import { TESTS, teamCompletion, daysBefore } from '../lib/strength'
-import { useNavigate } from 'react-router-dom'
-import { useStrength, type LiftGrade, type TestRow } from '../hooks/useStrength'
+import { useStrength, type LiftGrade } from '../hooks/useStrength'
 
 const C = {
   cream: '#F5F0E8', card: '#FFFFFF', brand: '#B20000', border: '#E8E3D8', phaseBg: '#EDE8DB',
@@ -52,7 +52,6 @@ function LevelChart({ grades }: { grades: LiftGrade[] }) {
 
 export default function StrengthPage() {
   const { currentUser } = useAuth()
-  const navigate = useNavigate()
   const isCoach = currentUser?.role === 'admin' || currentUser?.role === 'coach'
   const { players, lifts, tests, inbody, grades, isLoading, error, importFile } = useStrength(currentUser?.teamId ?? '')
 
@@ -77,22 +76,8 @@ export default function StrengthPage() {
   const completion = useMemo(() => teamCompletion(lifts, range), [lifts, range])
   const rateFor = completion.rateFor
 
-  const rows = useMemo(() => players
-    .filter(p => group === 'All' || p.group === group)
-    .map(p => {
-      const mine = inRange.filter(l => l.player_id === p.id)
-      return {
-        ...p,
-        days: mine.length,
-        exercises: mine.reduce((a, l) => a + l.exercises, 0),
-        volume: mine.reduce((a, l) => a + Number(l.volume_load), 0),
-        last: lifts.filter(l => l.player_id === p.id).at(-1)?.date ?? '',
-      }
-    })
-    .sort((a, b) => b.days - a.days || b.volume - a.volume), [players, group, inRange, lifts])
-
-  const shown = new Set(rows.map(r => r.id))
-
+  const members = players.filter(p => group === 'All' || p.group === group)
+  const shown = new Set(members.map(p => p.id))
 
   // Weight moved by the whole team, by week (weeks start Monday)
   const weeks = useMemo(() => {
@@ -105,20 +90,7 @@ export default function StrengthPage() {
   }, [lifts])
   const biggestWeek = Math.max(1, ...weeks.map(w => w[1]))
 
-  // Latest result for each test, and the change from the time before
-  function latest(playerId: string, key: (typeof TESTS)[number]['key']) {
-    const done = tests.filter((t: TestRow) => t.player_id === playerId && t[key] != null)
-    const now = done.at(-1), before = done.at(-2)
-    return now ? { value: Number(now[key]), date: now.date, change: before ? Number(now[key]) - Number(before[key]) : null } : null
-  }
-
-  const scans = rows.map(p => {
-    const mine = inbody.filter(s => s.player_id === p.id)
-    return { player: p, now: mine.at(-1), before: mine.at(-2) }
-  }).filter(s => s.now)
-
   const lastGrade = grades.at(-1)
-  const testDates = [...new Set(tests.map(t => t.date))]
 
   return (
     <div style={{ background: C.cream, padding: '0 20px 32px', fontFamily: "'Instrument Sans', sans-serif", minHeight: '100vh' }}>
@@ -169,6 +141,17 @@ export default function StrengthPage() {
         <div style={{ ...card, fontSize: 13, color: C.sub }}>Individual lifting and testing numbers are visible to coaches.</div>
       ) : (
         <>
+          <div style={card}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
+              <div style={title}>Strength &amp; body</div>
+              <select value={range} onChange={e => setRange(Number(e.target.value))} aria-label="Lifting range"
+                      style={{ border: `1px solid ${C.border}`, borderRadius: 3, padding: '3px 8px', fontSize: 11, color: C.text, background: C.card }}>
+                {RANGES.map(r => <option key={r.days} value={r.days}>Lifting: {r.label}</option>)}
+              </select>
+            </div>
+            <StrengthTable players={members} lifts={lifts} tests={tests} inbody={inbody} range={range} />
+          </div>
+
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
             {GROUPS.map(g => {
               const members = players.filter(p => p.group === g)
@@ -206,42 +189,6 @@ export default function StrengthPage() {
               </div>
             </div>
           )}
-
-          <div style={{ ...card, overflowX: 'auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
-              <div style={title}>Lifting · TeamBuildr</div>
-              <select value={range} onChange={e => setRange(Number(e.target.value))}
-                      style={{ border: `1px solid ${C.border}`, borderRadius: 3, padding: '3px 8px', fontSize: 11, color: C.text, background: C.card }}>
-                {RANGES.map(r => <option key={r.days} value={r.days}>{r.label}</option>)}
-              </select>
-            </div>
-            {!lastLift ? <p style={{ fontSize: 12, color: C.sub }}>Upload a TeamBuildr Raw Data Report to see who is lifting.</p> : (
-              <>
-                <p style={{ fontSize: 11, color: C.muted, margin: '0 0 8px' }}>Data through {day(lastLift)}. Counts completed work only.</p>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                  <thead><tr>{['PLAYER', 'GROUP', 'COMPLETION', 'DAYS LIFTED', 'EXERCISES DONE', 'POUNDS MOVED', 'LAST LIFT'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
-                  <tbody>
-                    {rows.map(r => (
-                      <tr key={r.id} onClick={() => navigate(`/player/${r.id}`)} style={{ cursor: 'pointer' }}>
-                        <td style={{ ...td, fontWeight: 700 }}>{r.name}</td>
-                        <td style={{ ...td, color: C.sub }}>{r.group ?? '—'}</td>
-                        <td style={td}>
-                          {(() => {
-                            const c = rateFor(r.id)
-                            return c ? <><Rate pct={c.pct} /> <span style={{ color: C.muted, fontSize: 10 }}>{c.done} of {c.of}</span></> : '—'
-                          })()}
-                        </td>
-                        <td style={{ ...td, fontWeight: 700, color: r.days ? C.text : C.brand }}>{r.days}</td>
-                        <td style={td}>{r.exercises}</td>
-                        <td style={td}>{pounds(r.volume)}</td>
-                        <td style={{ ...td, color: C.sub }}>{r.last ? day(r.last) : '—'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </>
-            )}
-          </div>
 
           <div style={{ ...card, overflowX: 'auto' }}>
             <div style={title}>Completion trend (%)</div>
@@ -297,59 +244,6 @@ export default function StrengthPage() {
                                .map(r => ({ player_id: r.player_id, date: r.date, value: Number(r[key]) }))} />
                 ))}
             </div>
-          </div>
-
-          <div style={{ ...card, overflowX: 'auto' }}>
-            <div style={title}>Movement and strength testing</div>
-            {testDates.length === 0 ? <p style={{ fontSize: 12, color: C.sub }}>Upload your testing spreadsheet to see results.</p> : (
-              <>
-                <p style={{ fontSize: 11, color: C.muted, margin: '0 0 8px' }}>
-                  Latest result per test, with the change from the time before. Test days: {testDates.map(day).join(', ')}.
-                </p>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                  <thead><tr><th style={th}>PLAYER</th>{TESTS.map(t => <th key={t.key} style={th}>{t.label}</th>)}</tr></thead>
-                  <tbody>
-                    {players.filter(p => shown.has(p.id) && tests.some(t => t.player_id === p.id)).map(p => (
-                      <tr key={p.id}>
-                        <td style={{ ...td, fontWeight: 700 }}>{p.name}</td>
-                        {TESTS.map(t => {
-                          const r = latest(p.id, t.key)
-                          return (
-                            <td key={t.key} style={td}>
-                              {r ? <span title={day(r.date)}>{r.value.toFixed(t.digits)} {t.unit}<Change value={r.change} digits={t.digits} lowerIsBetter={t.lowerIsBetter} /></span> : '—'}
-                            </td>
-                          )
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </>
-            )}
-          </div>
-
-          <div style={{ ...card, overflowX: 'auto' }}>
-            <div style={title}>InBody</div>
-            {scans.length === 0 ? <p style={{ fontSize: 12, color: C.sub }}>Upload an InBody sheet to see scans.</p> : (
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead><tr>{['PLAYER', 'SCAN DATE', 'WEIGHT', 'LEAN MASS', 'BODY FAT'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
-                <tbody>
-                  {scans.map(({ player, now, before }) => (
-                    <tr key={player.id}>
-                      <td style={{ ...td, fontWeight: 700 }}>{player.name}</td>
-                      <td style={{ ...td, color: C.sub }}>{day(now!.date)}, {now!.date.slice(0, 4)}</td>
-                      {([['weight', 'lb', false], ['lean_body_mass', 'lb', false], ['pbf', '%', true]] as const).map(([key, unit, lowerIsBetter]) => (
-                        <td key={key} style={td}>
-                          {now![key] != null ? `${Number(now![key]).toFixed(1)} ${unit}` : '—'}
-                          {key !== 'weight' && before?.[key] != null && now![key] != null &&
-                            <Change value={Number(now![key]) - Number(before[key])} digits={1} lowerIsBetter={lowerIsBetter} />}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
           </div>
         </>
       )}
