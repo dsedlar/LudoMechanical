@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import TeamStrengthBoard from '../components/TeamStrengthBoard'
+import BrodySummary from '../components/BrodySummary'
 import { supabase } from '../lib/supabase'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -30,7 +31,6 @@ interface RawPractice {
   player_id: string; date: string; session_name: string; practice_level: number | null
 }
 interface RawGrade { player_name: string; grade_pct: number; import_date: string }
-interface RawInBody { player_id: string; date: string; lean_body_mass: number; weight: number }
 interface RawShoot { workout_type: string; baylor_makes: number | null; hcm: number | null; ft_makes: number | null }
 interface RawPlayer { id: string; name: string; jersey: string; position: string | null; is_active: boolean; is_alumni: boolean }
 
@@ -183,7 +183,6 @@ export default function ProgramDashboardPage() {
   }, [])
   const [pracs,    setPracs]    = useState<RawPractice[]>([])
   const [grades,   setGrades]   = useState<RawGrade[]>([])
-  const [inbodies, setInbodies] = useState<RawInBody[]>([])
   const [shooting, setShooting] = useState<RawShoot[]>([])
   const [players,  setPlayers]  = useState<RawPlayer[]>([])
   const [stateRank,setStateRank] = useState<string | null>(null)
@@ -197,10 +196,9 @@ export default function ProgramDashboardPage() {
       setLoading(true)
       // season = "2026-27"; practice data may be tagged "2026-2027" (long form) — query both
       const seasonLong = season.replace(/^(\d{4})-(\d{2})$/, (_, y) => `${y}-${Number(y)+1}`)
-      const [pr, gr, ib, sh, pl, tm] = await Promise.all([
+      const [pr, gr, sh, pl, tm] = await Promise.all([
         supabase.from('practice_stats').select('player_id,date,session_name,practice_level').or(`season.eq.${season},season.eq.${seasonLong}`).order('date'),
         supabase.from('team_grades').select('player_name,grade_pct,import_date,squad').order('import_date', { ascending: false }),
-        supabase.from('inbody_tests').select('player_id,date,lean_body_mass,weight').order('date', { ascending: false }),
         supabase.from('shooting_workouts').select('workout_type,baylor_makes,hcm,ft_makes'),
         supabase.from('players').select('id,name,jersey,position,is_active,is_alumni'),
         supabase.from('teams').select('state_rank').limit(1),
@@ -213,14 +211,9 @@ export default function ProgramDashboardPage() {
       for (const e of (gr.data ?? []).filter(g => g.import_date === lastCheck && g.squad !== 'Manager')) {
         if (!gradeMap.has(e.player_name)) gradeMap.set(e.player_name, e as RawGrade)
       }
-      const ibMap = new Map<string, RawInBody>()
-      for (const e of (ib.data ?? [])) {
-        if (!ibMap.has(e.player_id)) ibMap.set(e.player_id, e as RawInBody)
-      }
 
       setPracs((pr.data ?? []) as RawPractice[])
       setGrades([...gradeMap.values()])
-      setInbodies([...ibMap.values()])
       setShooting((sh.data ?? []) as RawShoot[])
       setPlayers((pl.data ?? []) as RawPlayer[])
       setStateRank(tm.data?.[0]?.state_rank ?? null)
@@ -388,11 +381,6 @@ export default function ProgramDashboardPage() {
     const deflG  = games.length ? games.reduce((a, g) => a + g.team.defl, 0) / games.length : 0
     return { killsG, deflG, oppPPG: gameKpis.oppPPG }
   }, [gameReports.games, gameKpis])
-
-  // ── InBody ────────────────────────────────────────────────────────────────
-  const inBodyAvgLean = useMemo(() =>
-    inbodies.length ? inbodies.reduce((s, i) => s + (i.lean_body_mass ?? 0), 0) / inbodies.length : 0,
-    [inbodies])
 
   if (loading || gameReports.isLoading) return (
     <div style={{ minHeight: '100vh', background: C.cream, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -860,37 +848,9 @@ export default function ProgramDashboardPage() {
                         color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: '0 0 8px' }}>
             BRODY PERFORMANCE CENTER
           </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 5, marginBottom: 10 }}>
-            {[
-              { label: 'BUILD',   value: '—' },
-              { label: 'EXPLODE', value: '—' },
-              { label: 'STRONG',  value: '—' },
-            ].map(({ label, value }) => (
-              <div key={label} style={{ background: C.cream, border: `1px solid ${C.border}`,
-                                        borderRadius: 4, padding: '8px 6px', textAlign: 'center' }}>
-                <p style={{ fontFamily: NUM_FONT, fontSize: 32, fontWeight: 900,
-                              color: C.text, margin: '0 0 2px', lineHeight: 1 }}>{value}</p>
-                <p style={{ fontSize: 9, fontFamily: "'Oswald', sans-serif", letterSpacing: '0.08em',
-                              textTransform: 'uppercase', color: C.muted, margin: 0 }}>{label}</p>
-              </div>
-            ))}
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column' as const }}>
-            {[
-              { label: 'Lift attendance (TeamBuildr)', val: '—', valColor: C.text },
-              { label: 'Avg lean mass (InBody)', val: inBodyAvgLean > 0 ? `${f1(inBodyAvgLean)} lbs` : '—', valColor: C.text },
-              { label: 'Next InBody scan', val: '—', valColor: C.brand },
-            ].map(({ label, val, valColor }, i, arr) => (
-              <div key={label} style={{
-                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                padding: '5px 0',
-                borderBottom: i < arr.length - 1 ? `1px solid ${C.border}` : 'none',
-              }}>
-                <p style={{ fontSize: 11, color: '#374151', margin: 0 }}>{label}</p>
-                <p style={{ fontSize: 13, fontWeight: 700, color: valColor, margin: 0 }}>{val}</p>
-              </div>
-            ))}
-          </div>
+          {isCoach
+            ? <BrodySummary teamId={currentUser?.teamId ?? ''} />
+            : <p style={{ fontSize: 11, color: C.sub, margin: 0 }}>Your lifting and InBody results are on your player page.</p>}
         </div>
 
         {/* Casper Points Leaders (dark card) */}
