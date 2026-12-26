@@ -6,9 +6,10 @@ import { gamePer } from '../hooks/useGameReports'
 import { useTeamGrades, useMyGrades, type GradeRecord } from '../hooks/useTeamGrades'
 import { nameKey } from '../lib/gradebook'
 import PlayerRoleCard from '../components/PlayerRoleCard'
+import PlayerStrength from '../components/PlayerStrength'
 import type { SeasonAverages } from '../hooks/usePlayerDashboard'
 import { isStaff } from '../types'
-import type { GameStat, PracticeStat, ShootingWorkout, InBodyTest, BaselineTest } from '../types'
+import type { GameStat, PracticeStat, ShootingWorkout, InBodyTest } from '../types'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function fmt1(n: number) { return n.toFixed(1) }
@@ -562,77 +563,6 @@ function ShootingSection({ workouts }: { workouts: ShootingWorkout[] }) {
   )
 }
 
-// ─── Body Comp Section ────────────────────────────────────────────────────────
-function BodyCompSection({ tests }: { tests: InBodyTest[] }) {
-  if (tests.length === 0) return (
-    <p className="px-4 py-6 text-sm text-center" style={{ color: 'var(--text-dim)' }}>No InBody tests recorded</p>
-  )
-  const latest = tests[0]
-  return (
-    <div className="p-4 space-y-3">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {[
-          { label: 'Weight',   value: `${latest.weight} lbs`,              color: '#3B82F6' },
-          { label: 'Muscle',   value: `${latest.skeletalMuscleMass} lbs`,  color: '#34D399' },
-          { label: 'Body Fat', value: `${latest.pbf}%`,                      color: '#F59E0B' },
-          { label: 'BMI',      value: fmt1(latest.bmi),                     color: 'var(--text-muted)' },
-        ].map(t => (
-          <div key={t.label} className="rounded p-3 text-center"
-               style={{ background: 'var(--bg-raised)' }}>
-            <div className="font-black text-xl" style={{ color: t.color, fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>{t.value}</div>
-            <div className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>{t.label}</div>
-          </div>
-        ))}
-      </div>
-      {tests.length > 1 && (
-        <div className="space-y-1.5">
-          {tests.slice(1, 5).map(t => (
-            <div key={t.id} className="flex items-center gap-4 rounded px-3 py-2"
-                 style={{ background: 'var(--bg-raised)' }}>
-              <span className="text-xs" style={{ color: 'var(--text-dim)' }}>{fmtDate(t.date)}</span>
-              <span className="text-sm font-semibold flex-1" style={{ color: 'var(--text)' }}>{t.weight} lbs</span>
-              <span className="text-xs" style={{ color: '#F59E0B' }}>{t.pbf}% BF</span>
-              <span className="text-xs" style={{ color: '#34D399' }}>{t.skeletalMuscleMass} lbs SMM</span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-// ─── Athletic Testing Section ─────────────────────────────────────────────────
-function AthleticTestingSection({ tests }: { tests: BaselineTest[] }) {
-  if (tests.length === 0) return (
-    <p className="px-4 py-6 text-sm text-center" style={{ color: 'var(--text-dim)' }}>No athletic tests recorded</p>
-  )
-  const latest = tests[0]
-  const metrics = [
-    latest.vertical  && { label: 'Vertical', value: `${latest.vertical}"`,    color: '#8B5CF6' },
-    latest.static10  && { label: '10-yd',    value: `${latest.static10}s`,    color: '#3B82F6' },
-    latest.fly10     && { label: 'Fly 10',   value: `${latest.fly10}s`,       color: '#F59E0B' },
-    latest.maxBench  && { label: 'Bench',    value: `${latest.maxBench} lbs`, color: '#EF4444' },
-  ].filter(Boolean) as { label: string; value: string; color: string }[]
-
-  if (metrics.length === 0) return (
-    <p className="px-4 py-6 text-sm text-center" style={{ color: 'var(--text-dim)' }}>No metrics recorded</p>
-  )
-
-  return (
-    <div className="p-4">
-      <div className="grid grid-cols-3 gap-2">
-        {metrics.map(m => (
-          <div key={m.label} className="rounded p-3 text-center"
-               style={{ background: 'var(--bg-raised)' }}>
-            <div className="font-black text-lg" style={{ color: m.color, fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>{m.value}</div>
-            <div className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>{m.label}</div>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
 // ─── College Recruiting Section ───────────────────────────────────────────────
 function CollegeSection({ player }: { player: NonNullable<ReturnType<typeof usePlayerDashboard>['player']> }) {
   return (
@@ -657,6 +587,7 @@ export default function PlayerDashboardPage() {
   const { currentUser } = useAuth()
   const { id: paramId } = useParams<{ id: string }>()
   const viewerIsStaff = currentUser ? isStaff(currentUser.role) : false
+  const isCoach = currentUser?.role === 'admin' || currentUser?.role === 'coach'
 
   // For staff without a specific player ID, use empty string so the hook
   // is always called (rules of hooks) but returns nothing meaningful
@@ -666,7 +597,7 @@ export default function PlayerDashboardPage() {
 
   const {
     player, gameStats, practiceStats, shootingWorkouts,
-    inBodyTests, baselineTests, availableSeasons,
+    availableSeasons,
     selectedSeason, setSelectedSeason, seasonAverages,
     potdCount, casperCount, lockCount, latestInBody,
     isLoading, error,
@@ -781,13 +712,7 @@ export default function PlayerDashboardPage() {
         <ShootingSection workouts={shootingWorkouts} />
       </Section>
 
-      <Section icon="📏" title="Body Composition" count={inBodyTests.length} color="#10B981">
-        <BodyCompSection tests={inBodyTests} />
-      </Section>
-
-      <Section icon="⚡" title="Athletic Testing" count={baselineTests.length} color="#F97316">
-        <AthleticTestingSection tests={baselineTests} />
-      </Section>
+      {(isCoach || ownPage) && <PlayerStrength teamId={currentUser?.teamId ?? ''} playerId={player.id} own={ownPage} />}
 
       {player.pursuingCollege && (
         <Section icon="🎓" title="College Recruiting" color="var(--text-dim)">

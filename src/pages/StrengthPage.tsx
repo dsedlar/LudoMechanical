@@ -2,6 +2,9 @@ import { useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import TrendChart from '../components/TrendChart'
 import TeamTrend from '../components/TeamTrend'
+import { Change, Rate } from '../components/Metric'
+import { TESTS, teamCompletion, daysBefore } from '../lib/strength'
+import { useNavigate } from 'react-router-dom'
 import { useStrength, type LiftGrade, type TestRow } from '../hooks/useStrength'
 
 const C = {
@@ -13,13 +16,6 @@ const HDG_FONT = "'Oswald', sans-serif"
 const GROUPS = ['Build', 'Explode', 'Strong']
 const LEVELS: Record<number, string> = { 5: 'Elite', 4: 'Strong', 3: 'Average', 2: 'Below Std', 1: 'Unacceptable' }
 const RANGES = [{ label: 'Last 7 days', days: 7 }, { label: 'Last 28 days', days: 28 }, { label: 'Season', days: 0 }]
-const TESTS: { key: 'cmj' | 'pro_agility' | 'hbj_velocity' | 'sprint_25'; label: string; unit: string; digits: number; lowerIsBetter?: boolean }[] = [
-  { key: 'cmj',          label: 'VERTICAL (CMJ)', unit: 'in',  digits: 1 },
-  { key: 'pro_agility',  label: 'PRO AGILITY',    unit: 's',   digits: 2, lowerIsBetter: true },
-  { key: 'hbj_velocity', label: 'HEX BAR JUMP',   unit: 'm/s', digits: 2 },
-  { key: 'sprint_25',    label: '25 YD DASH',     unit: 's',   digits: 2, lowerIsBetter: true },
-]
-
 const card: React.CSSProperties = { background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '16px 20px', marginBottom: 12 }
 const title: React.CSSProperties = { fontFamily: HDG_FONT, fontSize: 15, fontWeight: 700, color: C.brand, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }
 const th: React.CSSProperties = { fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.08em', color: C.muted, fontWeight: 400, padding: '0 12px 6px 0', textAlign: 'left', borderBottom: `2px solid ${C.border}`, whiteSpace: 'nowrap' }
@@ -28,22 +24,6 @@ const td: React.CSSProperties = { padding: '9px 12px 9px 0', borderBottom: `1px 
 const day = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 const pounds = (n: number) => Math.round(n).toLocaleString('en-US')
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
-
-function daysBefore(date: string, n: number) {
-  const d = new Date(date + 'T12:00:00Z')
-  d.setUTCDate(d.getUTCDate() - n)
-  return d.toISOString().slice(0, 10)
-}
-
-function Change({ value, digits, lowerIsBetter }: { value: number | null; digits: number; lowerIsBetter?: boolean }) {
-  if (value == null || Math.abs(value) < 10 ** -digits / 2) return null
-  const better = lowerIsBetter ? value < 0 : value > 0
-  return <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, color: better ? C.green : C.brand }}>{value > 0 ? '+' : ''}{value.toFixed(digits)}</span>
-}
-
-function Rate({ pct }: { pct: number }) {
-  return <span style={{ fontWeight: 700, color: pct >= 80 ? C.green : pct >= 60 ? '#D97706' : C.brand }}>{pct}%</span>
-}
 
 function LevelChart({ grades }: { grades: LiftGrade[] }) {
   const W = 560, H = 160, L = 24, R = 12, T = 12, B = 22
@@ -72,6 +52,7 @@ function LevelChart({ grades }: { grades: LiftGrade[] }) {
 
 export default function StrengthPage() {
   const { currentUser } = useAuth()
+  const navigate = useNavigate()
   const isCoach = currentUser?.role === 'admin' || currentUser?.role === 'coach'
   const { players, lifts, tests, inbody, grades, isLoading, error, importFile } = useStrength(currentUser?.teamId ?? '')
 
@@ -93,29 +74,8 @@ export default function StrengthPage() {
   const from = range && lastLift ? daysBefore(lastLift, range - 1) : ''
   const inRange = useMemo(() => lifts.filter(l => l.date >= from), [lifts, from])
 
-  // The export lists only logged work, so completion is counted by assigned workout.
-  // A workout counts for the team once 3 or more players log it (fewer is individual work).
-  const completion = useMemo(() => {
-    const logged = new Map<string, Set<string>>() // assigned date → players who did it
-    for (const l of lifts) {
-      for (const d of l.assigned_dates ?? []) logged.set(d, (logged.get(d) ?? new Set()).add(l.player_id))
-    }
-    const athletes = new Set(lifts.map(l => l.player_id))
-    const newest = [...logged.keys()].sort().at(-1) ?? ''
-    const start = range && newest ? daysBefore(newest, range - 1) : ''
-    const sessions = [...logged]
-      .filter(([d, who]) => d >= start && who.size >= 3)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([date, who]) => ({ date, who }))
-    return { sessions, athletes }
-  }, [lifts, range])
-
-  /** Share of team workouts a player logged; null if they are not on TeamBuildr. */
-  const rateFor = (id: string) => {
-    if (!completion.athletes.has(id) || completion.sessions.length === 0) return null
-    const done = completion.sessions.filter(s => s.who.has(id)).length
-    return { done, of: completion.sessions.length, pct: Math.round(done / completion.sessions.length * 100) }
-  }
+  const completion = useMemo(() => teamCompletion(lifts, range), [lifts, range])
+  const rateFor = completion.rateFor
 
   const rows = useMemo(() => players
     .filter(p => group === 'All' || p.group === group)
@@ -262,7 +222,7 @@ export default function StrengthPage() {
                   <thead><tr>{['PLAYER', 'GROUP', 'COMPLETION', 'DAYS LIFTED', 'EXERCISES DONE', 'POUNDS MOVED', 'LAST LIFT'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
                   <tbody>
                     {rows.map(r => (
-                      <tr key={r.id}>
+                      <tr key={r.id} onClick={() => navigate(`/player/${r.id}`)} style={{ cursor: 'pointer' }}>
                         <td style={{ ...td, fontWeight: 700 }}>{r.name}</td>
                         <td style={{ ...td, color: C.sub }}>{r.group ?? '—'}</td>
                         <td style={td}>

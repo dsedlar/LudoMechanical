@@ -9,7 +9,7 @@ export interface TestRow {
   player_id: string; date: string
   cmj: number | null; pro_agility: number | null; hbj_velocity: number | null; sprint_25: number | null
 }
-export interface InBodyRow { player_id: string; date: string; weight: number | null; lean_body_mass: number | null; pbf: number | null }
+export interface InBodyRow { player_id: string; date: string; weight: number | null; lean_body_mass: number | null; pbf: number | null; skeletal_muscle_mass: number | null }
 export interface LiftGrade { date: string; grade: number }
 
 export function useStrength(teamId: string) {
@@ -29,7 +29,7 @@ export function useStrength(teamId: string) {
       supabase.from('player_roles').select('player_id,strength_group,season').order('season'),
       supabase.from('lift_days').select('*').gte('date', seasonStart).order('date').limit(5000),
       supabase.from('athletic_tests').select('*').order('date'),
-      supabase.from('inbody_tests').select('player_id,date,weight,lean_body_mass,pbf').order('date'),
+      supabase.from('inbody_tests').select('player_id,date,weight,lean_body_mass,pbf,skeletal_muscle_mass').order('date'),
       // The lift grade is entered in the Practice app
       supabase.from('practices').select('practice_date,lift_grade').not('lift_grade', 'is', null)
         .gte('practice_date', seasonStart).order('practice_date'),

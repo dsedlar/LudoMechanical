@@ -1,6 +1,8 @@
 import { useGameReports } from '../hooks/useGameReports'
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import TeamStrengthBoard from '../components/TeamStrengthBoard'
 import { supabase } from '../lib/supabase'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -164,6 +166,8 @@ const HDG_FONT = "'Oswald', sans-serif"
 
 export default function ProgramDashboardPage() {
   const navigate = useNavigate()
+  const { currentUser } = useAuth()
+  const isCoach = currentUser?.role === 'admin' || currentUser?.role === 'coach'
   const season  = computeCurrentSeason()
   const phase   = currentPhase()
   const week    = seasonWeek()
@@ -814,6 +818,17 @@ export default function ProgramDashboardPage() {
             )}
         </div>
       </div>
+
+      {/* ── Strength & Body (coaches) ───────────────────────────────────── */}
+      {isCoach && (
+        <div style={{ margin: '0 20px 8px', background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '12px 14px' }}>
+          <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 15, fontWeight: 700, color: C.brand,
+                       textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 10px' }}>
+            Strength &amp; Body
+          </h2>
+          <TeamStrengthBoard teamId={currentUser?.teamId ?? ''} />
+        </div>
+      )}
 
       {/* ── Bottom Row ───────────────────────────────────────────────────── */}
       <div style={{ padding: '0 20px 20px', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
