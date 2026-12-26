@@ -5,6 +5,7 @@ import { usePlayerDashboard } from '../hooks/usePlayerDashboard'
 import { gamePer } from '../hooks/useGameReports'
 import { useTeamGrades, useMyGrades, type GradeRecord } from '../hooks/useTeamGrades'
 import { nameKey } from '../lib/gradebook'
+import PlayerRoleCard from '../components/PlayerRoleCard'
 import type { SeasonAverages } from '../hooks/usePlayerDashboard'
 import { isStaff } from '../types'
 import type { GameStat, PracticeStat, ShootingWorkout, InBodyTest, BaselineTest } from '../types'
@@ -727,6 +728,8 @@ export default function PlayerDashboardPage() {
       />
 
       {/* Stats bar: process bar for staff, quick stats for players */}
+      {viewerIsStaff && <PlayerRoleCard playerId={player.id} />}
+
       {viewerIsStaff ? (
         <ProcessStatsBar
           practiceStats={practiceStats}
