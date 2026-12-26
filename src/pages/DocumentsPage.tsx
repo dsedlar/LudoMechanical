@@ -617,6 +617,24 @@ export default function DocumentsPage() {
 
                   {canManage && (
                     <button
+                      onClick={e => {
+                        e.stopPropagation()
+                        const title = window.prompt('Document title', doc.title)?.trim().toUpperCase()
+                        if (title && title !== doc.title) library.rename(doc, title)
+                      }}
+                      style={{
+                        position: 'absolute', bottom: 8, right: 64, background: 'none', border: 'none',
+                        cursor: 'pointer', fontFamily: HDG_FONT, fontSize: 9, color: C.muted,
+                        textTransform: 'uppercase', letterSpacing: '0.05em', padding: 2,
+                      }}
+                      onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = C.brand }}
+                      onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = C.muted }}
+                    >
+                      EDIT TITLE
+                    </button>
+                  )}
+                  {canManage && (
+                    <button
                       onClick={e => { e.stopPropagation(); if (window.confirm(`Remove "${doc.title}" for everyone?`)) library.remove(doc) }}
                       style={{
                         position: 'absolute', bottom: 8, right: 8, background: 'none', border: 'none',

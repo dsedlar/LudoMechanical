@@ -71,6 +71,12 @@ export function useLibrary(teamId: string) {
     await load()
   }
 
+  async function rename(doc: LibraryDoc, title: string) {
+    const { data, error } = await supabase.from('team_documents').update({ title }).eq('id', doc.id).select('id')
+    if (error || !data?.length) setError(error?.message ?? 'You do not have permission to rename this')
+    await load()
+  }
+
   /** Put a document on one of the large cards; an empty id clears the card. */
   async function feature(slot: CardSlot, id: string) {
     let result = await supabase.from('team_documents').update({ featured: null }).eq('featured', slot)
@@ -95,5 +101,5 @@ export function useLibrary(teamId: string) {
     else window.location.href = data.signedUrl
   }
 
-  return { docs, error, add, remove, open, feature }
+  return { docs, error, add, remove, open, feature, rename }
 }
