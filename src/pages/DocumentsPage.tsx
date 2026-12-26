@@ -1,4 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
+import { useAuth } from '../context/AuthContext'
+import { useLibrary } from '../hooks/useLibrary'
 
 const C = {
   cream: '#F5F0E8', card: '#FFFFFF', brand: '#B20000', border: '#E8E3D8',
@@ -28,30 +30,17 @@ const AUDIENCES = ['All audiences', 'Players', 'Families', 'Staff only']
 const FORMATS: Doc['format'][] = ['PDF', 'Scout', 'Template', 'Newsletter', 'Link']
 const AUDIENCE_OPTS: Doc['audience'][] = ['Everyone', 'Players', 'Families', 'Staff only']
 
-const LS_KEY = 'ludo_uploaded_docs'
-
-// ── IndexedDB helpers ─────────────────────────────────────────────────────────
-
 const IDB_NAME = 'ludo_docs_db'
 const IDB_STORE = 'files'
+const LS_KEY = 'ludo_uploaded_docs'
 
+// ── Files saved in this browser before the library was shared ──────────────────
 function openIDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(IDB_NAME, 1)
     req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE)
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
-  })
-}
-
-async function saveFileToIDB(id: string, file: File): Promise<void> {
-  const buffer = await file.arrayBuffer()
-  const db = await openIDB()
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(IDB_STORE, 'readwrite')
-    tx.objectStore(IDB_STORE).put({ buffer, type: file.type, name: file.name }, id)
-    tx.oncomplete = () => resolve()
-    tx.onerror = () => reject(tx.error)
   })
 }
 
@@ -65,16 +54,6 @@ async function getFileFromIDB(id: string): Promise<{ buffer: ArrayBuffer; type: 
   })
 }
 
-async function deleteFileFromIDB(id: string): Promise<void> {
-  const db = await openIDB()
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(IDB_STORE, 'readwrite')
-    tx.objectStore(IDB_STORE).delete(id)
-    tx.oncomplete = () => resolve()
-    tx.onerror = () => reject(tx.error)
-  })
-}
-
 // ── localStorage helpers ──────────────────────────────────────────────────────
 
 function loadSaved(): Doc[] {
@@ -82,14 +61,6 @@ function loadSaved(): Doc[] {
     const raw = localStorage.getItem(LS_KEY)
     return raw ? JSON.parse(raw) : []
   } catch { return [] }
-}
-
-function saveDocs(docs: Doc[]) {
-  try { localStorage.setItem(LS_KEY, JSON.stringify(docs)) } catch {}
-}
-
-function todayLabel() {
-  return new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
 function fmtBytes(n: number) {
@@ -136,7 +107,7 @@ interface UploadForm {
 }
 
 function UploadModal({ onSave, onClose }: {
-  onSave: (doc: Doc, file?: File) => void
+  onSave: (doc: Doc, file?: File) => Promise<void>
   onClose: () => void
 }) {
   const [mode, setMode] = useState<UploadMode>('file')
@@ -148,6 +119,7 @@ function UploadModal({ onSave, onClose }: {
   })
   const [urlError, setUrlError] = useState('')
   const [isSaving, setIsSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
 
   function set(field: keyof UploadForm, val: string) {
@@ -178,25 +150,18 @@ function UploadModal({ onSave, onClose }: {
 
     setIsSaving(true)
     const doc: Doc = {
-      id: `u_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+      id: '', date: '',
       category: form.category,
       format: form.format,
       title: form.title.trim().toUpperCase(),
       description: form.description.trim(),
       audience: form.audience,
       author: form.author.trim() || 'Staff',
-      date: todayLabel(),
-      isUploaded: true,
-      ...(mode === 'file' && file ? {
-        hasLocalFile: true,
-        fileName: file.name,
-        fileSize: file.size,
-        fileMime: file.type,
-      } : {
-        url: form.url.trim(),
-      }),
+      ...(mode === 'url' ? { url: form.url.trim() } : {}),
     }
-    onSave(doc, mode === 'file' && file ? file : undefined)
+    setSaveError('')
+    try { await onSave(doc, mode === 'file' && file ? file : undefined) }
+    catch (e) { setSaveError(e instanceof Error ? e.message : 'Could not save'); setIsSaving(false) }
   }
 
   const inputStyle: React.CSSProperties = {
@@ -379,6 +344,7 @@ function UploadModal({ onSave, onClose }: {
           </div>
 
           {/* Actions */}
+          {saveError && <p style={{ color: C.brand, fontSize: 12, margin: 0 }}>{saveError}</p>}
           <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
             <button
               onClick={onClose}
@@ -415,14 +381,36 @@ export default function DocumentsPage() {
   const [catFilter,      setCatFilter]      = useState<string>('All')
   const [audienceFilter, setAudienceFilter] = useState<string>('All audiences')
   const [search,         setSearch]         = useState('')
-  const [uploadedDocs,   setUploadedDocs]   = useState<Doc[]>([])
   const [showUpload,     setShowUpload]     = useState(false)
 
-  useEffect(() => {
-    setUploadedDocs(loadSaved())
-  }, [])
+  const { currentUser } = useAuth()
+  const canManage = currentUser?.role === 'admin' || currentUser?.role === 'coach'
+  const library = useLibrary(currentUser?.teamId ?? '')
+  const allDocs = library.docs
+  const openDoc = library.open
 
-  const allDocs = uploadedDocs
+  const [localDocs, setLocalDocs] = useState<Doc[]>([])
+  const [sharing, setSharing] = useState('')
+  useEffect(() => { setLocalDocs(loadSaved()) }, [])
+
+  async function shareLocal() {
+    let left = localDocs
+    for (const doc of localDocs) {
+      setSharing(`Uploading ${doc.title}…`)
+      try {
+        const stored = doc.hasLocalFile ? await getFileFromIDB(String(doc.id)) : null
+        if (doc.hasLocalFile && !stored) throw new Error('the file is no longer in this browser')
+        await library.add(doc, stored ? new File([stored.buffer], stored.name, { type: stored.type }) : undefined)
+        left = left.filter(d => d.id !== doc.id)
+        localStorage.setItem(LS_KEY, JSON.stringify(left))
+        setLocalDocs(left)
+      } catch (e) {
+        setSharing(`${doc.title}: ${e instanceof Error ? e.message : 'could not upload'}`)
+        return
+      }
+    }
+    setSharing('')
+  }
 
   const catCounts = useMemo(() => {
     const counts: Record<string, number> = { All: allDocs.length }
@@ -445,42 +433,11 @@ export default function DocumentsPage() {
     })
   }, [allDocs, catFilter, audienceFilter, search])
 
-  const recentlyUpdated = useMemo(() => [...uploadedDocs].reverse().slice(0, 3), [uploadedDocs])
+  const recentlyUpdated = [...allDocs].reverse().slice(0, 3)
 
   async function handleSaveDoc(doc: Doc, file?: File) {
-    if (file && doc.hasLocalFile) {
-      await saveFileToIDB(String(doc.id), file)
-    }
-    const next = [...uploadedDocs, doc]
-    setUploadedDocs(next)
-    saveDocs(next)
+    await library.add(doc, file)
     setShowUpload(false)
-  }
-
-  async function handleDeleteDoc(id: string | number) {
-    const doc = uploadedDocs.find(d => d.id === id)
-    if (doc?.hasLocalFile) await deleteFileFromIDB(String(id)).catch(() => {})
-    const next = uploadedDocs.filter(d => d.id !== id)
-    setUploadedDocs(next)
-    saveDocs(next)
-  }
-
-  async function openDoc(doc: Doc) {
-    if (doc.hasLocalFile) {
-      try {
-        const stored = await getFileFromIDB(String(doc.id))
-        if (stored) {
-          const blob = new Blob([stored.buffer], { type: stored.type || 'application/octet-stream' })
-          const url = URL.createObjectURL(blob)
-          window.open(url, '_blank')
-          setTimeout(() => URL.revokeObjectURL(url), 60000)
-        }
-      } catch (e) {
-        console.error('Could not open file from storage', e)
-      }
-    } else if (doc.url) {
-      window.open(doc.url, '_blank', 'noopener,noreferrer')
-    }
   }
 
   return (
@@ -510,20 +467,36 @@ export default function DocumentsPage() {
                 fontFamily: "'Instrument Sans', sans-serif",
               }}
             />
-            <button
-              onClick={() => setShowUpload(true)}
-              style={{
-                background: C.brand, border: 'none', borderRadius: 3,
-                padding: '8px 14px', fontFamily: HDG_FONT, fontSize: 12, fontWeight: 700,
-                color: '#fff', cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.08em',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              + UPLOAD
-            </button>
+            {canManage && (
+              <button
+                onClick={() => setShowUpload(true)}
+                style={{
+                  background: C.brand, border: 'none', borderRadius: 3,
+                  padding: '8px 14px', fontFamily: HDG_FONT, fontSize: 12, fontWeight: 700,
+                  color: '#fff', cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.08em',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                + UPLOAD
+              </button>
+            )}
           </div>
         </div>
       </div>
+
+      {(library.error || (canManage && localDocs.length > 0)) && (
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '12px 16px', marginBottom: 16, fontSize: 13, color: C.text, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+          {library.error}
+          {canManage && localDocs.length > 0 && (
+            <>
+              <span>{sharing || `${localDocs.length} document${localDocs.length === 1 ? ' is' : 's are'} saved only on this device.`}</span>
+              <button onClick={shareLocal} style={{ background: C.brand, color: '#fff', border: 'none', borderRadius: 3, padding: '6px 12px', fontFamily: HDG_FONT, fontSize: 11, cursor: 'pointer' }}>
+                SHARE WITH THE TEAM
+              </button>
+            </>
+          )}
+        </div>
+      )}
 
       {/* Main content */}
       <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
@@ -599,7 +572,7 @@ export default function DocumentsPage() {
           {filtered.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '48px 0', color: C.muted }}>
               <p style={{ fontFamily: HDG_FONT, fontSize: 16, textTransform: 'uppercase', margin: '0 0 8px' }}>No documents found</p>
-              <p style={{ fontSize: 12 }}>{search ? `No results for "${search}"` : allDocs.length === 0 ? 'Use + Upload to add your first document.' : 'No documents match these filters.'}</p>
+              <p style={{ fontSize: 12 }}>{search ? `No results for "${search}"` : allDocs.length === 0 ? canManage ? 'Use + Upload to add your first document.' : 'Nothing has been shared yet.' : 'No documents match these filters.'}</p>
             </div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
@@ -609,17 +582,13 @@ export default function DocumentsPage() {
                   onClick={() => openDoc(doc)}
                   style={{
                     background: C.card, border: `1px solid ${C.border}`, borderRadius: 5,
-                    padding: 14, cursor: (doc.url || doc.hasLocalFile) ? 'pointer' : 'default',
+                    padding: 14, cursor: 'pointer',
                     display: 'flex', flexDirection: 'column', transition: 'box-shadow 0.15s',
                     position: 'relative',
                   }}
                   onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)' }}
                   onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.boxShadow = 'none' }}
                 >
-                  {doc.isUploaded && (
-                    <div style={{ position: 'absolute', top: 8, right: 8, width: 6, height: 6, borderRadius: '50%', background: '#10B981' }} title="Uploaded document" />
-                  )}
-
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 4 }}>
                     <span style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.08em' }}>{doc.category}</span>
                     <span style={{ border: `1px solid ${C.border}`, borderRadius: 2, padding: '1px 6px', fontFamily: HDG_FONT, fontSize: 9, color: C.sub, whiteSpace: 'nowrap' }}>{doc.format}</span>
@@ -638,14 +607,14 @@ export default function DocumentsPage() {
                   )}
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto', paddingTop: 10, flexWrap: 'wrap' }}>
-                    {audienceBadge(doc.audience)}
+                    {audienceBadge(doc.audience as Doc['audience'])}
                     <span style={{ fontSize: 10, color: C.muted }}>{doc.author}</span>
                     <span style={{ fontSize: 10, color: C.muted }}>· {doc.date}</span>
                   </div>
 
-                  {doc.isUploaded && (
+                  {canManage && (
                     <button
-                      onClick={e => { e.stopPropagation(); handleDeleteDoc(doc.id) }}
+                      onClick={e => { e.stopPropagation(); if (window.confirm(`Remove "${doc.title}" for everyone?`)) library.remove(doc) }}
                       style={{
                         position: 'absolute', bottom: 8, right: 8, background: 'none', border: 'none',
                         cursor: 'pointer', fontFamily: HDG_FONT, fontSize: 9, color: C.muted,
