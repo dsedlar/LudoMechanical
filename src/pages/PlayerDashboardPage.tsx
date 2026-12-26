@@ -474,7 +474,7 @@ function GradesSection({ records, rank }: { records: GradeRecord[]; rank?: { ran
     { label: 'Average', value: latest.gradePct.toFixed(1), color: 'var(--text)' },
     { label: 'GPA',     value: latest.gpa.toFixed(1),      color: 'var(--text)' },
     { label: 'Status',  value: status.label,               color: status.color },
-    ...(rank ? [{ label: 'Overall rank', value: `${rank.rank} of ${rank.total}`, color: 'var(--text)' }] : []),
+    ...(rank ? [{ label: 'Varsity rank', value: `${rank.rank} of ${rank.total}`, color: 'var(--text)' }] : []),
   ]
   return (
     <div className="p-4 space-y-3">
