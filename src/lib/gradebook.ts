@@ -30,7 +30,7 @@ export function gpaFor(pct: number): number {
   return scale.find(([min]) => pct >= min)?.[1] ?? 0
 }
 
-function parseCsv(text: string): string[][] {
+export function parseCsv(text: string): string[][] {
   const rows: string[][] = []
   let row: string[] = [], field = '', quoted = false
   const s = text.replace(/^\uFEFF/, '')

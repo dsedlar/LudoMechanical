@@ -1,88 +1,64 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { isStaff } from '../types'
-import AddBaselineTestModal from '../components/AddBaselineTestModal'
-
-const TEAM_ID = 'ves-basketball'
+import { useStrength, type LiftGrade, type TestRow } from '../hooks/useStrength'
 
 const C = {
-  cream: '#F5F0E8', card: '#FFFFFF', brand: '#B20000',
-  border: '#E8E3D8', phaseBg: '#EDE8DB',
-  text: '#111827', sub: '#6B7280', muted: '#9CA3AF', dark: '#181818',
+  cream: '#F5F0E8', card: '#FFFFFF', brand: '#B20000', border: '#E8E3D8', phaseBg: '#EDE8DB',
+  text: '#111827', sub: '#6B7280', muted: '#9CA3AF', green: '#059669',
 } as const
 const NUM_FONT = "'Barlow Condensed', 'Oswald', sans-serif"
 const HDG_FONT = "'Oswald', sans-serif"
-
-const SAMPLE_PLAYERS = [
-  { name: 'Player 03', group: 'Explode', weight: 178, leanMass: '+2.6', bodyFat: '-1.0%', vertical: '+2.0 in', trapBar: '+15 lb', attendance: 91 },
-  { name: 'Player 11', group: 'Strong',  weight: 192, leanMass: '+1.8', bodyFat: '-0.4%', vertical: '+0.5 in', trapBar: '+30 lb', attendance: 92 },
-  { name: 'Player 05', group: 'Build',   weight: 201, leanMass: '+4.1', bodyFat: '-0.8%', vertical: '+1.0 in', trapBar: '+25 lb', attendance: 95 },
-  { name: 'Player 23', group: 'Explode', weight: 171, leanMass: '+3.4', bodyFat: '-1.2%', vertical: '+2.5 in', trapBar: '+20 lb', attendance: 98 },
-  { name: 'Player 14', group: 'Build',   weight: 158, leanMass: '+3.9', bodyFat: '+0.2%', vertical: '+1.5 in', trapBar: '+35 lb', attendance: 88 },
-  { name: 'Player 01', group: 'Strong',  weight: 185, leanMass: '+1.1', bodyFat: '-0.6%', vertical: '+1.0 in', trapBar: '+20 lb', attendance: 90 },
+const GROUPS = ['Build', 'Explode', 'Strong']
+const LEVELS: Record<number, string> = { 5: 'Elite', 4: 'Strong', 3: 'Average', 2: 'Below Std', 1: 'Unacceptable' }
+const RANGES = [{ label: 'Last 7 days', days: 7 }, { label: 'Last 28 days', days: 28 }, { label: 'Season', days: 0 }]
+const TESTS: { key: 'cmj' | 'pro_agility' | 'hbj_velocity' | 'sprint_25'; label: string; unit: string; digits: number; lowerIsBetter?: boolean }[] = [
+  { key: 'cmj',          label: 'VERTICAL (CMJ)', unit: 'in',  digits: 1 },
+  { key: 'pro_agility',  label: 'PRO AGILITY',    unit: 's',   digits: 2, lowerIsBetter: true },
+  { key: 'hbj_velocity', label: 'HEX BAR JUMP',   unit: 'm/s', digits: 2 },
+  { key: 'sprint_25',    label: '25 YD DASH',     unit: 's',   digits: 2, lowerIsBetter: true },
 ]
 
-const SESSION_LEVELS = [3, 4, 3, 3, 4, 3, 4, 4, 3, 4, 4, 4, 4, 3]
+const card: React.CSSProperties = { background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '16px 20px', marginBottom: 12 }
+const title: React.CSSProperties = { fontFamily: HDG_FONT, fontSize: 15, fontWeight: 700, color: C.brand, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }
+const th: React.CSSProperties = { fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.08em', color: C.muted, fontWeight: 400, padding: '0 12px 6px 0', textAlign: 'left', borderBottom: `2px solid ${C.border}`, whiteSpace: 'nowrap' }
+const td: React.CSSProperties = { padding: '9px 12px 9px 0', borderBottom: `1px solid ${C.border}`, fontSize: 12, color: C.text, whiteSpace: 'nowrap' }
 
-const DAYS = [
-  { label: 'MON', value: '48/50', type: 'done' },
-  { label: 'TUE', value: '47/50', type: 'done' },
-  { label: 'WED', value: '50/50', type: 'done' },
-  { label: 'THU', value: 'Game',  type: 'special' },
-  { label: 'FRI', value: 'Next',  type: 'active' },
-  { label: 'SAT', value: '-',     type: 'off' },
-  { label: 'SUN', value: 'Off',   type: 'off' },
-]
+const day = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+const pounds = (n: number) => Math.round(n).toLocaleString('en-US')
+const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
 
-const TEST_MILESTONES = [
-  { label: 'Baseline + InBody', month: 'Sep', done: true },
-  { label: 'InBody scan 2',     month: 'Oct', done: true },
-  { label: 'InBody scan 3',     month: 'Dec 15', done: false },
-  { label: 'Baseline retest',   month: 'Aug', done: false },
-]
-
-const LEVEL_LABELS: Record<number, string> = { 5: 'Elite', 4: 'Strong', 3: 'Average', 2: 'Below Std', 1: 'Unacceptable' }
-
-type GroupFilter = 'ALL' | 'BUILD' | 'EXPLODE' | 'STRONG'
-
-function changeColor(val: string): string {
-  if (val.startsWith('+')) return '#34D399'
-  if (val.startsWith('-')) return '#EF4444'
-  return C.text
+function daysBefore(date: string, n: number) {
+  const d = new Date(date + 'T12:00:00Z')
+  d.setUTCDate(d.getUTCDate() - n)
+  return d.toISOString().slice(0, 10)
 }
 
-function LevelChart() {
-  const W = 480, H = 160
-  const PAD_L = 28, PAD_R = 16, PAD_T = 16, PAD_B = 20
-  const chartW = W - PAD_L - PAD_R
-  const chartH = H - PAD_T - PAD_B
-  const n = SESSION_LEVELS.length
+function Change({ value, digits, lowerIsBetter }: { value: number | null; digits: number; lowerIsBetter?: boolean }) {
+  if (value == null || Math.abs(value) < 10 ** -digits / 2) return null
+  const better = lowerIsBetter ? value < 0 : value > 0
+  return <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, color: better ? C.green : C.brand }}>{value > 0 ? '+' : ''}{value.toFixed(digits)}</span>
+}
 
-  function xOf(i: number) { return PAD_L + (i / (n - 1)) * chartW }
-  function yOf(lvl: number) { return PAD_T + ((5 - lvl) / 4) * chartH }
-
-  const pts = SESSION_LEVELS.map((l, i) => `${xOf(i)},${yOf(l)}`).join(' ')
-
+function LevelChart({ grades }: { grades: LiftGrade[] }) {
+  const W = 560, H = 160, L = 24, R = 12, T = 12, B = 22
+  const x = (i: number) => L + (grades.length === 1 ? 0.5 : i / (grades.length - 1)) * (W - L - R)
+  const y = (g: number) => T + ((5 - g) / 4) * (H - T - B)
   return (
     <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', display: 'block' }}>
-      {/* Y-axis grid lines + labels */}
-      {[5, 4, 3, 2, 1].map(lvl => {
-        const y = yOf(lvl)
-        return (
-          <g key={lvl}>
-            <line x1={PAD_L} y1={y} x2={W - PAD_R} y2={y} stroke={C.border} strokeWidth={0.75} />
-            <text x={PAD_L - 5} y={y + 3} textAnchor="end"
-                  fontFamily={HDG_FONT} fontSize={9} fill={C.muted}>{lvl}</text>
-          </g>
-        )
-      })}
-      {/* Polyline */}
-      <polyline points={pts} fill="none" stroke={C.brand} strokeWidth={2} strokeLinejoin="round" />
-      {/* Data points */}
-      {SESSION_LEVELS.map((l, i) => (
-        <rect key={i}
-              x={xOf(i) - 3.5} y={yOf(l) - 3.5}
-              width={7} height={7} fill={C.brand} />
+      {[5, 4, 3, 2, 1].map(g => (
+        <g key={g}>
+          <line x1={L} y1={y(g)} x2={W - R} y2={y(g)} stroke={C.border} strokeWidth={0.75} />
+          <text x={L - 6} y={y(g) + 3} textAnchor="end" fontSize={9} fill={C.muted}>{g}</text>
+        </g>
+      ))}
+      <polyline points={grades.map((g, i) => `${x(i)},${y(g.grade)}`).join(' ')} fill="none" stroke={C.brand} strokeWidth={2} />
+      {grades.map((g, i) => (
+        <rect key={g.date + i} x={x(i) - 3} y={y(g.grade) - 3} width={6} height={6} fill={C.brand}>
+          <title>{`${day(g.date)}: ${g.grade}`}</title>
+        </rect>
+      ))}
+      {[0, grades.length - 1].map(i => (
+        <text key={i} x={x(i)} y={H - 6} textAnchor={i ? 'end' : 'start'} fontSize={9} fill={C.muted}>{day(grades[i].date)}</text>
       ))}
     </svg>
   )
@@ -90,237 +66,238 @@ function LevelChart() {
 
 export default function StrengthPage() {
   const { currentUser } = useAuth()
-  const teamId = currentUser?.teamId ?? TEAM_ID
-  const canEdit = currentUser ? isStaff(currentUser.role) : false
+  const isCoach = currentUser?.role === 'admin' || currentUser?.role === 'coach'
+  const { players, lifts, tests, inbody, grades, isLoading, error, importFile } = useStrength(currentUser?.teamId ?? '')
 
-  const [groupFilter, setGroupFilter] = useState<GroupFilter>('ALL')
-  const [showAdd, setShowAdd] = useState(false)
+  const [group, setGroup] = useState('All')
+  const [range, setRange] = useState(28)
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
 
-  const buildPlayers = SAMPLE_PLAYERS.filter(p => p.group === 'Build')
-  const explodePlayers = SAMPLE_PLAYERS.filter(p => p.group === 'Explode')
-  const strongPlayers = SAMPLE_PLAYERS.filter(p => p.group === 'Strong')
-
-  const avgLeanMass = (buildPlayers.reduce((s, p) => s + parseFloat(p.leanMass), 0) / buildPlayers.length).toFixed(1)
-  const avgVertical = (explodePlayers.reduce((s, p) => s + parseFloat(p.vertical), 0) / explodePlayers.length).toFixed(1)
-  const avgTrapBar = (strongPlayers.reduce((s, p) => s + parseFloat(p.trapBar), 0) / strongPlayers.length).toFixed(0)
-
-  const filteredPlayers = groupFilter === 'ALL'
-    ? SAMPLE_PLAYERS
-    : SAMPLE_PLAYERS.filter(p => p.group.toUpperCase() === groupFilter)
-
-  const lastLevel = SESSION_LEVELS[SESSION_LEVELS.length - 1]
-  const sessionsAt4Plus = SESSION_LEVELS.filter(l => l >= 4).length
-  const avgLevel = (SESSION_LEVELS.reduce((s, l) => s + l, 0) / SESSION_LEVELS.length).toFixed(1)
-
-  const FILTERS: GroupFilter[] = ['ALL', 'BUILD', 'EXPLODE', 'STRONG']
-
-  function dayStyle(type: string): React.CSSProperties {
-    switch (type) {
-      case 'done':    return { background: C.dark, color: '#FFFFFF', borderRadius: 3, padding: '8px 10px', textAlign: 'center', minWidth: 60 }
-      case 'active':  return { background: 'transparent', border: `2px solid ${C.brand}`, color: C.brand, borderRadius: 3, padding: '8px 10px', textAlign: 'center', minWidth: 60 }
-      case 'special': return { background: C.phaseBg, color: C.sub, borderRadius: 3, padding: '8px 10px', textAlign: 'center', minWidth: 60 }
-      default:        return { background: C.cream, color: C.muted, borderRadius: 3, padding: '8px 10px', textAlign: 'center', minWidth: 60 }
-    }
+  async function upload(file: File | undefined) {
+    if (!file) return
+    setBusy(true)
+    setMessage(`Reading ${file.name}…`)
+    try { setMessage(await importFile(file)) }
+    catch (e) { setMessage(e instanceof Error ? e.message : 'Could not read that file') }
+    setBusy(false)
   }
 
-  const CARD: React.CSSProperties = { background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '16px 20px' }
+  const lastLift = lifts.reduce((max, l) => (l.date > max ? l.date : max), '')
+  const from = range && lastLift ? daysBefore(lastLift, range - 1) : ''
+  const inRange = useMemo(() => lifts.filter(l => l.date >= from), [lifts, from])
+
+  const rows = useMemo(() => players
+    .filter(p => group === 'All' || p.group === group)
+    .map(p => {
+      const mine = inRange.filter(l => l.player_id === p.id)
+      return {
+        ...p,
+        days: mine.length,
+        exercises: mine.reduce((a, l) => a + l.exercises, 0),
+        volume: mine.reduce((a, l) => a + Number(l.volume_load), 0),
+        last: lifts.filter(l => l.player_id === p.id).at(-1)?.date ?? '',
+      }
+    })
+    .sort((a, b) => b.days - a.days || b.volume - a.volume), [players, group, inRange, lifts])
+
+  const shown = new Set(rows.map(r => r.id))
+
+  // Weight moved by the whole team, by week (weeks start Monday)
+  const weeks = useMemo(() => {
+    const byWeek = new Map<string, number>()
+    for (const l of lifts) {
+      const monday = daysBefore(l.date, (new Date(l.date + 'T12:00:00Z').getUTCDay() + 6) % 7)
+      byWeek.set(monday, (byWeek.get(monday) ?? 0) + Number(l.volume_load))
+    }
+    return [...byWeek].sort(([a], [b]) => a.localeCompare(b)).slice(-10)
+  }, [lifts])
+  const biggestWeek = Math.max(1, ...weeks.map(w => w[1]))
+
+  // Latest result for each test, and the change from the time before
+  function latest(playerId: string, key: (typeof TESTS)[number]['key']) {
+    const done = tests.filter((t: TestRow) => t.player_id === playerId && t[key] != null)
+    const now = done.at(-1), before = done.at(-2)
+    return now ? { value: Number(now[key]), date: now.date, change: before ? Number(now[key]) - Number(before[key]) : null } : null
+  }
+
+  const scans = rows.map(p => {
+    const mine = inbody.filter(s => s.player_id === p.id)
+    return { player: p, now: mine.at(-1), before: mine.at(-2) }
+  }).filter(s => s.now)
+
+  const lastGrade = grades.at(-1)
+  const testDates = [...new Set(tests.map(t => t.date))]
 
   return (
     <div style={{ background: C.cream, padding: '0 20px 32px', fontFamily: "'Instrument Sans', sans-serif", minHeight: '100vh' }}>
-
-      {/* ── Header ── */}
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', padding: '12px 0 16px', flexWrap: 'wrap', gap: 12 }}>
-        <div>
-          <div style={{ fontFamily: HDG_FONT, fontSize: 10, letterSpacing: '0.15em', textTransform: 'uppercase', color: C.muted, marginBottom: 2 }}>
-            BRODY PERFORMANCE CENTER · COACH HOLLERAN · IN-SEASON MICRODOSING
-          </div>
-          <h1 style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 'clamp(40px, 5vw, 60px)', color: C.brand, textTransform: 'uppercase', margin: 0, lineHeight: 1 }}>
-            STRENGTH
-          </h1>
-        </div>
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-          {FILTERS.map(f => (
-            <button key={f} onClick={() => setGroupFilter(f)}
-                    style={{
-                      borderRadius: 3, padding: '5px 14px', fontSize: 11,
-                      fontFamily: HDG_FONT, letterSpacing: '0.08em', textTransform: 'uppercase',
-                      cursor: 'pointer', border: groupFilter === f ? 'none' : `1px solid ${C.border}`,
-                      background: groupFilter === f ? C.brand : C.card,
-                      color: groupFilter === f ? '#fff' : C.sub,
-                    }}>
-              {f}
+        <h1 style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 'clamp(40px, 5vw, 60px)', color: C.brand, margin: 0, lineHeight: 1 }}>STRENGTH</h1>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+          {isCoach && ['All', ...GROUPS].map(g => (
+            <button key={g} onClick={() => setGroup(g)}
+                    style={{ borderRadius: 3, padding: '5px 14px', fontSize: 11, fontFamily: HDG_FONT, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer',
+                             border: `1px solid ${group === g ? C.brand : C.border}`, background: group === g ? C.brand : C.card, color: group === g ? '#fff' : C.sub }}>
+              {g}
             </button>
           ))}
-          {canEdit && (
-            <button onClick={() => setShowAdd(true)}
-                    style={{ borderRadius: 3, padding: '5px 14px', fontSize: 11, fontFamily: HDG_FONT, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', background: C.phaseBg, color: C.sub, border: `1px solid ${C.border}` }}>
-              + Add Test
-            </button>
+          {isCoach && (
+            <label style={{ background: C.brand, color: '#fff', borderRadius: 3, padding: '7px 16px', fontFamily: HDG_FONT, fontSize: 11, letterSpacing: '0.08em', cursor: busy ? 'wait' : 'pointer' }}>
+              UPLOAD TEAMBUILDR OR TESTING
+              <input type="file" accept=".csv,.xlsx" hidden disabled={busy}
+                     onChange={e => { upload(e.target.files?.[0]); e.target.value = '' }} />
+            </label>
           )}
         </div>
       </div>
 
-      {/* ── Group Cards ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 12 }}>
-        {[
-          { key: 'BUILD',   title: 'BUILD',   desc: 'Adding lean mass and base strength', stat1: { label: 'Athletes', val: String(buildPlayers.length) }, stat2: { label: 'Avg lean mass change', val: `+${avgLeanMass} lb` } },
-          { key: 'EXPLODE', title: 'EXPLODE', desc: 'Power, speed and vertical',           stat1: { label: 'Athletes', val: String(explodePlayers.length) }, stat2: { label: 'Avg vertical change', val: `+${avgVertical} in` } },
-          { key: 'STRONG',  title: 'STRONG',  desc: 'Maximal strength and durability',     stat1: { label: 'Athletes', val: String(strongPlayers.length) }, stat2: { label: 'Avg trap bar change', val: `+${avgTrapBar} lb` } },
-        ].map(card => (
-          <div key={card.key} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '16px 18px' }}>
-            <div style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: 2 }}>GROUP</div>
-            <div style={{ fontFamily: HDG_FONT, fontSize: 32, fontWeight: 700, color: C.text, textTransform: 'uppercase', marginBottom: 2 }}>{card.title}</div>
-            <div style={{ fontSize: 12, color: C.sub, marginBottom: 12 }}>{card.desc}</div>
-            {[card.stat1, card.stat2].map(s => (
-              <div key={s.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4 }}>
-                <span style={{ fontSize: 11, color: C.sub }}>{s.label}</span>
-                <span style={{ fontFamily: NUM_FONT, fontSize: 14, fontWeight: 700, color: '#34D399' }}>{s.val}</span>
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
+      {(message || error) && <div style={{ ...card, fontSize: 13, color: C.text }}>{message || error}</div>}
 
-      {/* ── Strength Level Chart ── */}
-      <div style={{ ...CARD, marginBottom: 12 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12, flexWrap: 'wrap', gap: 6 }}>
-          <div style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 700, color: C.brand, textTransform: 'uppercase', letterSpacing: '0.05em' }}>STRENGTH LEVEL</div>
-          <div style={{ fontSize: 10, color: C.muted }}>Overall grade for each lift session · same 1 to 5 scale as practice</div>
-        </div>
-        <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
-          <div style={{ flex: '0 0 70%', minWidth: 0 }}>
-            <LevelChart />
-          </div>
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div>
-              <div style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 2 }}>LAST SESSION</div>
-              <div style={{ fontFamily: NUM_FONT, fontSize: 36, fontWeight: 700, color: C.brand, lineHeight: 1 }}>{lastLevel} · {LEVEL_LABELS[lastLevel]}</div>
-            </div>
-            <div>
-              <div style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 2 }}>SEASON AVERAGE</div>
-              <div style={{ fontFamily: NUM_FONT, fontSize: 28, fontWeight: 700, color: C.text, lineHeight: 1 }}>{avgLevel}</div>
-            </div>
-            <div>
-              <div style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 2 }}>SESSIONS AT 4 OR BETTER</div>
-              <div style={{ fontFamily: NUM_FONT, fontSize: 24, fontWeight: 700, color: C.text, lineHeight: 1 }}>{sessionsAt4Plus} of {SESSION_LEVELS.length}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── This Week + Testing Calendar ── */}
-      <div style={{ display: 'flex', gap: 12, marginBottom: 12, alignItems: 'stretch' }}>
-        {/* Left: This Week */}
-        <div style={{ ...CARD, flex: '0 0 68%', minWidth: 0 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 14 }}>
-            <div style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 700, color: C.brand, textTransform: 'uppercase', letterSpacing: '0.05em' }}>THIS WEEK · TEAMBUILDR</div>
-            <div style={{ fontSize: 10, color: C.muted }}>Completed sessions / scheduled</div>
-          </div>
-          <div style={{ display: 'flex', gap: 6, marginBottom: 20, flexWrap: 'wrap' }}>
-            {DAYS.map(d => (
-              <div key={d.label} style={dayStyle(d.type)}>
-                <div style={{ fontFamily: HDG_FONT, fontSize: 8, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 4 }}>{d.label}</div>
-                <div style={{ fontFamily: NUM_FONT, fontSize: 15, fontWeight: 700 }}>{d.value}</div>
-              </div>
-            ))}
-          </div>
-          <div style={{ display: 'flex', gap: 32 }}>
-            {[
-              { label: 'SEASON ATTENDANCE', val: '94%', color: C.brand },
-              { label: 'SESSIONS LOGGED',   val: '1,032', color: C.text },
-              { label: 'MISSED THIS WEEK',  val: '5', color: C.text },
-            ].map(s => (
-              <div key={s.label}>
-                <div style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 2 }}>{s.label}</div>
-                <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 32, color: s.color, lineHeight: 1 }}>{s.val}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Right: Testing Calendar */}
-        <div style={{ flex: 1, background: '#1A0A0A', border: `1px solid ${C.border}`, borderRadius: 5, padding: '16px 20px', minWidth: 0 }}>
-          <div style={{ fontFamily: HDG_FONT, fontSize: 10, color: C.muted, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 4 }}>TESTING CALENDAR</div>
-          <div style={{ fontFamily: HDG_FONT, fontSize: 20, fontWeight: 700, color: '#FFFFFF', marginBottom: 16 }}>BASELINE + INBODY</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {TEST_MILESTONES.map(m => (
-              <div key={m.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <span style={{ fontSize: 12, color: C.muted }}>{m.label}</span>
-                <span style={{ fontSize: 12, fontFamily: HDG_FONT, color: m.done ? '#34D399' : (m.month === 'Aug' ? C.muted : '#FFFFFF') }}>
-                  {m.month}{m.done ? ' · Done' : ''}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* ── InBody + Testing Table ── */}
-      <div style={{ ...CARD, marginBottom: 12 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 14 }}>
-          <div style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 700, color: C.brand, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            INBODY + TESTING · CHANGE SINCE BASELINE
-          </div>
-          {canEdit && (
-            <div style={{ fontSize: 10, color: C.muted }}>Staff and player view only</div>
-          )}
-        </div>
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr>
-                {['PLAYER','GROUP','WEIGHT','LEAN MASS','BODY FAT','VERTICAL','TRAP BAR','LIFT ATTENDANCE'].map(col => (
-                  <th key={col} style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.08em', color: C.muted, fontWeight: 400, textTransform: 'uppercase', padding: '0 10px 6px 0', textAlign: 'left', borderBottom: `2px solid ${C.border}`, whiteSpace: 'nowrap' }}>
-                    {col}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {filteredPlayers.map((p, i) => (
-                <tr key={i}>
-                  <td style={{ padding: '10px 10px 10px 0', borderBottom: `1px solid ${C.border}`, fontSize: 12, fontWeight: 700, color: C.text, whiteSpace: 'nowrap' }}>{p.name}</td>
-                  <td style={{ padding: '10px 10px 10px 0', borderBottom: `1px solid ${C.border}` }}>
-                    <span style={{ borderRadius: 3, padding: '2px 8px', fontSize: 10, fontFamily: HDG_FONT, background: C.phaseBg, color: C.sub }}>{p.group}</span>
-                  </td>
-                  <td style={{ padding: '10px 10px 10px 0', borderBottom: `1px solid ${C.border}`, fontSize: 12, color: C.text }}>{p.weight} lb</td>
-                  <td style={{ padding: '10px 10px 10px 0', borderBottom: `1px solid ${C.border}`, fontSize: 12, fontFamily: NUM_FONT, fontWeight: 700, color: changeColor(p.leanMass) }}>{p.leanMass} lb</td>
-                  <td style={{ padding: '10px 10px 10px 0', borderBottom: `1px solid ${C.border}`, fontSize: 12, color: changeColor(p.bodyFat) }}>{p.bodyFat}</td>
-                  <td style={{ padding: '10px 10px 10px 0', borderBottom: `1px solid ${C.border}`, fontSize: 12, color: changeColor(p.vertical) }}>{p.vertical}</td>
-                  <td style={{ padding: '10px 10px 10px 0', borderBottom: `1px solid ${C.border}`, fontSize: 12, color: changeColor(p.trapBar) }}>{p.trapBar}</td>
-                  <td style={{ padding: '10px 10px 10px 0', borderBottom: `1px solid ${C.border}`, fontSize: 12, minWidth: 120 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <div style={{ flex: 1, background: C.phaseBg, borderRadius: 2, height: 4 }}>
-                        <div style={{ width: `${p.attendance}%`, height: 4, background: C.brand, borderRadius: 2 }} />
-                      </div>
-                      <span style={{ color: C.text, minWidth: 32 }}>{p.attendance}%</span>
-                    </div>
-                  </td>
-                </tr>
+      <div style={card}>
+        <div style={title}>Strength level</div>
+        {!lastGrade ? <p style={{ fontSize: 12, color: C.sub }}>No lift grades yet. Set them on the Coach screen of the Practice app.</p> : (
+          <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
+            <div style={{ flex: '3 1 360px', minWidth: 0 }}><LevelChart grades={grades} /></div>
+            <div style={{ flex: '1 1 160px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {[
+                { label: `LAST LIFT · ${day(lastGrade.date)}`, value: `${lastGrade.grade} · ${LEVELS[Math.round(lastGrade.grade)] ?? ''}` },
+                { label: 'SEASON AVERAGE', value: mean(grades.map(g => g.grade)).toFixed(1) },
+                { label: 'SESSIONS AT 4 OR BETTER', value: `${grades.filter(g => g.grade >= 4).length} of ${grades.length}` },
+              ].map(s => (
+                <div key={s.label}>
+                  <div style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.1em' }}>{s.label}</div>
+                  <div style={{ fontFamily: NUM_FONT, fontSize: 28, fontWeight: 700, color: C.text, lineHeight: 1.1 }}>{s.value}</div>
+                </div>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* ── Footer ── */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 20, flexWrap: 'wrap', gap: 8 }}>
-        <span style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-          STRENGTH NEVER STOPS · THE VOLUME CHANGES, THE HABIT DOES NOT
-        </span>
-        <span style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-          SAMPLE DATA · TEAMBUILDR · INBODY
-        </span>
-      </div>
+      {isLoading ? <p style={{ fontSize: 13, color: C.sub }}>Loading…</p> : !isCoach ? (
+        <div style={{ ...card, fontSize: 13, color: C.sub }}>Individual lifting and testing numbers are visible to coaches.</div>
+      ) : (
+        <>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+            {GROUPS.map(g => {
+              const members = players.filter(p => p.group === g)
+              const work = members.map(p => inRange.filter(l => l.player_id === p.id))
+              return (
+                <div key={g} style={card}>
+                  <div style={{ fontFamily: HDG_FONT, fontSize: 28, fontWeight: 700, color: C.text, textTransform: 'uppercase' }}>{g}</div>
+                  {[
+                    ['Athletes', String(members.length)],
+                    ['Avg days lifted', mean(work.map(w => w.length)).toFixed(1)],
+                    ['Avg pounds moved', pounds(mean(work.map(w => w.reduce((a, l) => a + Number(l.volume_load), 0))))],
+                  ].map(([label, value]) => (
+                    <div key={label} style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
+                      <span style={{ fontSize: 11, color: C.sub }}>{label}</span>
+                      <span style={{ fontFamily: NUM_FONT, fontSize: 15, fontWeight: 700, color: C.text }}>{value}</span>
+                    </div>
+                  ))}
+                </div>
+              )
+            })}
+          </div>
 
-      {/* ── Add Test Modal ── */}
-      {showAdd && (
-        <AddBaselineTestModal
-          teamId={teamId}
-          players={[]}
-          onSaved={() => setShowAdd(false)}
-          onClose={() => setShowAdd(false)}
-        />
+          {weeks.length > 0 && (
+            <div style={card}>
+              <div style={title}>Team pounds moved by week</div>
+              <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', height: 150 }}>
+                {weeks.map(([monday, total]) => (
+                  <div key={monday} style={{ flex: 1, maxWidth: 80, textAlign: 'center' }} title={`Week of ${day(monday)}: ${pounds(total)} lb`}>
+                    <div style={{ fontFamily: NUM_FONT, fontSize: 12, fontWeight: 700, color: C.text }}>{Math.round(total / 1000)}k</div>
+                    <div style={{ height: (total / biggestWeek) * 110, background: C.brand, borderRadius: 2 }} />
+                    <div style={{ fontSize: 9, color: C.muted, marginTop: 4 }}>{day(monday)}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div style={{ ...card, overflowX: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
+              <div style={title}>Lifting · TeamBuildr</div>
+              <select value={range} onChange={e => setRange(Number(e.target.value))}
+                      style={{ border: `1px solid ${C.border}`, borderRadius: 3, padding: '3px 8px', fontSize: 11, color: C.text, background: C.card }}>
+                {RANGES.map(r => <option key={r.days} value={r.days}>{r.label}</option>)}
+              </select>
+            </div>
+            {!lastLift ? <p style={{ fontSize: 12, color: C.sub }}>Upload a TeamBuildr Raw Data Report to see who is lifting.</p> : (
+              <>
+                <p style={{ fontSize: 11, color: C.muted, margin: '0 0 8px' }}>Data through {day(lastLift)}. Counts completed work only.</p>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead><tr>{['PLAYER', 'GROUP', 'DAYS LIFTED', 'EXERCISES DONE', 'POUNDS MOVED', 'LAST LIFT'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
+                  <tbody>
+                    {rows.map(r => (
+                      <tr key={r.id}>
+                        <td style={{ ...td, fontWeight: 700 }}>{r.name}</td>
+                        <td style={{ ...td, color: C.sub }}>{r.group ?? '—'}</td>
+                        <td style={{ ...td, fontWeight: 700, color: r.days ? C.text : C.brand }}>{r.days}</td>
+                        <td style={td}>{r.exercises}</td>
+                        <td style={td}>{pounds(r.volume)}</td>
+                        <td style={{ ...td, color: C.sub }}>{r.last ? day(r.last) : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
+          </div>
+
+          <div style={{ ...card, overflowX: 'auto' }}>
+            <div style={title}>Movement and strength testing</div>
+            {testDates.length === 0 ? <p style={{ fontSize: 12, color: C.sub }}>Upload your testing spreadsheet to see results.</p> : (
+              <>
+                <p style={{ fontSize: 11, color: C.muted, margin: '0 0 8px' }}>
+                  Latest result per test, with the change from the time before. Test days: {testDates.map(day).join(', ')}.
+                </p>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead><tr><th style={th}>PLAYER</th>{TESTS.map(t => <th key={t.key} style={th}>{t.label}</th>)}</tr></thead>
+                  <tbody>
+                    {players.filter(p => shown.has(p.id) && tests.some(t => t.player_id === p.id)).map(p => (
+                      <tr key={p.id}>
+                        <td style={{ ...td, fontWeight: 700 }}>{p.name}</td>
+                        {TESTS.map(t => {
+                          const r = latest(p.id, t.key)
+                          return (
+                            <td key={t.key} style={td}>
+                              {r ? <span title={day(r.date)}>{r.value.toFixed(t.digits)} {t.unit}<Change value={r.change} digits={t.digits} lowerIsBetter={t.lowerIsBetter} /></span> : '—'}
+                            </td>
+                          )
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
+          </div>
+
+          <div style={{ ...card, overflowX: 'auto' }}>
+            <div style={title}>InBody</div>
+            {scans.length === 0 ? <p style={{ fontSize: 12, color: C.sub }}>No InBody scans.</p> : (
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead><tr>{['PLAYER', 'SCAN DATE', 'WEIGHT', 'LEAN MASS', 'BODY FAT'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
+                <tbody>
+                  {scans.map(({ player, now, before }) => (
+                    <tr key={player.id}>
+                      <td style={{ ...td, fontWeight: 700 }}>{player.name}</td>
+                      <td style={{ ...td, color: C.sub }}>{day(now!.date)}, {now!.date.slice(0, 4)}</td>
+                      {([['weight', 'lb', false], ['lean_body_mass', 'lb', false], ['pbf', '%', true]] as const).map(([key, unit, lowerIsBetter]) => (
+                        <td key={key} style={td}>
+                          {now![key] != null ? `${Number(now![key]).toFixed(1)} ${unit}` : '—'}
+                          {key !== 'weight' && before?.[key] != null && now![key] != null &&
+                            <Change value={Number(now![key]) - Number(before[key])} digits={1} lowerIsBetter={lowerIsBetter} />}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </>
       )}
     </div>
   )
