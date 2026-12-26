@@ -731,7 +731,7 @@ export default function PlayerDashboardPage() {
       />
 
       {/* Stats bar: process bar for staff, quick stats for players */}
-      {viewerIsStaff && <PlayerRoleCard playerId={player.id} />}
+      {(viewerIsStaff || ownPage) && <PlayerRoleCard playerId={player.id} own={ownPage} />}
 
       {viewerIsStaff ? (
         <ProcessStatsBar
