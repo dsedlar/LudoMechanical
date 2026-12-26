@@ -45,7 +45,7 @@ export function useTeamGrades(teamId: string) {
   useEffect(() => { load() }, [load])
 
   /** Saves one grade check. An earlier upload for the same date is replaced. */
-  async function importGradebook(book: Gradebook, date: string, managers: Set<string>): Promise<string | null> {
+  async function importGradebook(book: Gradebook, date: string, choices: Record<string, GradeRecord['squad']>): Promise<string | null> {
     const { data: roster, error: rErr } = await supabase
       .from('players').select('id,name,is_active,is_alumni').eq('team_id', teamId)
     if (rErr) return rErr.message
@@ -56,7 +56,7 @@ export function useTeamGrades(teamId: string) {
       team_id: teamId,
       player_id: current.find(x => nameKey(x.name) === nameKey(p.name))?.id ?? null,
       player_name: p.name,
-      squad: managers.has(nameKey(p.name)) ? 'Manager' : p.squad,
+      squad: choices[nameKey(p.name)] ?? p.squad,
       grade_pct: p.gradePct,
       gpa: p.gpa,
       courses: p.courses,

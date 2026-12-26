@@ -11,6 +11,7 @@ const C = {
 const NUM_FONT = "'Barlow Condensed', 'Oswald', sans-serif"
 const HDG_FONT = "'Oswald', sans-serif"
 const SQUADS: Squad[] = ['Varsity', 'JV']
+const CHOICES: GradeRecord['squad'][] = [...SQUADS, 'Manager']
 
 const START = 75 // average needed to start
 const PLAY  = 70 // average needed to play
@@ -43,7 +44,7 @@ export default function GradesPage() {
   const canEdit = currentUser ? isStaff(currentUser.role) : false
   const { records, isLoading, error, importGradebook } = useTeamGrades(currentUser?.teamId ?? '')
 
-  const [pending, setPending] = useState<{ book: Gradebook; fileName: string; date: string; managers: Set<string> } | null>(null)
+  const [pending, setPending] = useState<{ book: Gradebook; fileName: string; date: string; choices: Record<string, GradeRecord['squad']> } | null>(null)
   const [message, setMessage] = useState('')
   const [saving, setSaving]   = useState(false)
 
@@ -53,10 +54,10 @@ export default function GradesPage() {
     try {
       const book = parseGradebook(await file.text())
       if (book.players.length === 0) throw new Error('No basketball players with grades were found in this file.')
-      // Anyone marked as a manager last time stays one
-      const lastSquad = new Map(records.map(r => [nameKey(r.playerName), r.squad]))
-      const managers = new Set(book.players.map(x => nameKey(x.name)).filter(k => lastSquad.get(k) === 'Manager'))
-      setPending({ book, managers, fileName: file.name, date: dateFromFileName(file.name) ?? localISO(file.lastModified) })
+      // Start from the file, then keep what was chosen on earlier uploads
+      const saved = new Map(records.filter(r => r.courses.length > 0).map(r => [nameKey(r.playerName), r.squad]))
+      const choices = Object.fromEntries(book.players.map(x => [nameKey(x.name), saved.get(nameKey(x.name)) ?? x.squad]))
+      setPending({ book, choices, fileName: file.name, date: dateFromFileName(file.name) ?? localISO(file.lastModified) })
     } catch (e) {
       setPending(null)
       setMessage(e instanceof Error ? e.message : 'Could not read that file')
@@ -66,17 +67,10 @@ export default function GradesPage() {
   async function confirmImport() {
     if (!pending) return
     setSaving(true)
-    const err = await importGradebook(pending.book, pending.date, pending.managers)
+    const err = await importGradebook(pending.book, pending.date, pending.choices)
     setSaving(false)
-    setMessage(err ?? `Saved ${pending.book.players.length - pending.managers.size} players for ${fmtDate(pending.date)}.`)
+    setMessage(err ?? `Saved ${Object.values(pending.choices).filter(v => v !== 'Manager').length} players for ${fmtDate(pending.date)}.`)
     if (!err) setPending(null)
-  }
-
-  function toggleManager(name: string) {
-    if (!pending) return
-    const managers = new Set(pending.managers)
-    if (!managers.delete(nameKey(name))) managers.add(nameKey(name))
-    setPending({ ...pending, managers })
   }
 
   const view = useMemo(() => {
@@ -142,25 +136,23 @@ export default function GradesPage() {
         <div style={{ ...cardStyle, marginBottom: 16, borderColor: C.brand }}>
           <div style={titleStyle}>Check before saving · {pending.fileName}</div>
           <p style={{ fontSize: 13, color: C.text, margin: '0 0 6px' }}>
-            {SQUADS.map(q => `${q}: ${pending.book.players.filter(x => x.squad === q && !pending.managers.has(nameKey(x.name))).length}`).join(' · ')}
-            {` · Managers: ${pending.managers.size}`}
+            {CHOICES.map(q => `${q}: ${Object.values(pending.choices).filter(v => v === q).length}`).join(' · ')}
           </p>
-          <p style={{ fontSize: 12, color: C.sub, margin: '0 0 8px' }}>Tick anyone who is a manager. They are left out of the counts.</p>
-          {SQUADS.map(q => (
-            <div key={q} style={{ marginBottom: 8 }}>
-              <div style={{ fontFamily: HDG_FONT, fontSize: 10, color: C.muted, letterSpacing: '0.1em', marginBottom: 4 }}>{q.toUpperCase()}</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 4 }}>
-                {pending.book.players.filter(x => x.squad === q).map(x => (
-                  <label key={x.name} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: C.text, cursor: 'pointer' }}>
-                    <input type="checkbox" checked={pending.managers.has(nameKey(x.name))} onChange={() => toggleManager(x.name)} />
-                    {x.name}
-                  </label>
-                ))}
-              </div>
-            </div>
-          ))}
+          <p style={{ fontSize: 12, color: C.sub, margin: '0 0 8px' }}>Choose a team for each person. Managers are left out of the counts.</p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '6px 20px', marginBottom: 10 }}>
+            {[...pending.book.players].sort((a, b) => a.name.localeCompare(b.name)).map(x => (
+              <label key={x.name} style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between', fontSize: 12, color: C.text }}>
+                {x.name}
+                <select value={pending.choices[nameKey(x.name)]}
+                        onChange={e => setPending({ ...pending, choices: { ...pending.choices, [nameKey(x.name)]: e.target.value as GradeRecord['squad'] } })}
+                        style={{ border: `1px solid ${C.border}`, borderRadius: 3, padding: '3px 6px', fontSize: 12, color: C.text, background: C.card }}>
+                  {CHOICES.map(q => <option key={q} value={q}>{q}</option>)}
+                </select>
+              </label>
+            ))}
+          </div>
           {pending.book.onBoth.length > 0 && (
-            <p style={{ fontSize: 12, color: C.sub, margin: '0 0 4px' }}>On both teams, counted as Varsity: {pending.book.onBoth.join(', ')}</p>
+            <p style={{ fontSize: 12, color: C.sub, margin: '0 0 4px' }}>Listed on both teams in the file: {pending.book.onBoth.join(', ')}</p>
           )}
           {pending.book.noGrades.length > 0 && (
             <p style={{ fontSize: 12, color: C.sub, margin: '0 0 4px' }}>No grades yet, left out: {pending.book.noGrades.join(', ')}</p>
