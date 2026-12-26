@@ -172,7 +172,7 @@ export default function StrengthPage() {
           ))}
           {isCoach && (
             <label style={{ background: C.brand, color: '#fff', borderRadius: 3, padding: '7px 16px', fontFamily: HDG_FONT, fontSize: 11, letterSpacing: '0.08em', cursor: busy ? 'wait' : 'pointer' }}>
-              UPLOAD TEAMBUILDR OR TESTING
+              UPLOAD TEAMBUILDR, TESTING OR INBODY
               <input type="file" accept=".csv,.xlsx" hidden disabled={busy}
                      onChange={e => { upload(e.target.files?.[0]); e.target.value = '' }} />
             </label>
@@ -340,7 +340,7 @@ export default function StrengthPage() {
 
           <div style={{ ...card, overflowX: 'auto' }}>
             <div style={title}>InBody</div>
-            {scans.length === 0 ? <p style={{ fontSize: 12, color: C.sub }}>No InBody scans.</p> : (
+            {scans.length === 0 ? <p style={{ fontSize: 12, color: C.sub }}>Upload an InBody sheet to see scans.</p> : (
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead><tr>{['PLAYER', 'SCAN DATE', 'WEIGHT', 'LEAN MASS', 'BODY FAT'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
                 <tbody>

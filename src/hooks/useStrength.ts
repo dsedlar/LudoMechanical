@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { findPlayer, parseTeamBuildr, parseTesting } from '../lib/strengthImport'
+import { parseCsv } from '../lib/gradebook'
+import { findPlayer, parseTeamBuildr, parseTesting, parseInBody, isInBodyRows, sheetRows } from '../lib/strengthImport'
 
 export interface RosterPlayer { id: string; name: string; jersey: string; group: string | null }
 export interface LiftRow { player_id: string; date: string; exercises: number; sets: number; volume_load: number; assigned_dates: string[] | null }
@@ -46,10 +47,17 @@ export function useStrength(teamId: string) {
 
   useEffect(() => { load() }, [load])
 
-  /** Takes a TeamBuildr CSV or the testing spreadsheet. Uploading a day again overwrites it. */
+  /** Takes a TeamBuildr CSV, the testing spreadsheet or an InBody sheet. Uploading a day again overwrites it. */
   async function importFile(file: File): Promise<string> {
     const isSheet = /\.xlsx$/i.test(file.name)
-    const rows = isSheet ? await parseTesting(await file.arrayBuffer()) : parseTeamBuildr(await file.text())
+    const buffer = await file.arrayBuffer()
+    const text = isSheet ? '' : new TextDecoder().decode(buffer)
+    const grid = isSheet ? await sheetRows(buffer) : parseCsv(text)
+    const kind = isInBodyRows(grid) ? 'inbody' : isSheet ? 'testing' : 'lifting'
+    const rows: ({ name: string } & object)[] = kind === 'inbody' ? parseInBody(grid, file.name)
+      : kind === 'testing' ? await parseTesting(buffer) : parseTeamBuildr(text)
+    const table = { inbody: 'inbody_tests', testing: 'athletic_tests', lifting: 'lift_days' }[kind]
+    const noun = { inbody: 'InBody scans', testing: 'test results', lifting: 'lifting days' }[kind]
     const missing = new Set<string>()
     const matched = rows.flatMap(row => {
       const player = findPlayer(row.name, players)
@@ -60,12 +68,12 @@ export function useStrength(teamId: string) {
       return [record]
     })
     if (matched.length === 0) throw new Error('No names in this file matched your roster.')
-    const { error } = await supabase.from(isSheet ? 'athletic_tests' : 'lift_days')
+    const { error } = await supabase.from(table)
       .upsert(matched, { onConflict: 'player_id,date' })
     if (error) throw new Error(error.message)
     await load()
     const dates = [...new Set(matched.map(r => r.date as string))].sort()
-    return `Saved ${matched.length} ${isSheet ? 'test results' : 'lifting days'} from ${dates[0]} to ${dates.at(-1)}.`
+    return `Saved ${matched.length} ${noun} from ${dates[0]} to ${dates.at(-1)}.`
       + (missing.size ? ` Not on the roster, skipped: ${[...missing].join(', ')}.` : '')
   }
 

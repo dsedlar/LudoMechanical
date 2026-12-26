@@ -143,3 +143,57 @@ export function findPlayer<T extends { name: string }>(name: string, players: T[
     ?? only(players.filter(p => parts(p.name).last === a.last && parts(p.name).first[0] === a.first[0]))     // Samuel / Sam
     ?? only(players.filter(p => parts(p.name).first === a.first && parts(p.name).last[0] === a.last[0]))     // spelling of last name
 }
+
+// ── InBody sheet: one row per player, with a "PLAYER NAME" column ────────────
+export type InBodyResult = { name: string; date: string } & Record<string, string | number | null>
+
+const headerKey = (h: string) => h.toLowerCase().replace(/\s/g, '')
+const INBODY_COLUMNS: Record<string, string> = {
+  'weight(lbs)': 'weight', 'totalbodywater(lbs)': 'total_body_water', 'leanbodymass(lbs)': 'lean_body_mass',
+  'intercelluarwater(lbs)': 'intracellular_water', 'intracellularwater(lbs)': 'intracellular_water',
+  'extracellularwater(lbs)': 'extracellular_water', 'dryleanmass(lbs)': 'dry_lean_mass',
+  'bodyfatmass(lbs)': 'body_fat_mass', 'smm(lbs)': 'skeletal_muscle_mass', 'bmi': 'bmi', 'pbf(%)': 'pbf',
+  'ecw/tbw': 'ecw_tbw_ratio', 'basalmetabolicrate(kcal)': 'basal_metabolic_rate',
+  'visceralfatlevel': 'visceral_fat_level', 'smi(kg/m2)': 'smi',
+  'rightarm(lbs)': 'right_arm_mass', 'rightarm(%)': 'right_arm_pct', 'leftarm(lbs)': 'left_arm_mass', 'leftarm(%)': 'left_arm_pct',
+  'trunk(lbs)': 'trunk_mass', 'trunk(%)': 'trunk_pct', 'rightleg(lbs)': 'right_leg_mass', 'rightleg(%)': 'right_leg_pct',
+  'leftleg(lbs)': 'left_leg_mass', 'leftleg(%)': 'left_leg_pct',
+}
+
+export const isInBodyRows = (rows: string[][]) => rows.some(r => r.some(c => headerKey(c) === 'playername'))
+
+/** The test date comes from the file name, such as "InBody Test Data - 9-1-2026.csv". */
+export function parseInBody(rows: string[][], fileName: string): InBodyResult[] {
+  const d = [...fileName.matchAll(/(?<!\d)(\d{1,2})[-_.](\d{1,2})[-_.](\d{4}|\d{2})(?!\d)/g)].at(-1)
+  if (!d || Number(d[1]) < 1 || Number(d[1]) > 12 || Number(d[2]) < 1 || Number(d[2]) > 31) {
+    throw new Error('Put the test date in the file name, for example "InBody 9-1-2026.csv".')
+  }
+  const date = `${d[3].length === 2 ? '20' + d[3] : d[3]}-${d[1].padStart(2, '0')}-${d[2].padStart(2, '0')}`
+
+  const h = rows.findIndex(r => r.some(c => headerKey(c) === 'playername'))
+  const header = rows[h].map(headerKey)
+  const nameCol = header.indexOf('playername')
+  if (!header.includes('weight(lbs)')) throw new Error('This InBody sheet has no "Weight (lbs)" column.')
+
+  return rows.slice(h + 1).flatMap(r => {
+    const name = (r[nameCol] ?? '').trim()
+    const values: Record<string, number | null> = {}
+    header.forEach((key, i) => {
+      const column = INBODY_COLUMNS[key]
+      if (!column) return
+      const n = Number(r[i])
+      values[column] = r[i]?.trim() && Number.isFinite(n) ? n : null
+    })
+    return name && values.weight != null ? [{ name, date, ...values } as InBodyResult] : []
+  })
+}
+
+/** The first tab of a spreadsheet as plain rows. */
+export async function sheetRows(buf: ArrayBuffer): Promise<string[][]> {
+  const [first] = await readSheets(buf)
+  return (first?.rows ?? []).map(cells => {
+    const row: string[] = []
+    for (const [c, v] of cells) row[colIndex(c) - 1] = v
+    return Array.from(row, v => v ?? '')
+  })
+}
