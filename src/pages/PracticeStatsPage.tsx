@@ -1,3 +1,6 @@
+import HexShotChart from '../components/ludolytics/HexShotChart'
+import { ZONE_BENCHMARK, type PlayerZone } from '../lib/ludolytics/court'
+import type { SeasonResult, Shot } from '../lib/ludolytics/seasonData'
 import { useMemo, useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
@@ -67,96 +70,9 @@ function DrillStat({ label, value, trend, good }: {
   )
 }
 
-// ─── Hex Shot Chart ───────────────────────────────────────────────────────────
-function HexShotChart() {
-  function hexPoints(cx: number, cy: number, r: number): string {
-    const pts: string[] = []
-    for (let i = 0; i < 6; i++) {
-      const angle = (Math.PI / 3) * i + Math.PI / 6
-      pts.push(`${(cx + r * Math.cos(angle)).toFixed(1)},${(cy + r * Math.sin(angle)).toFixed(1)}`)
-    }
-    return pts.join(' ')
-  }
-
-  function shotColor(p: number): string {
-    if (p >= 0.57) return '#2E7D32'
-    if (p >= 0.50) return '#4CAF50'
-    if (p >= 0.45) return '#8BC34A'
-    if (p >= 0.42) return '#CDBA2F'
-    if (p >= 0.38) return '#E8903A'
-    if (p >= 0.33) return '#E74C3C'
-    if (p >= 0.25) return '#C0392B'
-    return '#8B1A1A'
-  }
-
-  // All distances verified from basket (245,50); arc radius = 187.6
-  // Inside arc (2-pt): dist < 187.6  |  Outside arc (3-pt): dist > 187.6
-  const SHOTS = [
-    // ── At-rim / paint (dist 2–60) ───────────────────────────────
-    { x:245, y:52, made:16, att:22 }, // d≈2
-    { x:232, y:62, made:9,  att:13 }, // d≈16
-    { x:258, y:62, made:11, att:16 }, // d≈16
-    { x:220, y:70, made:7,  att:11 }, // d≈32
-    { x:270, y:70, made:7,  att:11 }, // d≈32
-    { x:245, y:88, made:9,  att:17 }, // d≈38
-    { x:208, y:92, made:5,  att:9  }, // d≈56
-    { x:282, y:92, made:5,  att:9  }, // d≈56
-    // ── Short mid-range / elbow (dist 60–115) ────────────────────
-    { x:188, y:80,  made:5, att:12 }, // d≈64
-    { x:302, y:80,  made:5, att:11 }, // d≈64
-    { x:188, y:110, made:4, att:11 }, // d≈83
-    { x:302, y:110, made:4, att:11 }, // d≈83
-    { x:200, y:135, made:4, att:10 }, // d≈96
-    { x:290, y:135, made:4, att:10 }, // d≈96
-    { x:245, y:140, made:5, att:14 }, // d≈90
-    { x:245, y:168, made:4, att:12 }, // d≈118
-    // ── Long mid-range (dist 118–182, clearly inside arc) ────────
-    { x:148, y:115, made:3, att:9  }, // d≈117
-    { x:342, y:115, made:3, att:9  }, // d≈117
-    { x:140, y:148, made:3, att:9  }, // d≈144
-    { x:350, y:148, made:3, att:9  }, // d≈144
-    { x:155, y:175, made:3, att:9  }, // d≈154
-    { x:335, y:175, made:3, att:9  }, // d≈154
-    { x:188, y:195, made:3, att:9  }, // d≈156
-    { x:302, y:195, made:3, att:9  }, // d≈156
-    { x:245, y:225, made:3, att:9  }, // d≈175
-    // ── Corner 3 left (x < 61.3, all dist > 200) ─────────────────
-    { x:28, y:22, made:4, att:11 }, // d≈219
-    { x:28, y:45, made:3, att:9  }, // d≈217
-    { x:28, y:65, made:3, att:8  }, // d≈218
-    { x:45, y:30, made:4, att:10 }, // d≈201
-    { x:45, y:58, made:3, att:8  }, // d≈200
-    // ── Corner 3 right (x > 428.7, all dist > 200) ───────────────
-    { x:462, y:22, made:4, att:11 }, // d≈219
-    { x:462, y:45, made:3, att:9  }, // d≈217
-    { x:462, y:65, made:3, att:8  }, // d≈218
-    { x:445, y:30, made:4, att:10 }, // d≈201
-    { x:445, y:58, made:3, att:8  }, // d≈200
-    // ── Wing 3 left (arc-following θ=150°→130°, R=210 from basket) ──
-    { x:63,  y:155, made:3, att:9 }, // θ≈150°, d≈210
-    { x:73,  y:170, made:3, att:9 }, // θ≈145°, d≈210
-    { x:84,  y:185, made:3, att:9 }, // θ≈140°, d≈210
-    { x:97,  y:198, made:2, att:7 }, // θ≈135°, d≈210
-    { x:110, y:211, made:2, att:7 }, // θ≈130°, d≈210
-    // ── Wing 3 right (mirror) ─────────────────────────────────────
-    { x:427, y:155, made:3, att:9 }, // θ≈30°
-    { x:417, y:170, made:3, att:9 }, // θ≈35°
-    { x:406, y:185, made:3, att:9 }, // θ≈40°
-    { x:393, y:198, made:2, att:7 }, // θ≈45°
-    { x:380, y:211, made:2, att:7 }, // θ≈50°
-    // ── Top-of-key 3 (dist 198–218, y > 238) ─────────────────────
-    { x:245, y:248, made:3, att:9 }, // d≈198
-    { x:215, y:250, made:3, att:8 }, // d≈202
-    { x:275, y:250, made:3, att:8 }, // d≈202
-    { x:185, y:245, made:2, att:7 }, // d≈204
-    { x:305, y:245, made:2, att:7 }, // d≈204
-    { x:245, y:268, made:2, att:6 }, // d≈218
-  ]
-
-  const totalMade = SHOTS.reduce((a, s) => a + s.made, 0)
-  const totalAtt  = SHOTS.reduce((a, s) => a + s.att, 0)
-  const maxAtt    = Math.max(...SHOTS.map(s => s.att))
-
+// ─── Team Shot Chart + Zone Breakdown ────────────────────────────────────────
+function TeamShotChart({ shots }: { shots: Shot[] }) {
+  const made = shots.filter(s => s.made).length
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4 }}>
@@ -164,49 +80,58 @@ function HexShotChart() {
           Team Shot Chart
         </span>
         <span style={{ fontFamily: NUM_FONT, fontWeight: 700, fontSize: 14, color: C.sub }}>
-          {totalAtt > 0 ? `${Math.round(totalMade / totalAtt * 100)}%` : '—'} · {totalAtt} FG
+          {shots.length > 0 ? `${Math.round(made / shots.length * 100)}%` : '—'} · {shots.length} FG
         </span>
       </div>
-      <svg viewBox="0 0 500 480" width="100%" style={{ display: 'block' }}>
-        <rect x="0" y="0" width="500" height="480" fill="#FAFAFA" rx="4" />
-        <rect x="188" y="12" width="114" height="143" fill="#EBEBEB" />
-        <rect x="5" y="5" width="490" height="460" fill="none" stroke="#BBBBBB" strokeWidth="1.5" rx="2" />
-        <rect x="188" y="12" width="114" height="143" fill="none" stroke="#AAAAAA" strokeWidth="1" />
-        <line x1="188" y1="155" x2="302" y2="155" stroke="#AAAAAA" strokeWidth="1" />
-        <path d="M 188,155 A 57,57 0 0,1 302,155" fill="none" stroke="#AAAAAA" strokeWidth="1" />
-        <path d="M 188,155 A 57,57 0 0,0 302,155" fill="none" stroke="#AAAAAA" strokeWidth="1" strokeDasharray="5 3" />
-        <path d="M 207,50 A 38,38 0 0,0 283,50" fill="none" stroke="#AAAAAA" strokeWidth="1" />
-        <line x1="215" y1="15" x2="275" y2="15" stroke="#555555" strokeWidth="2.5" />
-        <circle cx="245" cy="50" r="10" fill="none" stroke="#555555" strokeWidth="2" />
-        <line x1="245" y1="15" x2="245" y2="40" stroke="#888888" strokeWidth="1" />
-        <path d="M 188,465 A 57,57 0 0,1 302,465" fill="none" stroke="#BBBBBB" strokeWidth="1.5" />
-        <line x1="5" y1="465" x2="495" y2="465" stroke="#BBBBBB" strokeWidth="1" />
-        {SHOTS.map((s, i) => {
-          const p = s.att > 0 ? s.made / s.att : 0
-          const r = Math.max(9, Math.min(22, 9 + (s.att / maxAtt) * 13))
+      <HexShotChart shots={shots} />
+    </div>
+  )
+}
+
+function ShootingBreakdown({ season }: { season: SeasonResult }) {
+  const zone = (label: string, keys: PlayerZone[]) => {
+    let made = 0, att = 0
+    for (const p of season.players) for (const k of keys) { made += p.zones[k].m; att += p.zones[k].a }
+    const benchmark = ZONE_BENCHMARK[keys[0]]
+    return { label, made, att, benchmark }
+  }
+  const rows = [
+    zone('At the Rim', ['rim']),
+    zone('Paint',      ['paint']),
+    zone('Mid-range',  ['midLeft', 'midRight']),
+    zone('Corner 3',   ['cornerLeft', 'cornerRight']),
+    zone('Wing 3',     ['wingLeft', 'wingRight']),
+    zone('Top of Key', ['top']),
+    {
+      label: 'Free Throws',
+      made: season.players.reduce((a, p) => a + p.tally.ftM, 0),
+      att:  season.players.reduce((a, p) => a + p.tally.ftA, 0),
+      benchmark: 0.70,
+    },
+  ]
+  return (
+    <div style={{ marginTop: 16 }}>
+      <div style={{ fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700, color: C.brand, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }}>
+        Shooting Breakdown · Season
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {rows.map(z => {
+          const p = z.att > 0 ? z.made / z.att : 0
+          const color = z.att === 0 ? C.muted : p >= z.benchmark ? '#16A34A' : p >= z.benchmark - 0.06 ? '#D97706' : '#DC2626'
           return (
-            <polygon key={i} points={hexPoints(s.x, s.y, r)}
-              fill={shotColor(p)} fillOpacity={0.82}
-              stroke="rgba(255,255,255,0.3)" strokeWidth={0.5} />
+            <div key={z.label}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 3 }}>
+                <span style={{ fontFamily: HDG_FONT, fontSize: 11, color: C.text }}>{z.label}</span>
+                <span style={{ fontFamily: NUM_FONT, fontWeight: 700, fontSize: 14, color }}>
+                  {z.att > 0 ? `${Math.round(p * 100)}%` : '—'} <span style={{ fontSize: 10, color: C.muted, fontWeight: 400 }}>{z.made}/{z.att}</span>
+                </span>
+              </div>
+              <div style={{ height: 5, background: C.phaseBg, borderRadius: 2, overflow: 'hidden' }}>
+                <div style={{ height: '100%', width: `${p * 100}%`, background: color, borderRadius: 2 }} />
+              </div>
+            </div>
           )
         })}
-        {/* Three-point line drawn on top of hexagons — white halo + dark stroke */}
-        <line x1="61.3" y1="5" x2="61.3" y2="12" stroke="white" strokeWidth="4" />
-        <path d="M 61.3,12 A 187.6,187.6 0 1,0 428.7,12" fill="none" stroke="white" strokeWidth="4" />
-        <line x1="428.7" y1="5" x2="428.7" y2="12" stroke="white" strokeWidth="4" />
-        <line x1="61.3" y1="5" x2="61.3" y2="12" stroke="#555555" strokeWidth="1.8" />
-        <path d="M 61.3,12 A 187.6,187.6 0 1,0 428.7,12" fill="none" stroke="#555555" strokeWidth="1.8" />
-        <line x1="428.7" y1="5" x2="428.7" y2="12" stroke="#555555" strokeWidth="1.8" />
-      </svg>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 8, justifyContent: 'center' }}>
-        <span style={{ fontSize: 9, fontFamily: HDG_FONT, color: C.muted }}>Poor</span>
-        {['#8B1A1A','#C0392B','#E74C3C','#E8903A','#CDBA2F','#8BC34A','#4CAF50','#2E7D32'].map((col, i) => (
-          <div key={i} style={{ width: 14, height: 8, background: col, borderRadius: 1 }} />
-        ))}
-        <span style={{ fontSize: 9, fontFamily: HDG_FONT, color: C.muted }}>Great · size = volume</span>
-      </div>
-      <div style={{ textAlign: 'center', marginTop: 4, fontSize: 9, fontFamily: HDG_FONT, color: C.muted, letterSpacing: '0.08em' }}>
-        SAMPLE DATA · REAL SHOT LOCATIONS COMING
       </div>
     </div>
   )
@@ -1463,40 +1388,9 @@ export default function PracticeStatsPage() {
 
             {/* Right: Shot Chart + Practice Plan + Shooting Breakdown */}
             <div style={{ ...CARD, padding: '14px 16px' }}>
-              <HexShotChart />
+              <TeamShotChart shots={season?.shots ?? []} />
               <PracticePlanToday />
-
-              {/* ── Shooting Breakdown ── */}
-              <div style={{ marginTop: 16 }}>
-                <div style={{ fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700, color: C.brand, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }}>
-                  Shooting Breakdown · Season
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {[
-                    { label: 'Rim / Layups',    made: 198, att: 312, pct: 0.635, color: '#16A34A' },
-                    { label: 'Mid-range',        made: 87,  att: 221, pct: 0.394, color: '#D97706' },
-                    { label: 'Corner 3',         made: 54,  att: 138, pct: 0.391, color: '#D97706' },
-                    { label: 'Wing 3',           made: 61,  att: 182, pct: 0.335, color: '#DC2626' },
-                    { label: 'Top of Key',       made: 38,  att: 118, pct: 0.322, color: '#DC2626' },
-                    { label: 'Free Throws',      made: 142, att: 196, pct: 0.724, color: '#16A34A' },
-                  ].map(z => (
-                    <div key={z.label}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 3 }}>
-                        <span style={{ fontFamily: HDG_FONT, fontSize: 11, color: C.text }}>{z.label}</span>
-                        <span style={{ fontFamily: NUM_FONT, fontWeight: 700, fontSize: 14, color: z.color }}>
-                          {Math.round(z.pct * 100)}% <span style={{ fontSize: 10, color: C.muted, fontWeight: 400 }}>{z.made}/{z.att}</span>
-                        </span>
-                      </div>
-                      <div style={{ height: 5, background: C.phaseBg, borderRadius: 2, overflow: 'hidden' }}>
-                        <div style={{ height: '100%', width: `${z.pct * 100}%`, background: z.color, borderRadius: 2 }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div style={{ marginTop: 8, fontSize: 9, fontFamily: HDG_FONT, color: C.muted, letterSpacing: '0.08em', textTransform: 'uppercase', textAlign: 'right' }}>
-                  SAMPLE DATA · REAL SHOT LOCATIONS COMING
-                </div>
-              </div>
+              {season && <ShootingBreakdown season={season} />}
             </div>
           </div>
 
