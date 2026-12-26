@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react'
 import {
-  useGCalendar, buildMonthGrid, filterDayEvents,
+  useGCalendar, buildMonthGrid, filterDayEvents, getDayType,
   type GCalDay, type GCalEvent, type TeamFilter,
 } from '../hooks/useGCalendar'
 
@@ -400,27 +400,6 @@ function nextUpDetail(ev: GCalEvent): string {
   return parts.join(' · ')
 }
 
-function getDayTypeFromEvents(events: GCalEvent[]): GCalDay['dayType'] {
-  const hasGame = events.some(e => e.type === 'Game')
-  const rpeDay  = events.find(e => e.type === 'RPE Day')
-  const isOff   = events.some(e =>
-    e.type === 'School Calendar' && /break|no class|thanksgiving|christmas|closed/i.test(e.summary)
-  )
-  if (isOff) return 'OFF'
-  if (hasGame && rpeDay) {
-    if (/red/i.test(rpeDay.summary)) return 'RED'
-    if (/yellow/i.test(rpeDay.summary)) return 'YELLOW'
-    return 'GAME'
-  }
-  if (hasGame) return 'GAME'
-  if (rpeDay) {
-    if (/red/i.test(rpeDay.summary)) return 'RED'
-    if (/yellow/i.test(rpeDay.summary)) return 'YELLOW'
-    if (/green/i.test(rpeDay.summary)) return 'GREEN'
-  }
-  return null
-}
-
 // ── Upcoming Games strip ───────────────────────────────────────────────────
 
 function UpcomingGames({ events, todayStr, onSelect }: {
@@ -556,7 +535,7 @@ export default function CalendarPage() {
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([date, evs]) => ({
         date,
-        dayType: getDayTypeFromEvents(evs),
+        dayType: getDayType(evs),
         events: filterDayEvents(evs, teamFilter).sort((a, b) => (a.time ?? '').localeCompare(b.time ?? '')),
       }))
   }, [events, teamFilter])

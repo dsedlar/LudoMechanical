@@ -30,27 +30,18 @@ export interface GCalDay {
 
 export type TeamFilter = 'ALL' | 'VARSITY' | 'JV'
 
-function getDayType(events: GCalEvent[]): GCalDay['dayType'] {
+// The team's RED/YELLOW/GREEN day always wins: the team practices through school
+// breaks, so a school event only marks a day OFF when no color or game is set.
+export function getDayType(events: GCalEvent[]): GCalDay['dayType'] {
   const hasGame = events.some(e => e.type === 'Game')
-  const rpeDay  = events.find(e => e.type === 'RPE Day')
-  const isOff   = events.some(e =>
-    e.type === 'School Calendar' &&
-    /break|no class|thanksgiving|christmas|closed/i.test(e.summary)
-  )
-
-  if (isOff) return 'OFF'
-  if (hasGame && rpeDay) {
-    if (/red/i.test(rpeDay.summary)) return 'RED'
-    if (/yellow/i.test(rpeDay.summary)) return 'YELLOW'
-    return 'GAME'
-  }
+  const rpe = events.find(e => e.type === 'RPE Day')?.summary ?? ''
+  if (/red/i.test(rpe)) return 'RED'
+  if (/yellow/i.test(rpe)) return 'YELLOW'
   if (hasGame) return 'GAME'
-  if (rpeDay) {
-    if (/red/i.test(rpeDay.summary)) return 'RED'
-    if (/yellow/i.test(rpeDay.summary)) return 'YELLOW'
-    if (/green/i.test(rpeDay.summary)) return 'GREEN'
-  }
-  return null
+  if (/green/i.test(rpe)) return 'GREEN'
+  const isOff = events.some(e =>
+    e.type === 'School Calendar' && /break|no class|thanksgiving|christmas|closed/i.test(e.summary))
+  return isOff ? 'OFF' : null
 }
 
 function matchesFilter(event: GCalEvent, filter: TeamFilter): boolean {
