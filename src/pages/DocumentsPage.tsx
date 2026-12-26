@@ -23,26 +23,6 @@ interface Doc {
   fileMime?: string
 }
 
-const HARDCODED_DOCS: Doc[] = [
-  { id: 1,  category: 'Program',         format: 'PDF',        title: 'PROGRAM PHILOSOPHY',            description: 'Our mission, core values and #BeLikeMitch.',                   audience: 'Everyone',   author: 'Coach Sedlar',       date: 'Nov 14' },
-  { id: 2,  category: 'Program',         format: 'PDF',        title: 'SEASON PHASES',                 description: 'Four phases, twelve months, one standard.',                    audience: 'Everyone',   author: 'Coach Sedlar',       date: 'Nov 14' },
-  { id: 3,  category: 'Program',         format: 'PDF',        title: 'THE HUDDLE',                    description: 'Weekly program session: talk, stretch, Daily Vitamins.',       audience: 'Players',    author: 'Coach Sedlar',       date: 'Nov 14' },
-  { id: 4,  category: 'Program',         format: 'PDF',        title: 'OPEN GYM RULES',                description: 'Expectations for every open gym.',                            audience: 'Players',    author: 'Coach Sedlar',       date: 'Nov 14' },
-  { id: 5,  category: 'Playbook',        format: 'PDF',        title: 'THE HUNT 2026',                 description: 'HUNT Mentality: Wolves, Hawks, Bears and Kills.',              audience: 'Players',    author: 'Coach Landis',       date: 'Nov 14' },
-  { id: 6,  category: 'Playbook',        format: 'PDF',        title: 'OFFENSIVE PHILOSOPHY 2026-27',  description: 'Positionless five-out: Break, Actions, Set Plays.',            audience: 'Players',    author: 'Coach Llewellyn',    date: 'Nov 24' },
-  { id: 7,  category: 'Development',     format: 'PDF',        title: 'SKILL SESSION BUILDING BLOCKS', description: 'How AM skill sessions are built.',                            audience: 'Players',    author: 'Coach Harris',       date: 'Nov 14' },
-  { id: 8,  category: 'Development',     format: 'PDF',        title: 'LUDO MECHANICAL JOURNAL',       description: 'Reflect, think and dream. Bring it to every Huddle.',         audience: 'Players',    author: 'Coach Sedlar',       date: 'Nov 14' },
-  { id: 9,  category: 'Analytics',       format: 'PDF',        title: 'CASPER POINTS',                 description: 'Effort plays we count, in honor of Coach Mitch Casper.',      audience: 'Everyone',   author: 'Coach Darnell',      date: 'Nov 14' },
-  { id: 10, category: 'Analytics',       format: 'PDF',        title: 'EFFICIENCY STATS RANGES',       description: 'PPS, TS% and A/TO performance levels.',                       audience: 'Players',    author: 'Coach Darnell',      date: 'Jan 13' },
-  { id: 11, category: 'Analytics',       format: 'PDF',        title: 'PRACTICE EVALUATION SCALE',     description: 'What a 1 to 5 practice grade means.',                        audience: 'Players',    author: 'Coach Sedlar',       date: 'Jan 13' },
-  { id: 12, category: 'Game Prep',       format: 'Scout',      title: 'SCOUT · [OPPONENT]',            description: "Player Scout and Coaches' Scout for the next game.",          audience: 'Staff only', author: 'Coach Landis',       date: 'Today'  },
-  { id: 13, category: 'Game Prep',       format: 'Template',   title: 'TRAVEL ITINERARY TEMPLATE',     description: 'Two-page tournament and overnight itinerary.',                 audience: 'Staff only', author: 'Coach Sedlar',       date: 'Nov 20' },
-  { id: 14, category: 'Game Prep',       format: 'Template',   title: 'DAY TRIP ITINERARY TEMPLATE',   description: 'One-page away game sheet with live stream info.',              audience: 'Staff only', author: 'Coach Sedlar',       date: 'Nov 20' },
-  { id: 15, category: 'Staff',           format: 'Template',   title: 'COACHES MEETING AGENDA',        description: 'Numbered sections ending in Action Items.',                   audience: 'Staff only', author: 'Coach Sedlar',       date: 'Oct 30' },
-  { id: 16, category: 'Families',        format: 'Newsletter', title: 'THE LUDO MECHANICAL MINUTE',    description: 'Weekly one-page newsletter for families.',                    audience: 'Families',   author: 'Coach Sedlar',       date: 'Nov 22' },
-  { id: 17, category: 'Staff',           format: 'PDF',        title: 'VES BRAND GUIDELINES',          description: "The Bishop's Bible: colors, type and logos.",                 audience: 'Staff only', author: 'VES Communications', date: 'Oct 9'  },
-]
-
 const CATS = ['All', 'Program', 'Playbook', 'Development', 'Analytics', 'Game Prep', 'Practice Plans', 'Families', 'Staff']
 const AUDIENCES = ['All audiences', 'Players', 'Families', 'Staff only']
 const FORMATS: Doc['format'][] = ['PDF', 'Scout', 'Template', 'Newsletter', 'Link']
@@ -442,7 +422,7 @@ export default function DocumentsPage() {
     setUploadedDocs(loadSaved())
   }, [])
 
-  const allDocs = useMemo(() => [...HARDCODED_DOCS, ...uploadedDocs], [uploadedDocs])
+  const allDocs = uploadedDocs
 
   const catCounts = useMemo(() => {
     const counts: Record<string, number> = { All: allDocs.length }
@@ -545,37 +525,6 @@ export default function DocumentsPage() {
         </div>
       </div>
 
-      {/* Featured hero cards */}
-      <div style={{ display: 'flex', gap: 16, marginBottom: 24 }}>
-        <div style={{ flex: 1, background: C.brand, borderRadius: 5, padding: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <p style={{ fontFamily: HDG_FONT, fontSize: 9, color: 'rgba(255,255,255,0.65)', textTransform: 'uppercase', letterSpacing: '0.1em', margin: 0 }}>START HERE · EVERYONE</p>
-          <p style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 22, color: '#fff', textTransform: 'uppercase', margin: 0, lineHeight: 1.1 }}>PROGRAM PHILOSOPHY</p>
-          <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', margin: 0 }}>Our mission, the four core values and the #BeLikeMitch principle.</p>
-          <div style={{ marginTop: 'auto' }}>
-            <span style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 11, color: '#fff', textDecoration: 'underline', cursor: 'pointer' }}>OPEN PDF</span>
-          </div>
-        </div>
-        <div style={{ flex: 1, background: '#8C0000', borderRadius: 5, padding: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <p style={{ fontFamily: HDG_FONT, fontSize: 9, color: 'rgba(255,255,255,0.65)', textTransform: 'uppercase', letterSpacing: '0.1em', margin: 0 }}>REQUIRED THIS WEEK · PLAYERS</p>
-          <p style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 22, color: '#fff', textTransform: 'uppercase', margin: 0, lineHeight: 1.1 }}>2026-27 PLAYER AND PROGRAM PACKET</p>
-          <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', margin: 0 }}>Schedule, HUNT defense, offensive philosophy. Bring questions to The Huddle.</p>
-          <div style={{ marginTop: 'auto' }}>
-            <p style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 13, color: '#fff', margin: '0 0 6px' }}>42 of 50 opened</p>
-            <div style={{ width: '100%', height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.2)', overflow: 'hidden' }}>
-              <div style={{ width: '84%', height: '100%', background: 'rgba(255,255,255,0.8)', borderRadius: 2 }} />
-            </div>
-          </div>
-        </div>
-        <div style={{ flex: 1, background: C.phaseBg, border: `1px solid ${C.border}`, borderRadius: 5, padding: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <p style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em', margin: 0 }}>LATEST ISSUE · FAMILIES</p>
-          <p style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 22, color: C.brand, textTransform: 'uppercase', margin: 0, lineHeight: 1.1 }}>THE LUDO MECHANICAL MINUTE</p>
-          <p style={{ fontSize: 12, color: C.sub, margin: 0 }}>Issue [#] · weekly newsletter, published Sundays at 8 PM.</p>
-          <div style={{ marginTop: 'auto' }}>
-            <span style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 11, color: C.brand, textDecoration: 'underline', cursor: 'pointer' }}>READ ISSUE</span>
-          </div>
-        </div>
-      </div>
-
       {/* Main content */}
       <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
 
@@ -623,26 +572,12 @@ export default function DocumentsPage() {
             )
           })}
 
-          {recentlyUpdated.length > 0 ? (
+          {recentlyUpdated.length > 0 && (
             <>
               <p style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6, marginTop: 20 }}>RECENTLY ADDED</p>
               {recentlyUpdated.map(r => (
                 <div key={r.id} onClick={() => openDoc(r)} style={{ marginBottom: 8, cursor: 'pointer' }}>
                   <p style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 12, color: C.text, margin: '0 0 1px' }}>{r.title}</p>
-                  <p style={{ fontSize: 10, color: C.muted, margin: 0 }}>{r.date}</p>
-                </div>
-              ))}
-            </>
-          ) : (
-            <>
-              <p style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6, marginTop: 20 }}>RECENTLY UPDATED</p>
-              {[
-                { name: 'Scout · [OPPONENT]', date: 'Today' },
-                { name: 'Offensive Philosophy', date: 'Nov 24' },
-                { name: 'Casper Points', date: 'Nov 14' },
-              ].map(r => (
-                <div key={r.name} style={{ marginBottom: 8 }}>
-                  <p style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 12, color: C.text, margin: '0 0 1px' }}>{r.name}</p>
                   <p style={{ fontSize: 10, color: C.muted, margin: 0 }}>{r.date}</p>
                 </div>
               ))}
@@ -664,7 +599,7 @@ export default function DocumentsPage() {
           {filtered.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '48px 0', color: C.muted }}>
               <p style={{ fontFamily: HDG_FONT, fontSize: 16, textTransform: 'uppercase', margin: '0 0 8px' }}>No documents found</p>
-              <p style={{ fontSize: 12 }}>{search ? `No results for "${search}"` : 'No documents in this category yet.'}</p>
+              <p style={{ fontSize: 12 }}>{search ? `No results for "${search}"` : allDocs.length === 0 ? 'Use + Upload to add your first document.' : 'No documents match these filters.'}</p>
             </div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
@@ -733,9 +668,6 @@ export default function DocumentsPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 16, marginTop: 24, borderTop: `1px solid ${C.border}` }}>
         <span style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
           COMMIT TO THE PROCESS · EMBRACE CHALLENGES · CREATE LEGACY
-        </span>
-        <span style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-          STAFF-ONLY DOCUMENTS ARE HIDDEN FROM PLAYER AND PARENT ACCOUNTS
         </span>
       </div>
     </div>
