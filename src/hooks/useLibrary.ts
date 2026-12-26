@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
+export type CardSlot = 'start' | 'required' | 'latest'
+
 export interface LibraryDoc {
   id: string
   category: string
@@ -14,6 +16,7 @@ export interface LibraryDoc {
   filePath?: string
   fileName?: string
   fileSize?: number
+  featured?: CardSlot
 }
 
 /** Team documents shared through the database; the database decides who sees what. */
@@ -30,6 +33,7 @@ export function useLibrary(teamId: string) {
       date: new Date(d.uploaded_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
       url: d.url || undefined, filePath: d.file_path ?? undefined,
       fileName: d.file_path?.split('/').at(-1), fileSize: d.file_size ?? undefined,
+      featured: d.featured ?? undefined,
     })))
   }, [])
 
@@ -67,7 +71,18 @@ export function useLibrary(teamId: string) {
     await load()
   }
 
+  /** Put a document on one of the large cards; an empty id clears the card. */
+  async function feature(slot: CardSlot, id: string) {
+    let result = await supabase.from('team_documents').update({ featured: null }).eq('featured', slot)
+    if (!result.error && id) result = await supabase.from('team_documents').update({ featured: slot }).eq('id', id)
+    if (result.error) setError(result.error.message)
+    await load()
+  }
+
   async function open(doc: LibraryDoc) {
+    // Counted once per account; not awaited so the new tab still opens on the click
+    supabase.from('document_opens').upsert({ document_id: doc.id }, { onConflict: 'document_id,user_id', ignoreDuplicates: true })
+      .then(({ error }) => { if (error) console.error('Could not record the open', error.message) })
     if (!doc.filePath) {
       if (doc.url) window.open(doc.url, '_blank', 'noopener,noreferrer')
       return
@@ -80,5 +95,5 @@ export function useLibrary(teamId: string) {
     else window.location.href = data.signedUrl
   }
 
-  return { docs, error, add, remove, open }
+  return { docs, error, add, remove, open, feature }
 }

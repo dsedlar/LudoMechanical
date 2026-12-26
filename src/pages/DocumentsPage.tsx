@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useLibrary } from '../hooks/useLibrary'
+import FeaturedDocs from '../components/FeaturedDocs'
 
 const C = {
   cream: '#F5F0E8', card: '#FFFFFF', brand: '#B20000', border: '#E8E3D8',
@@ -483,6 +484,8 @@ export default function DocumentsPage() {
           </div>
         </div>
       </div>
+
+      <FeaturedDocs docs={allDocs} canManage={canManage} onOpen={openDoc} onFeature={library.feature} />
 
       {(library.error || (canManage && localDocs.length > 0)) && (
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '12px 16px', marginBottom: 16, fontSize: 13, color: C.text, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
