@@ -5,11 +5,13 @@ import { usePlayerDashboard } from '../hooks/usePlayerDashboard'
 import { gamePer } from '../hooks/useGameReports'
 import { useTeamGrades, useMyGrades, type GradeRecord } from '../hooks/useTeamGrades'
 import { nameKey } from '../lib/gradebook'
-import PlayerRoleCard from '../components/PlayerRoleCard'
+import { usePlayerRole } from '../components/usePlayerRole'
 import PlayerStrength from '../components/PlayerStrength'
+import PlayerOverview from '../components/PlayerOverview'
+import { PlayerPracticeDetail } from './PracticeStatsPage'
 import type { SeasonAverages } from '../hooks/usePlayerDashboard'
 import { isStaff } from '../types'
-import type { GameStat, PracticeStat, ShootingWorkout, InBodyTest } from '../types'
+import type { GameStat, ShootingWorkout } from '../types'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function fmt1(n: number) { return n.toFixed(1) }
@@ -32,210 +34,6 @@ function workoutMakesAttempts(w: ShootingWorkout): { makes: number; attempts: nu
     makes:    (w.hcFg2Made ?? 0) + (w.hcFg3Made ?? 0),
     attempts: (w.hcFg2Att  ?? 0) + (w.hcFg3Att  ?? 0),
   }
-}
-
-// ─── Section wrapper ──────────────────────────────────────────────────────────
-function Section({ icon, title, count, color, defaultOpen = false, children }: {
-  icon: string; title: string; count?: number
-  color?: string; defaultOpen?: boolean; children: React.ReactNode
-}) {
-  const [open, setOpen] = useState(defaultOpen)
-  return (
-    <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 5 }} className="overflow-hidden">
-      <button
-        onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center gap-3 px-4 py-3 text-left"
-      >
-        <div className="w-7 h-7 rounded flex items-center justify-center shrink-0 text-sm"
-             style={{ background: color ? color + '22' : 'var(--bg-raised)' }}>
-          {icon}
-        </div>
-        <span className="font-bold flex-1" style={{ color: 'var(--text)', fontFamily: "'Oswald', sans-serif", fontSize: 14, letterSpacing: '0.03em' }}>{title}</span>
-        {count !== undefined && (
-          <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
-                style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>
-            {count}
-          </span>
-        )}
-        <span style={{ color: 'var(--text-dim)', fontSize: 18 }}>{open ? '▾' : '›'}</span>
-      </button>
-      {open && <div className="border-t" style={{ borderColor: 'var(--border)' }}>{children}</div>}
-    </div>
-  )
-}
-
-// ─── Hero Header ──────────────────────────────────────────────────────────────
-function HeroHeader({ player, latestInBody, potdCount, casperCount, lockCount }: {
-  player: NonNullable<ReturnType<typeof usePlayerDashboard>['player']>
-  latestInBody: InBodyTest | null
-  potdCount: number; casperCount: number; lockCount: number
-}) {
-  const initials = player.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
-
-  return (
-    <div className="relative overflow-hidden rounded"
-         style={{ background: 'linear-gradient(160deg, #1a0a12 0%, #000A18 60%)' }}>
-      <div className="absolute inset-0 opacity-10"
-           style={{ background: 'radial-gradient(circle at 20% 50%, #B20000 0%, transparent 60%)' }} />
-      <div className="relative flex gap-4 p-5">
-        {/* Avatar */}
-        <div className="relative shrink-0">
-          {player.profilePhotoURL ? (
-            <img src={player.profilePhotoURL} alt={player.name}
-                 className="w-24 h-24 rounded object-cover" />
-          ) : (
-            <div className="w-24 h-24 rounded flex items-center justify-center font-black text-2xl"
-                 style={{ background: '#B2000022', color: '#B20000', border: '2px solid #B2000044' }}>
-              {initials}
-            </div>
-          )}
-          {player.number && (
-            <div className="absolute -bottom-2 -right-2 w-8 h-8 rounded flex items-center justify-center font-black text-sm text-white"
-                 style={{ background: '#B20000', fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>
-              {player.number}
-            </div>
-          )}
-        </div>
-
-        {/* Info */}
-        <div className="flex-1 min-w-0">
-          <h1 className="text-xl font-black text-white truncate">{player.name}</h1>
-
-          <div className="flex flex-wrap gap-1.5 mt-1.5">
-            {player.position && (
-              <span className="text-xs font-bold px-2 py-0.5 rounded-full"
-                    style={{ background: '#B2000022', color: '#B20000' }}>
-                {player.position}
-              </span>
-            )}
-            {player.classYear && (
-              <span className="text-xs px-2 py-0.5 rounded-full"
-                    style={{ background: '#0C1D34', color: 'var(--text-muted)' }}>
-                {player.classYear}
-              </span>
-            )}
-            {player.height && (
-              <span className="text-xs px-2 py-0.5 rounded-full"
-                    style={{ background: '#0C1D34', color: 'var(--text-muted)' }}>
-                {player.height}
-              </span>
-            )}
-            {latestInBody && (
-              <span className="text-xs px-2 py-0.5 rounded-full"
-                    style={{ background: '#0C1D34', color: 'var(--text-muted)' }}>
-                {latestInBody.weight} lbs
-              </span>
-            )}
-          </div>
-
-          {potdCount > 0 && (
-            <div className="flex items-center gap-1 mt-2">
-              {Array.from({ length: Math.min(potdCount, 7) }).map((_, i) => (
-                <span key={i} style={{ color: '#F59E0B', fontSize: 11 }}>★</span>
-              ))}
-              {potdCount > 7 && (
-                <span className="text-xs font-bold" style={{ color: '#F59E0B' }}>+{potdCount - 7}</span>
-              )}
-              <span className="text-xs font-semibold ml-0.5" style={{ color: '#F59E0BAA' }}>
-                Player of the Day
-              </span>
-            </div>
-          )}
-
-          {(casperCount > 0 || lockCount > 0) && (
-            <div className="flex gap-2 mt-2 flex-wrap">
-              {casperCount > 0 && (
-                <span className="text-xs font-bold px-2 py-1 rounded-full"
-                      style={{ background: '#F59E0B22', color: '#F59E0B' }}>
-                  👐 ×{casperCount} Casper
-                </span>
-              )}
-              {lockCount > 0 && (
-                <span className="text-xs font-bold px-2 py-1 rounded-full"
-                      style={{ background: '#6366F122', color: '#6366F1' }}>
-                  🔒 ×{lockCount} The Lock
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ─── Quick Stats Bar (player self-view) ───────────────────────────────────────
-function QuickStatsBar({ averages }: { averages: SeasonAverages }) {
-  const items = [
-    { label: 'PPG',  value: fmt1(averages.ppg) },
-    { label: 'TS%',  value: pct(averages.ts) },
-    { label: 'EFG%', value: pct(averages.efg) },
-    { label: 'A/TO', value: fmt1(averages.ato) },
-    { label: 'PER',  value: fmt1(averages.per) },
-  ]
-  return (
-    <div className="flex rounded overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
-      {items.map((item, i) => (
-        <div key={item.label} className="flex-1 flex flex-col items-center py-3.5 relative">
-          {i > 0 && (
-            <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: 'var(--border)' }} />
-          )}
-          <span className="text-xl font-black" style={{ color: 'var(--text)', fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>{item.value}</span>
-          <span className="text-xs font-semibold tracking-widest mt-0.5" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>
-            {item.label}
-          </span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-// ─── Process Stats Bar (staff view) ──────────────────────────────────────────
-function ProcessStatsBar({ practiceStats, shootingWorkouts, potdCount }: {
-  practiceStats: PracticeStat[]
-  shootingWorkouts: ShootingWorkout[]
-  potdCount: number
-}) {
-  const cutoff = new Date()
-  cutoff.setDate(cutoff.getDate() - 30)
-  const cutoffStr = cutoff.toISOString().slice(0, 10)
-
-  const sessions30 = practiceStats.filter(s => s.date >= cutoffStr).length
-  const shoots30   = shootingWorkouts.filter(w => w.date >= cutoffStr).length
-
-  const efforts = practiceStats
-    .filter(s => s.effortRating != null && s.effortRating > 0)
-    .map(s => s.effortRating as number)
-  const avgEffort = efforts.length > 0 ? efforts.reduce((a, b) => a + b, 0) / efforts.length : null
-  const grade = avgEffort === null ? '—'
-              : avgEffort >= 9 ? 'A'
-              : avgEffort >= 7 ? 'B'
-              : avgEffort >= 5 ? 'C'
-              : avgEffort >= 3 ? 'D' : 'F'
-  const gradeColor = grade === 'A' ? '#34D399'
-                   : grade === 'B' ? '#3B82F6'
-                   : grade === 'C' ? '#F59E0B'
-                   : grade === '—' ? 'var(--text-dim)' : '#EF4444'
-
-  const items = [
-    { label: 'Practices', value: String(practiceStats.length), sub: `${sessions30} / 30d`, color: '#3B82F6' },
-    { label: 'Shoots',    value: String(shootingWorkouts.length), sub: `${shoots30} / 30d`, color: '#F59E0B' },
-    { label: 'POTD',      value: String(potdCount), sub: 'this season', color: '#F59E0B' },
-    { label: 'Grade',     value: grade, sub: avgEffort ? `${fmt1(avgEffort)} effort` : 'no data', color: gradeColor },
-  ]
-
-  return (
-    <div className="flex rounded overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
-      {items.map((item, i) => (
-        <div key={item.label} className="flex-1 flex flex-col items-center py-3 relative">
-          {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: 'var(--border)' }} />}
-          <span className="text-xl font-black" style={{ color: item.color, fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>{item.value}</span>
-          <span className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text)', fontFamily: "'Oswald', sans-serif" }}>{item.label}</span>
-          <span className="text-xs" style={{ color: 'var(--text-dim)', fontSize: 10 }}>{item.sub}</span>
-        </div>
-      ))}
-    </div>
-  )
 }
 
 // ─── Season Averages Card ─────────────────────────────────────────────────────
@@ -344,7 +142,7 @@ function GameLogRow({ stat }: { stat: GameStat }) {
 
 // ─── Game Stats Section ───────────────────────────────────────────────────────
 function GameStatsSection({ stats, averages }: { stats: GameStat[]; averages: SeasonAverages | null }) {
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useState(true)
   const shown = expanded ? stats : stats.slice(0, 1)
   return (
     <div>
@@ -380,85 +178,6 @@ function GameStatsSection({ stats, averages }: { stats: GameStat[]; averages: Se
           )}
         </>
       )}
-    </div>
-  )
-}
-
-// ─── Practice Stats Section ───────────────────────────────────────────────────
-function PracticeStatsSection({ stats }: { stats: PracticeStat[] }) {
-  if (stats.length === 0) return (
-    <p className="px-4 py-6 text-sm text-center" style={{ color: 'var(--text-dim)' }}>No practice stats this season</p>
-  )
-  const potdCount   = stats.filter(s => s.isPlayerOfDay).length
-  const totalWins   = stats.reduce((a, s) => a + (s.w ?? 0), 0)
-  const totalLosses = stats.reduce((a, s) => a + (s.l ?? 0), 0)
-  const totals = {
-    pts:     stats.reduce((a, s) => a + s.pts, 0),
-    reb:     stats.reduce((a, s) => a + s.oreb + s.dreb, 0),
-    ast:     stats.reduce((a, s) => a + s.ast, 0),
-    stl:     stats.reduce((a, s) => a + s.stl, 0),
-    charges: stats.reduce((a, s) => a + s.charges, 0),
-    bay:     stats.reduce((a, s) => a + s.bay, 0),
-  }
-  const tiles = [
-    { label: 'Sessions', value: stats.length,     color: '#3B82F6' },
-    { label: 'POTD',     value: potdCount,         color: '#F59E0B' },
-    { label: 'Pts',      value: totals.pts,        color: '#B20000' },
-    { label: 'Reb',      value: totals.reb,        color: '#8B5CF6' },
-    { label: 'Ast',      value: totals.ast,        color: '#10B981' },
-    { label: 'Stl',      value: totals.stl,        color: '#06B6D4' },
-    { label: 'Charges',  value: totals.charges,    color: '#EF4444' },
-    { label: 'Baylor',   value: totals.bay,        color: '#F97316' },
-  ]
-  return (
-    <div className="p-4 space-y-3">
-      {/* POTD banner */}
-      {potdCount > 0 && (
-        <div className="flex items-center gap-3 px-4 py-3 rounded-xl"
-             style={{ background: '#F59E0B10', border: '1px solid #F59E0B25' }}>
-          <div className="flex items-center gap-0.5">
-            {Array.from({ length: Math.min(potdCount, 5) }).map((_, i) => (
-              <span key={i} style={{ color: '#F59E0B', fontSize: 12 }}>★</span>
-            ))}
-            {potdCount > 5 && (
-              <span className="text-xs font-bold ml-0.5" style={{ color: '#F59E0B' }}>+{potdCount - 5}</span>
-            )}
-          </div>
-          <span className="text-sm font-bold text-white flex-1">Practice Player of the Day</span>
-          <span className="text-lg font-black" style={{ color: '#F59E0B' }}>{potdCount}×</span>
-        </div>
-      )}
-
-      {/* Practice W-L record */}
-      {(totalWins > 0 || totalLosses > 0) && (
-        <div className="flex rounded overflow-hidden" style={{ background: 'var(--bg-raised)' }}>
-          <div className="flex-1 flex flex-col items-center py-3">
-            <span className="text-2xl font-black" style={{ color: '#10B981', fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>{totalWins}</span>
-            <span className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>WINS</span>
-          </div>
-          <div className="w-px self-stretch" style={{ background: 'var(--border)' }} />
-          <div className="flex-1 flex flex-col items-center py-3">
-            <span className="text-2xl font-black" style={{ color: 'var(--text)', fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>{totalWins}–{totalLosses}</span>
-            <span className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>PRACTICE W-L</span>
-          </div>
-          <div className="w-px self-stretch" style={{ background: 'var(--border)' }} />
-          <div className="flex-1 flex flex-col items-center py-3">
-            <span className="text-2xl font-black" style={{ color: '#EF4444', fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>{totalLosses}</span>
-            <span className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>LOSSES</span>
-          </div>
-        </div>
-      )}
-
-      {/* Stats tiles grid */}
-      <div className="grid grid-cols-4 gap-2">
-        {tiles.map(t => (
-          <div key={t.label} className="rounded p-3 flex flex-col items-center"
-               style={{ background: 'var(--bg-raised)' }}>
-            <span className="text-xl font-black" style={{ color: t.color, fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>{t.value}</span>
-            <span className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>{t.label}</span>
-          </div>
-        ))}
-      </div>
     </div>
   )
 }
@@ -596,10 +315,10 @@ export default function PlayerDashboardPage() {
     ?? ''
 
   const {
-    player, gameStats, practiceStats, shootingWorkouts,
+    player, gameStats, shootingWorkouts, practice,
     availableSeasons,
     selectedSeason, setSelectedSeason, seasonAverages,
-    potdCount, casperCount, lockCount, latestInBody,
+    potdCount, casperCount, lockCount,
     isLoading, error,
   } = usePlayerDashboard(playerId)
 
@@ -609,6 +328,10 @@ export default function PlayerDashboardPage() {
   const playerGrades = ownPage ? mine.records
     : player ? gradeRecords.filter(r => r.playerId === player.id || nameKey(r.playerName) === nameKey(player.name))
     : []
+
+  const role = usePlayerRole(viewerIsStaff || ownPage ? player?.id ?? '' : '', ownPage)
+  const [tab, setTab] = useState('Overview')
+  const [days, setDays] = useState(0)
 
   // Players may only open their own page
   if (!viewerIsStaff && paramId && paramId !== currentUser?.linkedPlayerId) return <Navigate to="/dashboard" replace />
@@ -650,75 +373,108 @@ export default function PlayerDashboardPage() {
     </div>
   )
 
+  const showPrivate = isCoach || ownPage
+  const teamId = currentUser?.teamId ?? ''
+  const tabs = ['Overview', 'Games', 'Practice', ...(showPrivate ? ['Strength'] : []),
+    ...(viewerIsStaff || ownPage ? ['Grades'] : []), 'Shooting', ...(player.pursuingCollege ? ['College'] : [])]
+  const squad = playerGrades[playerGrades.length - 1]?.squad
+  const practiceSessions = practice.sessions.filter(x => ['Full Contact', 'Some Contact', 'Non-Contact'].includes(x.practiceType))
+  const attributes = !role ? [] : [
+    ['Offensive role', role.offensive_role ?? '—'],
+    ...(ownPage ? [] : [['Shooting level', role.shooting_grade ?? '—']]),
+    ['Hunt role', role.defensive_roles.join(' · ') || '—'],
+    ['Lift group', role.strength_group ?? '—'],
+    ...(ownPage ? [] : [['Rotation', role.rotation != null ? `#${role.rotation}` : '—']]),
+  ]
+  const awards = [
+    potdCount > 0 && `★ ${potdCount}× Player of the Day`,
+    casperCount > 0 && `${casperCount}× Casper`,
+    lockCount > 0 && `${lockCount}× The Lock`,
+  ].filter(Boolean) as string[]
+  const heading = { fontFamily: "'Oswald', sans-serif" }
+  const panel = { background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 5 }
+
   return (
-    <div className="max-w-2xl mx-auto space-y-4" style={{ background: 'var(--bg)', minHeight: '100vh', padding: '0 20px 24px', fontFamily: "'Instrument Sans', sans-serif" }}>
-      {/* Hero */}
-      <HeroHeader
-        player={player}
-        latestInBody={latestInBody}
-        potdCount={potdCount}
-        casperCount={casperCount}
-        lockCount={lockCount}
-      />
+    <div className="flex flex-col md:flex-row gap-4 p-3 md:p-4" style={{ background: 'var(--bg)', minHeight: '100vh', fontFamily: "'Instrument Sans', sans-serif" }}>
+      <aside className="w-full md:w-60 shrink-0 p-6 rounded" style={{ background: '#3C0019', color: '#fff' }}>
+        <div style={{ fontSize: 10, letterSpacing: '0.16em', opacity: 0.7 }}>LUDOLYTICS · PLAYER PROFILE</div>
+        <div className="flex gap-4 items-center mt-4 mb-4">
+          <div className="flex items-center justify-center shrink-0" style={{ ...heading, width: 68, height: 80, border: '1px solid rgba(255,255,255,0.6)', fontSize: 34, fontWeight: 600 }}>
+            {player.number || '—'}
+          </div>
+          <div className="min-w-0">
+            <div style={{ ...heading, fontSize: 24, fontWeight: 600, lineHeight: 1.1, textTransform: 'uppercase', overflowWrap: 'break-word' }}>{player.name}</div>
+            <div style={{ fontSize: 12, marginTop: 4 }}>
+              {[player.graduationYear ? `Class of ${player.graduationYear}` : player.classYear, squad].filter(Boolean).join(' · ')}
+            </div>
+          </div>
+        </div>
 
-      {/* Stats bar: process bar for staff, quick stats for players */}
-      {(viewerIsStaff || ownPage) && <PlayerRoleCard playerId={player.id} own={ownPage} />}
+        {attributes.length > 0 && (
+          <div className="grid grid-cols-2 gap-x-3 gap-y-4 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.2)' }}>
+            {attributes.map(([label, value]) => (
+              <div key={label}>
+                <div style={{ fontSize: 9, letterSpacing: '0.12em', textTransform: 'uppercase', opacity: 0.7 }}>{label}</div>
+                <div style={{ ...heading, fontSize: 17 }}>{value}</div>
+              </div>
+            ))}
+          </div>
+        )}
+        {awards.length > 0 && (
+          <div className="mt-4 pt-3 space-y-1" style={{ borderTop: '1px solid rgba(255,255,255,0.2)', fontSize: 12 }}>
+            {awards.map(a => <div key={a}>{a}</div>)}
+          </div>
+        )}
 
-      {viewerIsStaff ? (
-        <ProcessStatsBar
-          practiceStats={practiceStats}
-          shootingWorkouts={shootingWorkouts}
-          potdCount={potdCount}
-        />
-      ) : seasonAverages && (
-        <QuickStatsBar averages={seasonAverages} />
-      )}
+        {tab === 'Overview' && (
+          <div className="flex flex-row md:flex-col gap-2 mt-6">
+            {[[0, 'SEASON TO DATE'], [7, 'LAST 7 DAYS'], [30, 'LAST 30 DAYS']].map(([d, label]) => (
+              <button key={d} onClick={() => setDays(d as number)} className="flex-1 md:text-left"
+                      style={{ fontSize: 10, letterSpacing: '0.12em', padding: '11px 12px', cursor: 'pointer', border: '1px solid #F5EDD6',
+                               background: days === d ? '#F5EDD6' : 'transparent', color: days === d ? '#3C0019' : '#fff' }}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+      </aside>
 
-      {/* Season Picker */}
-      {availableSeasons.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {availableSeasons.map(s => (
-            <button
-              key={s}
-              onClick={() => setSelectedSeason(s)}
-              className="shrink-0 px-4 py-1.5 rounded-full text-sm font-semibold transition-colors"
-              style={selectedSeason === s
-                ? { background: '#B20000', color: '#fff' }
-                : { background: 'var(--bg-card)', color: 'var(--text-muted)' }
-              }
-            >
-              {s}
+      <main className="flex-1 min-w-0 space-y-4">
+        <div className="flex gap-2 overflow-x-auto">
+          {tabs.map(t => (
+            <button key={t} onClick={() => setTab(t)} className="shrink-0 px-4 py-2 rounded text-sm font-semibold"
+                    style={{ ...heading, textTransform: 'uppercase', cursor: 'pointer', border: '1px solid var(--border)',
+                             background: tab === t ? '#B20000' : 'var(--bg-card)', color: tab === t ? '#fff' : 'var(--text-muted)' }}>
+              {t}
             </button>
           ))}
         </div>
-      )}
 
-      {/* Sections — all collapsed by default */}
-      <Section icon="🏆" title="Game Stats" count={gameStats.length} color="#F59E0B" defaultOpen={!viewerIsStaff}>
-        <GameStatsSection stats={gameStats} averages={seasonAverages} />
-      </Section>
-
-      <Section icon="🏀" title="Practice Stats" count={practiceStats.length} color="#B20000">
-        <PracticeStatsSection stats={practiceStats} />
-      </Section>
-
-      {(viewerIsStaff || ownPage) && (
-        <Section icon="📚" title="Grades" count={playerGrades.length} color="#3B82F6" defaultOpen={ownPage}>
-          <GradesSection records={playerGrades} rank={ownPage ? mine.rank : null} />
-        </Section>
-      )}
-
-      <Section icon="🎯" title="Shooting Workouts" count={shootingWorkouts.length} color="#8B5CF6">
-        <ShootingSection workouts={shootingWorkouts} />
-      </Section>
-
-      {(isCoach || ownPage) && <PlayerStrength teamId={currentUser?.teamId ?? ''} playerId={player.id} own={ownPage} />}
-
-      {player.pursuingCollege && (
-        <Section icon="🎓" title="College Recruiting" color="var(--text-dim)">
-          <CollegeSection player={player} />
-        </Section>
-      )}
+        {tab === 'Overview' && (
+          <PlayerOverview playerId={player.id} teamId={teamId} own={ownPage} showPrivate={showPrivate}
+                          practice={practice} shooting={shootingWorkouts} grades={playerGrades} days={days} />
+        )}
+        {tab === 'Games' && (
+          <>
+            {availableSeasons.length > 1 && (
+              <div className="flex gap-2 overflow-x-auto">
+                {availableSeasons.map(season => (
+                  <button key={season} onClick={() => setSelectedSeason(season)} className="shrink-0 px-4 py-1.5 rounded-full text-sm font-semibold"
+                          style={selectedSeason === season ? { background: '#B20000', color: '#fff' } : { background: 'var(--bg-card)', color: 'var(--text-muted)' }}>
+                    {season}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div style={panel}><GameStatsSection stats={gameStats} averages={seasonAverages} /></div>
+          </>
+        )}
+        {tab === 'Practice' && <PlayerPracticeDetail playerId={player.id} players={practice.players} practiceSessions={practiceSessions} />}
+        {tab === 'Strength' && showPrivate && <div className="space-y-3"><PlayerStrength teamId={teamId} playerId={player.id} own={ownPage} /></div>}
+        {tab === 'Grades' && <div style={panel}><GradesSection records={playerGrades} rank={ownPage ? mine.rank : null} /></div>}
+        {tab === 'Shooting' && <div style={panel}><ShootingSection workouts={shootingWorkouts} /></div>}
+        {tab === 'College' && <div style={panel}><CollegeSection player={player} /></div>}
+      </main>
     </div>
   )
 }

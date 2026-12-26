@@ -108,6 +108,7 @@ export function useTeamPractice(_teamId: string) {
   const [sessions, setSessions]   = useState<PracticeSession[]>([])
   const [players, setPlayers]     = useState<Map<string, Player>>(new Map())
   const [season, setSeason]       = useState<SeasonResult | null>(null)
+  const [seasonInput, setInput]   = useState<SeasonInput | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError]         = useState<string | null>(null)
 
@@ -123,6 +124,7 @@ export function useTeamPractice(_teamId: string) {
       const current = filterSeasonInput(input, label)
       const result = buildSeason(current)
       setSeason(result)
+      setInput(current)
       setSessions(groupIntoSessions(toPracticeStats(current, result, label)))
       const pMap = new Map<string, Player>()
       ;(pData ?? []).forEach(r => pMap.set(r.id, rowToPlayer(r)))
@@ -136,7 +138,7 @@ export function useTeamPractice(_teamId: string) {
 
   useEffect(() => { load() }, [])
 
-  return { sessions, season, players, isLoading, error, reload: load }
+  return { sessions, season, input: seasonInput, players, isLoading, error, reload: load }
 }
 
 export const PRACTICE_LEVEL_INFO: Record<number, { label: string; standard: string; color: string }> = {

@@ -161,6 +161,7 @@ export interface DashboardData {
   lockCount: number
   latestInBody: InBodyTest | null
   settings: TeamSettings | null
+  practice: ReturnType<typeof useTeamPractice>
   isLoading: boolean
   error: string | null
 }
@@ -281,6 +282,6 @@ export function usePlayerDashboard(playerId: string): DashboardData {
     inBodyTests: inBody, baselineTests: baseline,
     availableSeasons, selectedSeason, setSelectedSeason,
     seasonAverages, potdCount, casperCount, lockCount,
-    latestInBody, settings, isLoading: isLoading || reports.isLoading || practice.isLoading, error: error ?? practice.error,
+    latestInBody, settings, practice, isLoading: isLoading || reports.isLoading || practice.isLoading, error: error ?? practice.error,
   }
 }

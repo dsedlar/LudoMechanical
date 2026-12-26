@@ -506,11 +506,11 @@ function SessionDetailModal({ session, players, onClose }: {
 }
 
 // ─── Player Practice Detail Modal ────────────────────────────────────────────
-function PlayerPracticeDetailModal({ playerId, players, practiceSessions, onClose }: {
+export function PlayerPracticeDetail({ playerId, players, practiceSessions, onClose }: {
   playerId: string
   players: Map<string, Player>
   practiceSessions: PracticeSession[]
-  onClose: () => void
+  onClose?: () => void // omit to show it inside a page instead of as a popup
 }) {
   const player = players.get(playerId)
   const name   = player?.name ?? playerId.slice(0, 8)
@@ -556,11 +556,8 @@ function PlayerPracticeDetailModal({ playerId, players, practiceSessions, onClos
 
   const cpTotal  = playerSessions.reduce((a, { stat }) => a + (stat.cp ?? 0), 0)
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-         style={{ background: 'rgba(0,0,0,0.65)' }}
-         onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="w-full sm:max-w-4xl max-h-[92vh] flex flex-col rounded-t-xl sm:rounded overflow-hidden"
+  const body = (
+      <div className={`w-full flex flex-col overflow-hidden ${onClose ? 'sm:max-w-4xl max-h-[92vh] rounded-t-xl sm:rounded' : 'rounded'}`}
            style={{ background: C.card, border: `1px solid ${C.border}` }}>
 
         {/* Header */}
@@ -575,14 +572,16 @@ function PlayerPracticeDetailModal({ playerId, players, practiceSessions, onClos
               {name}
             </h2>
           </div>
-          <button onClick={onClose}
-                  style={{ fontSize: 24, lineHeight: 1, color: C.muted, background: 'none', border: 'none', cursor: 'pointer', flexShrink: 0 }}>
-            ×
-          </button>
+          {onClose && (
+            <button onClick={onClose}
+                    style={{ fontSize: 24, lineHeight: 1, color: C.muted, background: 'none', border: 'none', cursor: 'pointer', flexShrink: 0 }}>
+              ×
+            </button>
+          )}
         </div>
 
         {/* Season avg tiles — game stats */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 0, background: C.phaseBg, borderBottom: `1px solid ${C.border}` }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(84px, 1fr))', gap: 0, background: C.phaseBg, borderBottom: `1px solid ${C.border}` }}>
           {[
             { label: 'W-L',   value: `${totals.w}-${totals.l}` },
             { label: 'PTS/P', value: fmt(avgPts, 1) },
@@ -622,7 +621,7 @@ function PlayerPracticeDetailModal({ playerId, players, practiceSessions, onClos
             { label: 'O-REB',        value: String(totals.oreb), sub: '' },
           ]
           return (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 0, background: C.phaseBg, borderBottom: `1px solid ${C.border}` }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(84px, 1fr))', gap: 0, background: C.phaseBg, borderBottom: `1px solid ${C.border}` }}>
               {tiles.map(({ label, value, sub }) => (
                 <div key={label} style={{ padding: '8px 0', textAlign: 'center', borderRight: `1px solid ${C.border}` }}>
                   <div style={{ fontSize: 8, fontFamily: HDG_FONT, letterSpacing: '0.07em', color: C.muted, textTransform: 'uppercase' }}>{label}</div>
@@ -757,6 +756,13 @@ function PlayerPracticeDetailModal({ playerId, players, practiceSessions, onClos
           )}
         </div>
       </div>
+  )
+  if (!onClose) return body
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+         style={{ background: 'rgba(0,0,0,0.65)' }}
+         onClick={e => e.target === e.currentTarget && onClose()}>
+      {body}
     </div>
   )
 }
@@ -1469,7 +1475,7 @@ export default function PracticeStatsPage() {
       )}
 
       {selectedPlayer && (
-        <PlayerPracticeDetailModal
+        <PlayerPracticeDetail
           playerId={selectedPlayer}
           players={players}
           practiceSessions={practiceSessions}
