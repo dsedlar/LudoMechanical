@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
+import { getSeasonData } from '../lib/ludolytics/load'
+import { buildSeason, type SeasonInput, type SeasonResult } from '../lib/ludolytics/seasonData'
+import { filterSeasonInput, seasonsIn } from '../lib/ludolytics/season'
 import type { PracticeStat, PracticeSession, PracticeType, Player } from '../types'
 
 function rowToPlayer(row: any): Player {
@@ -25,47 +28,36 @@ function rowToPlayer(row: any): Player {
   }
 }
 
-function rowToPracticeStat(row: any): PracticeStat {
-  return {
-    id:               row.id,
-    playerId:         row.player_id,
-    teamId:           row.team_id ?? '',
-    date:             row.date ?? '',
-    season:           row.season ?? '',
-    sessionName:      row.session_name ?? '',
-    practiceType:     row.practice_type ?? 'Full Contact',
-    fgm:              row.fgm ?? 0,
-    fga:              row.fga ?? 0,
-    fgm3:             row.fgm3 ?? 0,
-    fga3:             row.fga3 ?? 0,
-    ftm:              row.ftm ?? 0,
-    fta:              row.fta ?? 0,
-    layupsMade:       row.layups_made ?? 0,
-    layupsAtt:        row.layups_att ?? 0,
-    t3fgm:            row.t3fgm ?? 0,
-    t3fga:            row.t3fga ?? 0,
-    pts:              row.pts ?? 0,
-    oreb:             row.oreb ?? 0,
-    dreb:             row.dreb ?? 0,
-    ast:              row.ast ?? 0,
-    stl:              row.stl ?? 0,
-    blk:              row.blk ?? 0,
-    to:               row.to ?? 0,
-    charges:          row.charges ?? 0,
-    w:                row.w ?? 0,
-    l:                row.l ?? 0,
-    bay:              row.bay ?? 0,
-    nftm:             row.nftm ?? 0,
-    ninetyS:          row.ninety_s ?? 0,
-    vftm:             row.vftm ?? 0,
-    vfta:             row.vfta ?? 0,
-    practiceLevel:    row.practice_level ?? undefined,
-    effortRating:     row.effort_rating ?? undefined,
-    sprintTimeSec:    row.sprint_time_sec ?? undefined,
-    conditioningScore: row.conditioning_score ?? undefined,
-    coachNotes:       row.coach_notes ?? undefined,
-    isPlayerOfDay:    row.is_player_of_day ?? false,
-  }
+function toPracticeStats(input: SeasonInput, season: SeasonResult, label: string): PracticeStat[] {
+  const practices = new Map(input.practices.map(p => [p.id, p]))
+  return season.players.flatMap(player => player.history.map(h => {
+    const p = practices.get(h.practiceId)!
+    const t = h.tally
+    return {
+      id: `${h.practiceId}-${player.playerId}`,
+      practiceId: h.practiceId,
+      playerId: player.playerId,
+      teamId: VES_TEAM_ID,
+      date: h.date,
+      season: label,
+      sessionName: new Date(`${h.date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+      practiceType: 'Full Contact' as PracticeType,
+      fgm: t.atrM + t.nonatr2M + t.fg3M,
+      fga: t.atrA + t.nonatr2A + t.fg3A,
+      fgm3: t.fg3M, fga3: t.fg3A, ftm: t.ftM, fta: t.ftA,
+      layupsMade: t.atrM, layupsAtt: t.atrA,
+      t3fgm: h.trans.m, t3fga: h.trans.a,
+      pts: h.pts, oreb: t.or, dreb: t.dr, ast: t.ast, stl: t.stl, blk: t.blk,
+      to: h.toCount, charges: t.chg,
+      w: h.won === true ? 1 : 0,
+      l: h.won === false ? 1 : 0,
+      bay: h.drills.baylor ?? 0, nftm: h.drills.ft ?? 0, ninetyS: h.drills.ninety ?? 0,
+      vftm: t.vftM, vfta: t.vftA,
+      per: h.per, cp: h.cp,
+      practiceLevel: p.grade ?? undefined,
+      isPlayerOfDay: p.player_of_day === player.playerId,
+    }
+  }))
 }
 
 function startOfDayTs(isoDate: string): number {
@@ -77,7 +69,7 @@ function startOfDayTs(isoDate: string): number {
 function groupIntoSessions(stats: PracticeStat[]): PracticeSession[] {
   const groups = new Map<string, PracticeStat[]>()
   for (const s of stats) {
-    const key = `${s.sessionName}|${startOfDayTs(s.date)}`
+    const key = s.practiceId ?? `${s.sessionName}|${startOfDayTs(s.date)}`
     const arr = groups.get(key) ?? []
     arr.push(s)
     groups.set(key, arr)
@@ -115,6 +107,7 @@ const VES_TEAM_ID = '64de0697-9ae0-4a3d-be61-bf32057c90ab'
 export function useTeamPractice(_teamId: string) {
   const [sessions, setSessions]   = useState<PracticeSession[]>([])
   const [players, setPlayers]     = useState<Map<string, Player>>(new Map())
+  const [season, setSeason]       = useState<SeasonResult | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError]         = useState<string | null>(null)
 
@@ -122,12 +115,15 @@ export function useTeamPractice(_teamId: string) {
     setIsLoading(true)
     setError(null)
     try {
-      const [{ data: statsData }, { data: pData }] = await Promise.all([
-        supabase.from('practice_stats_bridge').select('*'),
+      const [input, { data: pData }] = await Promise.all([
+        getSeasonData(),
         supabase.from('players').select('*').eq('team_id', VES_TEAM_ID),
       ])
-      const stats = (statsData ?? []).map(rowToPracticeStat)
-      setSessions(groupIntoSessions(stats))
+      const label = seasonsIn(input.practices.map(p => p.practice_date))[0] ?? ''
+      const current = filterSeasonInput(input, label)
+      const result = buildSeason(current)
+      setSeason(result)
+      setSessions(groupIntoSessions(toPracticeStats(current, result, label)))
       const pMap = new Map<string, Player>()
       ;(pData ?? []).forEach(r => pMap.set(r.id, rowToPlayer(r)))
       setPlayers(pMap)
@@ -140,7 +136,7 @@ export function useTeamPractice(_teamId: string) {
 
   useEffect(() => { load() }, [])
 
-  return { sessions, players, isLoading, error, reload: load }
+  return { sessions, season, players, isLoading, error, reload: load }
 }
 
 export const PRACTICE_LEVEL_INFO: Record<number, { label: string; standard: string; color: string }> = {

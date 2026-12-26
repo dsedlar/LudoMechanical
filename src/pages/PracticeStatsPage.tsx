@@ -23,20 +23,6 @@ function fmt(n: number, dec = 0) { return n.toFixed(dec) }
 function pct(n: number) { return `${(n * 100).toFixed(1)}%` }
 
 // PER = PTS + 4×FGM − 0.7×FGA − 0.4×(FTA−FTM) + 0.7×OReb + 0.3×DReb + AST + 0.7×STL + 0.7×BLK − TO
-function computePER(s: PracticeStat): number {
-  return (
-    (s.pts  ?? 0)
-    + 4    * (s.fgm  ?? 0)
-    - 0.7  * (s.fga  ?? 0)
-    - 0.4  * ((s.fta ?? 0) - (s.ftm ?? 0))
-    + 0.7  * (s.oreb ?? 0)
-    + 0.3  * (s.dreb ?? 0)
-    + (s.ast ?? 0)
-    + 0.7  * (s.stl  ?? 0)
-    + 0.7  * (s.blk  ?? 0)
-    - (s.to ?? 0)
-  )
-}
 
 function perColor(per: number): string {
   if (per >= 20) return '#16A34A'
@@ -542,7 +528,7 @@ function SessionDetailModal({ session, players, onClose }: {
                 const fgPct  = stat.fga  > 0 ? stat.fgm  / stat.fga  : 0
                 const ftPct  = stat.fta  > 0 ? stat.ftm  / stat.fta  : 0
                 const fg3Pct = stat.fga3 > 0 ? stat.fgm3 / stat.fga3 : 0
-                const per    = computePER(stat)
+                const per    = (stat.per ?? 0)
                 const isPoTD = stat.isPlayerOfDay
                 const bayPct = (stat.bay ?? 0) > 0 ? stat.bay! / 75 : null
                 const tdStyle: React.CSSProperties = {
@@ -643,7 +629,7 @@ function PlayerPracticeDetailModal({ playerId, players, practiceSessions, onClos
   const efgSzn   = totals.fga  > 0 ? (totals.fgm + 0.5 * totals.fgm3) / totals.fga  : -1
   const ftPctSzn = totals.fta  > 0 ? totals.ftm  / totals.fta  : -1
 
-  const cpTotal  = totals.charges * 4 + totals.stl * 1 + totals.oreb * 1.5
+  const cpTotal  = playerSessions.reduce((a, { stat }) => a + (stat.cp ?? 0), 0)
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
@@ -784,7 +770,7 @@ function PlayerPracticeDetailModal({ playerId, players, practiceSessions, onClos
                     const fgPct  = s.fga  > 0 ? s.fgm  / s.fga  : -1
                     const ftPct  = s.fta  > 0 ? s.ftm  / s.fta  : -1
                     const fg3Pct = s.fga3 > 0 ? s.fgm3 / s.fga3 : -1
-                    const per    = computePER(s)
+                    const per    = (s.per ?? 0)
                     const isPoTD = s.isPlayerOfDay
                     const tdS: React.CSSProperties = {
                       fontSize: 12, color: C.text, padding: '8px 10px',
@@ -856,7 +842,7 @@ export default function PracticeStatsPage() {
   const teamId  = currentUser?.teamId ?? TEAM_ID
   const canEdit = currentUser ? isStaff(currentUser.role) : false
 
-  const { sessions, players, isLoading, error, reload } = useTeamPractice(teamId)
+  const { sessions, season, players, isLoading, error, reload } = useTeamPractice(teamId)
   const [selected, setSelected]       = useState<PracticeSession | null>(null)
   const [selectedPlayer, setSelectedPlayer] = useState<string | null>(null)
   const [showAdd, setShowAdd]         = useState(false)
@@ -1008,89 +994,32 @@ export default function PracticeStatsPage() {
 
   // Casper Points per session
   const cpPerSession = practiceSessions.map(s =>
-    s.rawStats.reduce((a, r) => a + (r.charges ?? 0) * 4 + (r.stl ?? 0) * 1 + (r.oreb ?? 0) * 1.5, 0)
+    s.rawStats.reduce((a, r) => a + (r.cp ?? 0), 0)
   )
   const cpAvg = cpPerSession.length > 0 ? cpPerSession.reduce((a, b) => a + b, 0) / cpPerSession.length : 0
 
   // ── Team Records ──────────────────────────────────────────────────────────
-  // Use a reference player on Grey to determine per-session team outcomes.
-  // This player participated in all scrimmage sessions; their w/l maps directly
-  // to Grey's result that day without needing a team_color column in the DB.
-  const GREY_REF_ID = '16659870-8be6-4142-bd85-f092a43893be'
-
-  let greyW = 0, greyL = 0
-  for (const sess of practiceSessions) {
-    const ref = sess.rawStats.find(s => s.playerId === GREY_REF_ID)
-    if (!ref) continue
-    if ((ref.w ?? 0) === 1) greyW++
-    else if ((ref.l ?? 0) === 1) greyL++
-  }
-  const garnetW = greyL
-  const garnetL = greyW
-
-  // Streak: sessions are newest-first; skip sessions where ref player was absent
-  // or had no scrimmage (w=0 and l=0)
-  let streakN = 0
-  let streakIsGreyW = true
-  for (const sess of practiceSessions) {
-    const ref = sess.rawStats.find(s => s.playerId === GREY_REF_ID)
-    if (!ref || ((ref.w ?? 0) === 0 && (ref.l ?? 0) === 0)) continue
-    const isGreyW = (ref.w ?? 0) === 1
-    if (streakN === 0) {
-      streakIsGreyW = isGreyW
-      streakN = 1
-    } else if (isGreyW === streakIsGreyW) {
-      streakN++
-    } else {
-      break
-    }
-  }
+  const teamRecord = (name: string) => season?.teams.find(t => t.name === name)
+  const garnet = teamRecord('Garnet')
+  const grey   = teamRecord('Grey')
 
   // ── Player Season Aggregates ──────────────────────────────────────────────
   interface PlayerRow {
     id: string; name: string; number: string
     wins: number; losses: number; sessCount: number
     fgm: number; fga: number; fgm3: number; fga3: number; ftm: number; fta: number
-    pts: number; oreb: number; dreb: number; ast: number; stl: number; blk: number; to: number
-    charges: number; nftm: number; vftm: number; vfta: number
+    pts: number; oreb: number; dreb: number; to: number
+    vftm: number; vfta: number; per: number; cp: number
   }
 
-  const playerRows = useMemo<PlayerRow[]>(() => {
-    const map = new Map<string, PlayerRow>()
-    for (const sess of practiceSessions) {
-      const sessKey = sess.id
-      void sessKey
-      for (const s of sess.rawStats) {
-        const existing = map.get(s.playerId)
-        const player   = players.get(s.playerId)
-        if (!existing) {
-          map.set(s.playerId, {
-            id: s.playerId, name: player?.name ?? s.playerId.slice(0, 8), number: player?.number ?? '',
-            wins: s.w ?? 0, losses: s.l ?? 0, sessCount: 1,
-            fgm: s.fgm ?? 0, fga: s.fga ?? 0, fgm3: s.fgm3 ?? 0, fga3: s.fga3 ?? 0,
-            ftm: s.ftm ?? 0, fta: s.fta ?? 0,
-            pts: s.pts ?? 0, oreb: s.oreb ?? 0, dreb: s.dreb ?? 0,
-            ast: s.ast ?? 0, stl: s.stl ?? 0, blk: s.blk ?? 0, to: s.to ?? 0,
-            charges: s.charges ?? 0, nftm: s.nftm ?? 0, vftm: s.vftm ?? 0, vfta: s.vfta ?? 0,
-          })
-        } else {
-          existing.wins    += s.w ?? 0
-          existing.losses  += s.l ?? 0
-          existing.sessCount++
-          existing.fgm  += s.fgm  ?? 0; existing.fga  += s.fga  ?? 0
-          existing.fgm3 += s.fgm3 ?? 0; existing.fga3 += s.fga3 ?? 0
-          existing.ftm  += s.ftm  ?? 0; existing.fta  += s.fta  ?? 0
-          existing.pts  += s.pts  ?? 0; existing.oreb += s.oreb ?? 0
-          existing.dreb += s.dreb ?? 0; existing.ast  += s.ast  ?? 0
-          existing.stl  += s.stl  ?? 0; existing.blk  += s.blk  ?? 0
-          existing.to   += s.to   ?? 0; existing.charges += s.charges ?? 0
-          existing.nftm += s.nftm ?? 0
-          existing.vftm += s.vftm ?? 0; existing.vfta += s.vfta ?? 0
-        }
-      }
-    }
-    return Array.from(map.values())
-  }, [practiceSessions, players])
+  const playerRows = useMemo<PlayerRow[]>(() => (season?.players ?? []).map(p => ({
+    id: p.playerId, name: p.name, number: p.jersey || (players.get(p.playerId)?.number ?? ''),
+    wins: p.record.w, losses: p.record.l, sessCount: p.gp,
+    fgm: p.total.fgm, fga: p.total.fga, fgm3: p.tally.fg3M, fga3: p.tally.fg3A,
+    ftm: p.tally.ftM, fta: p.tally.ftA,
+    pts: p.total.pts, oreb: p.tally.or, dreb: p.tally.dr, to: p.toTotal,
+    vftm: p.clutch.m, vfta: p.clutch.a, per: p.perAvg, cp: p.total.casper,
+  })), [season, players])
 
   function rowEfg(r: PlayerRow)  { return r.fga  > 0 ? (r.fgm + 0.5 * r.fgm3) / r.fga  : -1 }
   function rowFg3(r: PlayerRow)  { return r.fga3 > 0 ? r.fgm3 / r.fga3 : -1 }
@@ -1102,16 +1031,13 @@ export default function PracticeStatsPage() {
   function rowPps(r: PlayerRow) {
     return r.fga > 0 ? r.pts / r.fga : -1
   }
-  function rowPer(r: PlayerRow) {
-    const total = r.pts + 4*r.fgm - 0.7*r.fga - 0.4*(r.fta-r.ftm) + 0.7*r.oreb + 0.3*r.dreb + r.ast + 0.7*r.stl + 0.7*r.blk - r.to
-    return r.sessCount > 0 ? total / r.sessCount : 0
-  }
-  function rowCp(r: PlayerRow)  { return r.charges * 4 + r.stl * 1 + r.oreb * 1.5 }
+  function rowPer(r: PlayerRow) { return r.per }
+  function rowCp(r: PlayerRow)  { return r.cp }
   function rowTop(r: PlayerRow) { return r.sessCount > 0 ? r.to / r.sessCount : 0 }
   function rowRep(r: PlayerRow) { return r.sessCount > 0 ? (r.oreb + r.dreb) / r.sessCount : 0 }
 
   const colGetters: Record<string, (r: PlayerRow) => number> = {
-    num: r => Number(r.number), name: _r => 0, wl: r => r.wins - r.losses,
+    num: r => Number(r.number), name: _r => 0, wl: r => r.wins + r.losses > 0 ? r.wins / (r.wins + r.losses) : 0,
     efg: rowEfg, fg3: rowFg3, ft: rowFt, ts: rowTs, pps: rowPps,
     top: rowTop, rep: rowRep, nftm: r => r.vfta > 0 ? r.vftm / r.vfta : -1, per: rowPer, cp: rowCp,
   }
@@ -1315,13 +1241,10 @@ export default function PracticeStatsPage() {
               {/* Team record tiles */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 12 }}>
                 {[
-                  { label: 'TEAM GARNET', borderColor: C.brand, w: garnetW, l: garnetL },
-                  { label: 'TEAM GREY',   borderColor: C.muted,  w: greyW,   l: greyL  },
-                ].map(({ label, borderColor, w, l }) => {
-                  const isGrey = label.includes('GREY')
-                  const streakLabel = streakN > 0
-                    ? (isGrey === streakIsGreyW ? `W${streakN}` : `L${streakN}`)
-                    : '—'
+                  { label: 'TEAM GARNET', borderColor: C.brand, w: garnet?.w ?? 0, l: garnet?.l ?? 0, team: garnet },
+                  { label: 'TEAM GREY',   borderColor: C.muted,  w: grey?.w ?? 0,   l: grey?.l ?? 0,   team: grey },
+                ].map(({ label, borderColor, w, l, team }) => {
+                  const streakLabel = team?.streakType ? `${team.streakType}${team.streakCount}` : '—'
                   return (
                   <div key={label} style={{ ...CARD, borderLeft: `3px solid ${borderColor}`, padding: '10px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>

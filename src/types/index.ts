@@ -89,6 +89,9 @@ export interface GameStat {
 export type PracticeType = 'Full Contact' | 'Some Contact' | 'Non-Contact'
 
 export interface PracticeStat {
+  practiceId?: string
+  per?: number
+  cp?: number
   id: string
   playerId: string
   teamId: string
