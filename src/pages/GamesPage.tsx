@@ -1,10 +1,7 @@
 import { useMemo, useState } from 'react'
-import { useAuth } from '../context/AuthContext'
-import { useTeamGames, statsForGame } from '../hooks/useTeamGames'
-import { isStaff } from '../types'
-import AddGameModal from '../components/AddGameModal'
+import { useGameReports, statsForGame, type GameEntry } from '../hooks/useGameReports'
+import { GAME_REPORTS_URL } from '../lib/gameReports'
 import type { GameStat, Player } from '../types'
-import type { GameEntry } from '../hooks/useTeamGames'
 
 // ─── Design constants ─────────────────────────────────────────────────────────
 const C = {
@@ -29,40 +26,6 @@ function longDate(s: string) {
   if (!s) return ''
   const d = new Date(s + 'T12:00:00')
   return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
-}
-
-function teamSum(stats: GameStat[], fn: (s: GameStat) => number) {
-  return stats.reduce((a, s) => a + fn(s), 0)
-}
-
-function gameKills(stats: GameStat[]) {
-  return teamSum(stats, s => s.charges + s.deflections)
-}
-
-function gameCasper(stats: GameStat[]) {
-  return teamSum(stats, s => s.charges * 4 + s.deflections * 2 + s.oreb * 1.5)
-}
-
-function gamePPS(stats: GameStat[]) {
-  const pts = teamSum(stats, s => s.pts)
-  const fga = teamSum(stats, s => s.fga)
-  const fta = teamSum(stats, s => s.fta)
-  const denom = fga + 0.44 * fta
-  return denom > 0 ? pts / denom : 0
-}
-
-function gameTS(stats: GameStat[]) {
-  const pts = teamSum(stats, s => s.pts)
-  const fga = teamSum(stats, s => s.fga)
-  const fta = teamSum(stats, s => s.fta)
-  const denom = 2 * fga + 0.44 * fta
-  return denom > 0 ? pts / denom : 0
-}
-
-function gameATO(stats: GameStat[]) {
-  const ast = teamSum(stats, s => s.ast)
-  const to  = teamSum(stats, s => s.to)
-  return to > 0 ? ast / to : ast
 }
 
 // ─── Hunt Kills SVG Bar Chart ─────────────────────────────────────────────────
@@ -131,18 +94,8 @@ function GameDetailModal({ game, stats, players, onClose }: {
   const playerMap = Object.fromEntries(players.map(p => [p.id, p]))
   const sorted   = [...stats].sort((a, b) => b.pts - a.pts)
 
-  const sum = (fn: (s: GameStat) => number) => stats.reduce((a, s) => a + fn(s), 0)
-  const pts = sum(s => s.pts), fgm = sum(s => s.fgm), fga = sum(s => s.fga)
-  const fgm3 = sum(s => s.fgm3), fga3 = sum(s => s.fga3)
-  const ftm = sum(s => s.ftm), fta = sum(s => s.fta)
-  const ast = sum(s => s.ast), to = sum(s => s.to)
-  const tsDenom = 2 * fga + 0.44 * fta
-  const tsPct = tsDenom > 0 ? pts / tsDenom : 0
-  const efgPct = fga > 0 ? (fgm + 0.5 * fgm3) / fga : 0
-  const fgPct = fga > 0 ? fgm / fga : 0
-  const fg3Pct = fga3 > 0 ? fgm3 / fga3 : 0
-  const ftPct = fta > 0 ? ftm / fta : 0
-  const ato = to > 0 ? ast / to : ast
+  const team     = game.team
+  const share    = (v: number | null) => (v == null ? '—' : `${Math.round(v)}%`)
 
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4"
@@ -187,19 +140,18 @@ function GameDetailModal({ game, stats, players, onClose }: {
             {/* Meta */}
             <div className="border-t px-5 py-3 flex gap-4" style={{ borderColor: C.border }}>
               <span style={{ fontFamily: HDG_FONT, fontSize: 11, color: C.sub }}>{longDate(game.date)}</span>
-              <span style={{ fontFamily: HDG_FONT, fontSize: 11, color: C.sub }}>{game.location}</span>
               {game.gameType && <span style={{ fontFamily: HDG_FONT, fontSize: 11, color: C.sub }}>{game.gameType}</span>}
             </div>
 
             {/* Efficiency strip */}
             <div className="border-t flex" style={{ borderColor: C.border, background: C.phaseBg }}>
               {[
-                { label: 'TS%',  value: pct(tsPct) },
-                { label: 'EFG%', value: pct(efgPct) },
-                { label: 'FG%',  value: pct(fgPct) },
-                { label: '3PT%', value: pct(fg3Pct) },
-                { label: 'FT%',  value: pct(ftPct) },
-                { label: 'A/TO', value: fmt1(ato) },
+                { label: 'TS%',  value: share(team.tsPct) },
+                { label: 'EFG%', value: share(team.efgPct) },
+                { label: 'FG%',  value: share(team.fgPct) },
+                { label: '3PT%', value: share(team.tpPct) },
+                { label: 'FT%',  value: share(team.ftPct) },
+                { label: 'A/TO', value: fmt2(team.ato ?? NaN) },
               ].map((c, i) => (
                 <div key={c.label} className="flex-1 text-center py-3 relative">
                   {i > 0 && <div className="absolute left-0 top-2 bottom-2 w-px" style={{ background: C.border }} />}
@@ -219,7 +171,7 @@ function GameDetailModal({ game, stats, players, onClose }: {
               <table className="w-full" style={{ minWidth: 560, fontSize: 12, borderCollapse: 'collapse' }}>
                 <thead>
                   <tr style={{ background: C.phaseBg }}>
-                    {['PLAYER','PTS','REB','AST','STL','BLK','TO','FG','3PT','FT','+/-','KILLS'].map(h => (
+                    {['PLAYER','PTS','REB','AST','STL','BLK','TO','FG','3PT','FT','+/-','CP','PER'].map(h => (
                       <th key={h} style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.08em', color: C.muted,
                                           fontWeight: 400, textTransform: 'uppercase', padding: '6px 8px 6px 0',
                                           borderBottom: `1px solid ${C.border}`, textAlign: h === 'PLAYER' ? 'left' : 'center' }}>
@@ -233,7 +185,6 @@ function GameDetailModal({ game, stats, players, onClose }: {
                     const p = playerMap[s.playerId]
                     const name = p ? p.name.split(' ').slice(-1)[0] : s.playerId.slice(0, 6)
                     const num  = p?.number ?? ''
-                    const kills = s.charges + s.deflections
                     return (
                       <tr key={s.id} style={{ borderBottom: `1px solid ${C.border}` }}>
                         <td style={{ padding: '7px 8px 7px 0', color: C.text }}>
@@ -256,11 +207,8 @@ function GameDetailModal({ game, stats, players, onClose }: {
                                      fontWeight: 600 }}>
                           {s.plusMinus > 0 ? `+${s.plusMinus}` : s.plusMinus}
                         </td>
-                        <td style={{ textAlign: 'center', padding: '7px 8px 7px 0',
-                                     fontFamily: NUM_FONT, fontWeight: 700, fontSize: 13,
-                                     color: kills >= 3 ? C.brand : C.muted }}>
-                          {kills || '—'}
-                        </td>
+                        <td style={{ textAlign: 'center', padding: '7px 8px 7px 0', fontFamily: NUM_FONT, fontWeight: 700, color: C.text }}>{s.cp}</td>
+                        <td style={{ textAlign: 'center', padding: '7px 8px 7px 0', fontFamily: NUM_FONT, fontWeight: 700, color: C.text }}>{s.per}</td>
                       </tr>
                     )
                   })}
@@ -269,6 +217,11 @@ function GameDetailModal({ game, stats, players, onClose }: {
             </div>
           </div>
 
+          <a href={`${GAME_REPORTS_URL}/games/${game.id}`} target="_blank" rel="noreferrer"
+             className="block w-full py-3 rounded font-bold text-sm text-center"
+             style={{ background: C.brand, color: '#fff', fontFamily: HDG_FONT }}>
+            Open full report in Game Reports
+          </a>
           <button onClick={onClose}
                   className="w-full py-3 rounded font-bold text-sm"
                   style={{ background: C.card, border: `1px solid ${C.border}`, color: C.muted, fontFamily: HDG_FONT }}>
@@ -282,46 +235,36 @@ function GameDetailModal({ game, stats, players, onClose }: {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function GamesPage() {
-  const { currentUser } = useAuth()
-  const teamId = currentUser?.teamId ?? ''
-  const { allStats, games, players, seasons, isLoading, error, reload } = useTeamGames(teamId)
+  const { allStats, games, players, season: activeSeason, signedIn, isLoading, error, signIn, reload } = useGameReports()
+  const [email, setEmail]         = useState('')
+  const [password, setPassword]   = useState('')
+  const [signInError, setSignInError] = useState<string | null>(null)
 
   // ── All state hooks ──────────────────────────────────────────────────────────
   const [scheduleTab, setScheduleTab] = useState<'all' | 'results' | 'upcoming'>('all')
   const [selectedGame, setSelectedGame] = useState<GameEntry | null>(null)
-  const [showAddGame, setShowAddGame]   = useState(false)
 
   // ── All derived data (before early returns) ──────────────────────────────────
-  const canEdit     = currentUser ? isStaff(currentUser.role) : false
-  const activeSeason = seasons[0] ?? ''
-  const seasonGames  = useMemo(() => games.filter(g => !activeSeason || g.season === activeSeason), [games, activeSeason])
-  const seasonStats  = useMemo(() => allStats.filter(s => !activeSeason || s.season === activeSeason), [allStats, activeSeason])
-
+  const seasonGames = games
+  const seasonStats = allStats
   const wins   = seasonGames.filter(g => g.result === 'W').length
   const losses = seasonGames.filter(g => g.result === 'L').length
 
   // BRAC record
-  const bracGames = useMemo(() =>
-    seasonGames.filter(g => g.gameType?.toUpperCase().includes('BRAC') || g.gameType?.toUpperCase().includes('CONF')),
-    [seasonGames]
-  )
+  const bracGames = seasonGames.filter(g => g.gameType === 'BRAC Conference')
   const bracW = bracGames.filter(g => g.result === 'W').length
   const bracL = bracGames.filter(g => g.result === 'L').length
 
   // Last game
   const lastGame = seasonGames[0] ?? null
-  const lastGameStats = useMemo(() =>
-    lastGame ? statsForGame(allStats, lastGame) : [],
-    [lastGame, allStats]
-  )
 
   // Per-game kills data for chart (oldest to newest)
   const killsData = useMemo(() =>
     [...seasonGames].reverse().map(g => ({
-      kills: gameKills(statsForGame(allStats, g)),
+      kills: g.kills ?? 0,
       label: shortDate(g.date),
     })),
-    [seasonGames, allStats]
+    [seasonGames]
   )
 
   const killsAtGoal = killsData.filter(d => d.kills >= 7).length
@@ -342,18 +285,17 @@ export default function GamesPage() {
     const rows = Array.from(byPlayer.entries()).map(([id, pStats]) => {
       const gp = pStats.length
       const sum = (fn: (s: GameStat) => number) => pStats.reduce((a, s) => a + fn(s), 0)
-      const pts = sum(s => s.pts), fga = sum(s => s.fga), fta = sum(s => s.fta)
+      const pts = sum(s => s.pts), fga = sum(s => s.fga)
       const ast = sum(s => s.ast), to  = sum(s => s.to)
-      const charges = sum(s => s.charges), deflections = sum(s => s.deflections)
-      const oreb = sum(s => s.oreb)
-      const ppsDenom = fga + 0.44 * fta
+      const charges = sum(s => s.charges)
+      const cp = sum(s => s.cp ?? 0)
       return {
         id, gp,
         name: playerMap.get(id)?.name ?? id.slice(0, 6),
         ppg: gp > 0 ? pts / gp : 0,
-        pps: ppsDenom > 0 ? pts / ppsDenom : 0,
+        pps: fga > 0 ? pts / fga : 0,
         ato: to > 0 ? ast / to : (ast > 0 ? ast : 0),
-        casperPG: gp > 0 ? (charges * 4 + deflections * 2 + oreb * 1.5) / gp : 0,
+        casperPG: gp > 0 ? cp / gp : 0,
         chargesTotal: charges,
       }
     })
@@ -374,20 +316,17 @@ export default function GamesPage() {
 
   // Per-game stats for the schedule table
   const gameRows = useMemo(() =>
-    seasonGames.map(g => {
-      const gs = statsForGame(allStats, g)
-      return { game: g, kills: gameKills(gs), pps: gamePPS(gs) }
-    }),
-    [seasonGames, allStats]
+    seasonGames.map(g => ({ game: g, kills: g.kills, pps: g.team.pps ?? NaN })),
+    [seasonGames]
   )
 
   // Last game hero stats
-  const lastPPS    = gamePPS(lastGameStats)
-  const lastTS     = gameTS(lastGameStats)
-  const lastATO    = gameATO(lastGameStats)
-  const lastKills  = gameKills(lastGameStats)
-  const lastCasper = gameCasper(lastGameStats)
-  const lastOreb   = teamSum(lastGameStats, s => s.oreb)
+  const lastPPS    = lastGame?.team.pps ?? NaN
+  const lastTS     = lastGame?.team.tsPct != null ? lastGame.team.tsPct / 100 : NaN
+  const lastATO    = lastGame?.team.ato ?? NaN
+  const lastKills  = lastGame?.kills ?? '—'
+  const lastCasper = lastGame?.team.cp ?? NaN
+  const lastOreb   = lastGame?.team.oreb ?? '—'
 
   // Filtered schedule rows
   const filteredRows = useMemo(() => {
@@ -413,6 +352,26 @@ export default function GamesPage() {
                                         fontFamily: HDG_FONT, fontSize: 13, border: 'none', cursor: 'pointer' }}>
         Retry
       </button>
+    </div>
+  )
+
+  if (!signedIn) return (
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-start', minHeight: '100vh', background: C.cream, padding: '64px 20px' }}>
+      <form onSubmit={async e => { e.preventDefault(); setSignInError(await signIn(email, password)) }}
+            style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: 24, width: '100%', maxWidth: 360, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 18, color: C.brand, textTransform: 'uppercase' }}>Connect Game Reports</div>
+        <div style={{ fontSize: 12, color: C.sub }}>Sign in once with your Game Reports account. Games then load here automatically.</div>
+        {[
+          { type: 'email',    value: email,    set: setEmail,    label: 'Email',    auto: 'username' },
+          { type: 'password', value: password, set: setPassword, label: 'Password', auto: 'current-password' },
+        ].map(f => (
+          <input key={f.type} type={f.type} value={f.value} placeholder={f.label} aria-label={f.label} autoComplete={f.auto} required
+                 onChange={e => f.set(e.target.value)}
+                 style={{ border: `1px solid ${C.border}`, borderRadius: 4, padding: '8px 10px', fontSize: 14, color: C.text }} />
+        ))}
+        {signInError && <div style={{ fontSize: 12, color: '#DC2626' }}>{signInError}</div>}
+        <button type="submit" style={{ background: C.brand, color: '#fff', border: 'none', borderRadius: 5, padding: 10, fontFamily: HDG_FONT, fontWeight: 700, cursor: 'pointer' }}>Connect</button>
+      </form>
     </div>
   )
 
@@ -451,15 +410,11 @@ export default function GamesPage() {
             <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 36, color: C.text, lineHeight: 1 }}>—</div>
           </div>
 
-          {/* Add Game button */}
-          {canEdit && (
-            <button onClick={() => setShowAddGame(true)}
-                    style={{ background: C.brand, color: '#fff', border: 'none', borderRadius: 5,
-                             padding: '10px 14px', fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700,
-                             cursor: 'pointer', letterSpacing: '0.05em', alignSelf: 'flex-end' }}>
-              + ADD GAME
-            </button>
-          )}
+          <a href={`${GAME_REPORTS_URL}/upload`} target="_blank" rel="noreferrer"
+             style={{ background: C.brand, color: '#fff', borderRadius: 5, padding: '10px 14px', fontFamily: HDG_FONT, fontSize: 13,
+                      fontWeight: 700, letterSpacing: '0.05em', alignSelf: 'flex-end', textDecoration: 'none' }}>
+            + ADD GAME
+          </a>
         </div>
       </div>
 
@@ -470,7 +425,7 @@ export default function GamesPage() {
           {/* Left: score + meta */}
           <div style={{ minWidth: 220 }}>
             <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.12em', textTransform: 'uppercase', color: C.muted, marginBottom: 8 }}>
-              LAST GAME · {longDate(lastGame.date)} · {lastGame.location.toUpperCase()}
+              LAST GAME · {longDate(lastGame.date)}
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 6 }}>
               <span style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 'clamp(48px, 7vw, 72px)', color: '#fff', lineHeight: 1 }}>
@@ -552,7 +507,7 @@ export default function GamesPage() {
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 440 }}>
                 <thead>
                   <tr>
-                    {['DATE', 'OPPONENT', 'SITE', 'RESULT', 'PPS', 'KILLS', 'REPORT'].map(h => (
+                    {['DATE', 'OPPONENT', 'RESULT', 'PPS', 'KILLS', 'REPORT'].map(h => (
                       <th key={h} style={{
                         fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.08em', color: C.muted,
                         fontWeight: 400, textTransform: 'uppercase', padding: '0 12px 6px 0',
@@ -576,9 +531,6 @@ export default function GamesPage() {
                           {game.opponent}
                           {isBrac && <span style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, marginLeft: 4 }}>(BRAC)</span>}
                         </td>
-                        <td style={{ padding: '10px 12px 10px 0', fontSize: 12, color: C.sub }}>
-                          {game.location}
-                        </td>
                         <td style={{ padding: '10px 12px 10px 0' }}>
                           <span style={{
                             display: 'inline-block',
@@ -595,8 +547,8 @@ export default function GamesPage() {
                           {fmt2(pps)}
                         </td>
                         <td style={{ padding: '10px 12px 10px 0', fontFamily: NUM_FONT, fontWeight: 700, fontSize: 13,
-                                     color: kills >= 7 ? C.brand : C.sub }}>
-                          {kills}
+                                     color: (kills ?? 0) >= 7 ? C.brand : C.sub }}>
+                          {kills ?? '—'}
                         </td>
                         <td style={{ padding: '10px 12px 10px 0' }}>
                           <button onClick={() => setSelectedGame(game)}
@@ -714,14 +666,6 @@ export default function GamesPage() {
         />
       )}
 
-      {showAddGame && (
-        <AddGameModal
-          teamId={teamId}
-          players={players}
-          onSaved={() => { setShowAddGame(false); reload() }}
-          onClose={() => setShowAddGame(false)}
-        />
-      )}
     </div>
   )
 }

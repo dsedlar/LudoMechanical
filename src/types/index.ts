@@ -46,6 +46,8 @@ export interface TeamSettings {
 
 // ─── Game Stat ────────────────────────────────────────────────────────────────
 export interface GameStat {
+  cp?: number
+  per?: number
   id: string
   playerId: string
   teamId: string
