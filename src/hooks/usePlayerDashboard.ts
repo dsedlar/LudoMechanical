@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useGameReports, toLudoStats, gamePer } from './useGameReports'
 import type {
   Player, GameStat, PracticeStat, ShootingWorkout,
   InBodyTest, BaselineTest, TeamSettings,
@@ -40,8 +41,8 @@ function computeAverages(stats: GameStat[]): SeasonAverages | null {
   const tsDenom = 2 * (fga + 0.44 * fta)
   const ts    = tsDenom > 0 ? pts / tsDenom : 0
   const efg   = fga  > 0 ? (fgm + 0.5 * fgm3) / fga : 0
-  const ato   = to   > 0 ? ast / to : apg
-  const per   = (pts + reb + ast * 1.5 + stl * 2 + blk * 2 - to * 1.5) / gp
+  const ato   = ast / Math.max(to, 1)
+  const per   = sum(gamePer) / gp
   return { ppg, rpg, apg, spg, bpg, tpg, ts, efg, fg, fg3, ft, ato, per, gp, wins, losses: gp - wins }
 }
 
@@ -246,11 +247,18 @@ export function usePlayerDashboard(playerId: string): DashboardData {
     load()
   }, [playerId])
 
+  // The Game Reports app owns its active season; earlier seasons stay in game_stats
+  const reports = useGameReports()
+  const reportStats = player
+    ? toLudoStats(reports.allStats, reports.players, [player]).filter(g => g.playerId === player.id)
+    : []
+  const games = [...reportStats, ...allGameStats.filter(g => g.season !== reports.season)]
+
   const availableSeasons = Array.from(new Set(
-    allGameStats.map(g => g.season).concat(allPractice.map(p => p.season))
+    games.map(g => g.season).concat(allPractice.map(p => p.season))
   )).sort().reverse()
 
-  const gameStats      = allGameStats.filter(g => g.season === selectedSeason)
+  const gameStats      = games.filter(g => g.season === selectedSeason)
   const practiceStats  = allPractice.filter(p => p.season === selectedSeason)
   const seasonAverages = computeAverages(gameStats)
 
@@ -265,6 +273,6 @@ export function usePlayerDashboard(playerId: string): DashboardData {
     inBodyTests: inBody, baselineTests: baseline,
     availableSeasons, selectedSeason, setSelectedSeason,
     seasonAverages, potdCount, casperCount, lockCount,
-    latestInBody, settings, isLoading, error,
+    latestInBody, settings, isLoading: isLoading || reports.isLoading, error,
   }
 }

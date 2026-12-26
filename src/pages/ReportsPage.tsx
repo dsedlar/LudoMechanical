@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useTeamGames } from '../hooks/useTeamGames'
+import { useGameReports, toLudoStats } from '../hooks/useGameReports'
 import { useTeamPractice } from '../hooks/useTeamPractice'
 import { useTeamShooting } from '../hooks/useTeamShooting'
 import { useCollegeTargets } from '../hooks/useCollegeTargets'
@@ -366,7 +367,7 @@ function buildReportHTML(opts: {
       .toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
     return `<tr>
       <td>${rankBadge(i + 1)}</td>
-      <td><strong>vs ${htmlEsc(g.opponent)}</strong><br><span class="num-badge">${dateStr} · ${g.location} · ${g.gameType}</span></td>
+      <td><strong>vs ${htmlEsc(g.opponent)}</strong><br><span class="num-badge">${dateStr} · ${[g.location, g.gameType].filter(Boolean).join(' · ')}</span></td>
       <td class="center"><span class="game-badge ${g.result === 'W' ? 'w' : 'l'}">${g.result}</span></td>
       <td class="center bold">${score}</td>
     </tr>`
@@ -481,12 +482,23 @@ export default function ReportsPage() {
   const canGoForward = addDays(weekStart, 7) <= todayISO()
 
   // Data hooks — all three already fetch the players map
-  const { allStats: gameStats, games: allGames, players: roster, isLoading: gLoad } = useTeamGames(teamId)
+  const { allStats: oldStats, games: oldGames, players: roster, isLoading: gLoad } = useTeamGames(teamId)
+  const reports = useGameReports()
   const { sessions: practiceSessions, players: practicePlayersMap, isLoading: pLoad } = useTeamPractice(teamId)
   const { workouts: shootingWorkouts, players: shootingPlayers, isLoading: sLoad }   = useTeamShooting(teamId)
   const { targets, isLoading: cLoad }                                                 = useCollegeTargets(teamId)
 
-  const isLoading = gLoad || pLoad || sLoad || cLoad
+  const isLoading = gLoad || pLoad || sLoad || cLoad || reports.isLoading
+
+  // The Game Reports app owns its active season; earlier seasons stay in game_stats
+  const gameStats = useMemo(() => [
+    ...toLudoStats(reports.allStats, reports.players, roster),
+    ...oldStats.filter(s => s.season !== reports.season),
+  ], [reports.allStats, reports.players, reports.season, oldStats, roster])
+  const allGames = useMemo(() => [
+    ...reports.games.map(g => ({ ...g, location: '' })),
+    ...oldGames.filter(g => g.season !== reports.season),
+  ], [reports.games, reports.season, oldGames])
 
   // Filter to range
   const rangeGames = useMemo(() =>
@@ -586,10 +598,10 @@ export default function ReportsPage() {
     }
     const rosterMap = new Map(roster.map(p => [p.id, p.name]))
     return [...byPlayer.entries()]
-      .map(([pid, v]) => ({ name: rosterMap.get(pid) ?? 'Unknown', ...v, ppg: v.gp > 0 ? v.pts / v.gp : 0 }))
+      .map(([pid, v]) => ({ name: rosterMap.get(pid) ?? reports.players.find(p => `jersey-${p.id}` === pid)?.name ?? 'Unknown', ...v, ppg: v.gp > 0 ? v.pts / v.gp : 0 }))
       .sort((a, b) => b.pts - a.pts)
       .slice(0, 5)
-  }, [rangeGameStats, roster])
+  }, [rangeGameStats, roster, reports.players])
 
   function handleGenerate() {
     const html = buildReportHTML({

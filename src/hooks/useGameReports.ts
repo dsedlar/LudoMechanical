@@ -87,3 +87,25 @@ export function useGameReports() {
 
   return { ...data, season, signedIn, isLoading, error, signIn, reload: load }
 }
+
+const norm = (n: string) => n.toLowerCase().replace(/[^a-z]/g, '')
+
+/**
+ * Game reports identify players by jersey. Returns the same stats keyed by
+ * LudoWeb player id: matched by name first, then by jersey among active players.
+ */
+export function toLudoStats(stats: GameStat[], reportPlayers: Player[], players: Player[]): GameStat[] {
+  const names = new Map(reportPlayers.map(p => [p.id, p.name]))
+  return stats.map(s => {
+    const name = norm(names.get(s.playerId) ?? '')
+    const match = players.find(p => norm(p.name) === name)
+      ?? players.find(p => p.number === s.playerId && p.isActive && !p.isAlumni)
+    return { ...s, playerId: match?.id ?? `jersey-${s.playerId}` }
+  })
+}
+
+/** PER as printed in the game report; older rows are computed with the same formula. */
+export function gamePer(s: GameStat): number {
+  return s.per ?? (s.pts + 0.4 * s.fgm - 0.7 * s.fga - 0.4 * (s.fta - s.ftm)
+    + 0.7 * s.oreb + 0.3 * s.dreb + s.ast + 0.7 * s.stl + 0.7 * s.blk - s.to)
+}

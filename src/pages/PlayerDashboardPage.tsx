@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { usePlayerDashboard } from '../hooks/usePlayerDashboard'
+import { gamePer } from '../hooks/useGameReports'
 import type { SeasonAverages } from '../hooks/usePlayerDashboard'
 import { isStaff } from '../types'
 import type { GameStat, PracticeStat, ShootingWorkout, InBodyTest, BaselineTest } from '../types'
@@ -283,8 +284,7 @@ function PlayerSeasonAveragesCard({ averages }: { averages: SeasonAverages }) {
 
 // ─── Game Log Row ─────────────────────────────────────────────────────────────
 function GameLogRow({ stat }: { stat: GameStat }) {
-  const reb     = stat.oreb + stat.dreb
-  const per     = stat.pts + reb + stat.ast * 1.5 + stat.stl * 2 + stat.blk * 2 - stat.to * 1.5
+  const per     = gamePer(stat)
   const fg3Pct  = stat.fga3 > 0 ? Math.round(stat.fgm3 / stat.fga3 * 100) : null
   const isWin   = stat.result === 'W'
 
