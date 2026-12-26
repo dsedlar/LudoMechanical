@@ -5,6 +5,7 @@ import type { GameStat, Player } from '../types'
 export interface TeamLine {
   pps: number | null; tsPct: number | null; efgPct: number | null; fgPct: number | null
   tpPct: number | null; ftPct: number | null; ato: number | null; cp: number; oreb: number
+  pts: number; fga: number; fta: number; defl: number
 }
 
 export interface GameEntry {

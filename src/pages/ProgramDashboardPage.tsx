@@ -1,3 +1,4 @@
+import { useGameReports } from '../hooks/useGameReports'
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -23,13 +24,6 @@ function currentPhase(): 1 | 2 | 3 | 4 {
 }
 
 // ─── Types ───────────────────────────────────────────────────────────────────
-interface RawGame {
-  date: string; opponent: string; result: 'W' | 'L'; team_score: number; opp_score: number
-  player_id: string; season: string; game_type: string
-  pts: number; fgm: number; fga: number; fga3: number; fta: number; ftm: number
-  oreb: number; ast: number; to: number
-  charges: number; deflections: number
-}
 interface RawPractice {
   player_id: string; date: string; session_name: string; practice_level: number | null
 }
@@ -172,7 +166,7 @@ export default function ProgramDashboardPage() {
   const week    = seasonWeek()
   const [tab, setTab] = useState<TabKey>('program')
 
-  const [games,    setGames]    = useState<RawGame[]>([])
+  const gameReports = useGameReports()
   const [pracs,    setPracs]    = useState<RawPractice[]>([])
   const [grades,   setGrades]   = useState<RawGrade[]>([])
   const [inbodies, setInbodies] = useState<RawInBody[]>([])
@@ -189,8 +183,7 @@ export default function ProgramDashboardPage() {
       setLoading(true)
       // season = "2026-27"; practice data may be tagged "2026-2027" (long form) — query both
       const seasonLong = season.replace(/^(\d{4})-(\d{2})$/, (_, y) => `${y}-${Number(y)+1}`)
-      const [g26, pr, gr, ib, sh, pl, tm] = await Promise.all([
-        supabase.from('game_stats').select('date,opponent,result,team_score,opp_score,player_id,season,game_type,pts,fgm,fga,fga3,fta,ftm,oreb,ast,"to",charges,deflections').eq('season', season),
+      const [pr, gr, ib, sh, pl, tm] = await Promise.all([
         supabase.from('practice_stats').select('player_id,date,session_name,practice_level').or(`season.eq.${season},season.eq.${seasonLong}`).order('date'),
         supabase.from('team_grades').select('player_name,grade_pct,import_date').order('import_date', { ascending: false }),
         supabase.from('inbody_tests').select('player_id,date,lean_body_mass,weight').order('date', { ascending: false }),
@@ -199,7 +192,6 @@ export default function ProgramDashboardPage() {
         supabase.from('teams').select('state_rank').limit(1),
       ])
 
-      setGames((g26.data ?? []) as RawGame[])
       setDisplaySeason(season)
 
       const gradeMap = new Map<string, RawGrade>()
@@ -224,47 +216,27 @@ export default function ProgramDashboardPage() {
 
   // ── Game KPIs ──────────────────────────────────────────────────────────────
   const gameKpis = useMemo(() => {
-    const seen = new Map<string, { result: 'W' | 'L'; gameType: string; oppScore: number }>()
-    for (const g of games) {
-      const k = `${g.date}|${g.opponent}`
-      if (!seen.has(k)) seen.set(k, { result: g.result, gameType: g.game_type, oppScore: g.opp_score })
+    const games = gameReports.games
+    const brac  = games.filter(g => g.gameType === 'BRAC Conference')
+    const total = (fn: (g: typeof games[number]) => number) => games.reduce((a, g) => a + fn(g), 0)
+    const gc    = games.length
+    const pts   = total(g => g.team.pts)
+    const fga   = total(g => g.team.fga)
+    const tsDen = 2 * (fga + 0.44 * total(g => g.team.fta))
+    const casperTotal = total(g => g.team.cp)
+    return {
+      w: games.filter(g => g.result === 'W').length,
+      l: games.filter(g => g.result === 'L').length,
+      bw: brac.filter(g => g.result === 'W').length,
+      bl: brac.filter(g => g.result === 'L').length,
+      teamPPS: fga > 0 ? pts / fga : 0,
+      teamTS:  tsDen > 0 ? pts / tsDen : 0,
+      casperTotal,
+      casperPerGame: gc ? casperTotal / gc : 0,
+      oppPPG: gc ? total(g => g.oppScore) / gc : 0,
+      gameCount: gc,
     }
-    let w = 0, l = 0, bw = 0, bl = 0
-    for (const v of seen.values()) {
-      if (v.result === 'W') w++; else l++
-      if (v.gameType?.toLowerCase().includes('brac') || v.gameType?.toLowerCase().includes('conference')) {
-        if (v.result === 'W') bw++; else bl++
-      }
-    }
-
-    // Team season totals (sum per game then aggregate)
-    const gameTotals = new Map<string, { pts: number; fga: number; fta: number; oreb: number; to: number; oppPts: number }>()
-    for (const g of games) {
-      const k = `${g.date}|${g.opponent}`
-      if (!gameTotals.has(k)) gameTotals.set(k, { pts: 0, fga: 0, fta: 0, oreb: 0, to: 0, oppPts: g.opp_score })
-      const r = gameTotals.get(k)!
-      r.pts += g.pts ?? 0; r.fga += g.fga ?? 0; r.fta += g.fta ?? 0
-      r.oreb += g.oreb ?? 0; r.to += (g as any)['to'] ?? 0
-    }
-
-    let totPts = 0, totFGA = 0, totFTA = 0, totOreb = 0, totTO = 0, totOpp = 0
-    for (const v of gameTotals.values()) {
-      totPts += v.pts; totFGA += v.fga; totFTA += v.fta
-      totOreb += v.oreb; totTO += v.to; totOpp += v.oppPts
-    }
-    const gc = gameTotals.size || 1
-    const poss = totFGA - totOreb + totTO + 0.44 * totFTA
-    const teamPPS = poss > 0 ? totPts / poss : 0
-    const tsDenom = 2 * (totFGA + 0.44 * totFTA)
-    const teamTS = tsDenom > 0 ? totPts / tsDenom : 0
-    const oppPPG = totOpp / gc
-
-    // Casper (charges×4 + deflections×2 + oreb×1.5)
-    const casperTotal = games.reduce((s, g) =>
-      s + (g.charges ?? 0) * 4 + (g.deflections ?? 0) * 2 + (g.oreb ?? 0) * 1.5, 0)
-
-    return { w, l, bw, bl, teamPPS, teamTS, casperTotal, casperPerGame: casperTotal / gc, oppPPG, gameCount: gc }
-  }, [games])
+  }, [gameReports.games])
 
   // ── Practice KPIs ──────────────────────────────────────────────────────────
   const pracKpis = useMemo(() => {
@@ -310,20 +282,27 @@ export default function ProgramDashboardPage() {
   const board = useMemo(() => {
     const pLookup = new Map(players.filter(p => p.is_active && !p.is_alumni).map(p => [p.id, p]))
 
-    // Aggregate game stats per player
+    // Game reports identify players by jersey; match by name first, then jersey
+    const norm = (n: string) => n.toLowerCase().replace(/[^a-z]/g, '')
+    const active = [...pLookup.values()]
+    const nameByJersey = new Map(gameReports.players.map(p => [p.id, p.name]))
+    const idFor = (jersey: string) => {
+      const name = norm(nameByJersey.get(jersey) ?? '')
+      return (active.find(p => norm(p.name) === name) ?? active.find(p => p.jersey === jersey))?.id
+    }
+
     const gameMap = new Map<string, {
       pts: number; fga: number; fta: number; ftm: number
-      ast: number; to: number; oreb: number; charges: number; deflections: number; games: Set<string>
+      ast: number; to: number; cp: number; games: number
     }>()
-    for (const g of games) {
-      if (!gameMap.has(g.player_id)) {
-        gameMap.set(g.player_id, { pts: 0, fga: 0, fta: 0, ftm: 0, ast: 0, to: 0, oreb: 0, charges: 0, deflections: 0, games: new Set() })
-      }
-      const r = gameMap.get(g.player_id)!
-      r.games.add(`${g.date}|${g.opponent}`)
-      r.pts += g.pts ?? 0; r.fga += g.fga ?? 0; r.fta += g.fta ?? 0; r.ftm += g.ftm ?? 0
-      r.ast += g.ast ?? 0; r.to += (g as any)['to'] ?? 0
-      r.oreb += g.oreb ?? 0; r.charges += g.charges ?? 0; r.deflections += g.deflections ?? 0
+    for (const g of gameReports.allStats) {
+      const id = idFor(g.playerId)
+      if (!id) continue
+      if (!gameMap.has(id)) gameMap.set(id, { pts: 0, fga: 0, fta: 0, ftm: 0, ast: 0, to: 0, cp: 0, games: 0 })
+      const r = gameMap.get(id)!
+      r.games++
+      r.pts += g.pts; r.fga += g.fga; r.fta += g.fta; r.ftm += g.ftm
+      r.ast += g.ast; r.to += g.to; r.cp += g.cp ?? 0
     }
 
     // Aggregate practice stats per player
@@ -355,8 +334,7 @@ export default function ProgramDashboardPage() {
     return [...pLookup.entries()].map(([id, p]) => {
       const g = gameMap.get(id)
       const pr = practiceMap.get(id)
-      const gc = g?.games.size ?? 0
-      const poss = gc > 0 && g ? g.fga - g.oreb + g.to + 0.44 * g.fta : 0
+      const gc = g?.games ?? 0
       const tsDen = g ? 2 * (g.fga + 0.44 * g.fta) : 0
       const gradePct = findGrade(p.name)
       return {
@@ -366,12 +344,12 @@ export default function ProgramDashboardPage() {
         pos: p.position ?? '—',
         gc,
         ppg:         gc > 0 && g ? g.pts / gc : 0,
-        pps:         poss > 0 && g ? g.pts / poss : 0,
+        pps:         g && g.fga > 0 ? g.pts / g.fga : 0,
         ts:          tsDen > 0 && g ? g.pts / tsDen : 0,
         ato:         g && g.to > 0 ? g.ast / g.to : (g && g.ast > 0 ? g.ast : 0),
         ftPct:       g && g.fta > 0 ? g.ftm / g.fta : 0,
-        casperG:     gc > 0 && g ? ((g.charges * 4) + (g.deflections * 2) + (g.oreb * 1.5)) / gc : 0,
-        casperTotal: g ? (g.charges * 4) + (g.deflections * 2) + (g.oreb * 1.5) : 0,
+        casperG:     gc > 0 && g ? g.cp / gc : 0,
+        casperTotal: g?.cp ?? 0,
         pracSessions: pr?.sessions.size ?? 0,
         pracAvgLevel: pr && pr.levelCount > 0 ? pr.levelSum / pr.levelCount : 0,
         gradePct,
@@ -382,25 +360,26 @@ export default function ProgramDashboardPage() {
       if (a.gc > 0 && b.gc > 0) return b.ppg - a.ppg
       return a.name.localeCompare(b.name)
     })
-  }, [games, players, pracs, grades])
+  }, [gameReports.allStats, gameReports.players, players, pracs, grades])
 
   const casperLeaders = useMemo(() =>
     [...board].filter(r => r.gc >= 2).sort((a, b) => b.casperTotal - a.casperTotal).slice(0, 3), [board])
 
   // ── Hunt ──────────────────────────────────────────────────────────────────
   const hunt = useMemo(() => {
-    const gc = gameKpis.gameCount || 1
-    const totalDefl = games.reduce((s, g) => s + (g.deflections ?? 0), 0) / gc
-    const killsG = totalDefl / 3
-    return { killsG, deflG: totalDefl, oppPPG: gameKpis.oppPPG }
-  }, [games, gameKpis])
+    const games = gameReports.games
+    const tracked = games.filter(g => g.kills != null)
+    const killsG = tracked.length ? tracked.reduce((a, g) => a + g.kills!, 0) / tracked.length : 0
+    const deflG  = games.length ? games.reduce((a, g) => a + g.team.defl, 0) / games.length : 0
+    return { killsG, deflG, oppPPG: gameKpis.oppPPG }
+  }, [gameReports.games, gameKpis])
 
   // ── InBody ────────────────────────────────────────────────────────────────
   const inBodyAvgLean = useMemo(() =>
     inbodies.length ? inbodies.reduce((s, i) => s + (i.lean_body_mass ?? 0), 0) / inbodies.length : 0,
     [inbodies])
 
-  if (loading) return (
+  if (loading || gameReports.isLoading) return (
     <div style={{ minHeight: '100vh', background: C.cream, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ textAlign: 'center' }}>
         <div style={{ width: 28, height: 28, borderRadius: '50%', border: `2px solid ${C.brand}`,
@@ -491,7 +470,8 @@ export default function ProgramDashboardPage() {
                     gridTemplateColumns: 'repeat(6,1fr)', gap: 8 }}>
         <KpiCard label="RECORD"
           value={noGames ? '—' : `${gameKpis.w}-${gameKpis.l}`}
-          sub={noGames ? 'No games yet'
+          sub={gameReports.signedIn === false ? 'Sign in on the Games page'
+            : noGames ? 'No games yet'
             : `${gameKpis.bw > 0 || gameKpis.bl > 0 ? `BRAC ${gameKpis.bw}-${gameKpis.bl} · ` : ''}${stateRank ? `VISAA #${stateRank}` : ''}`} />
         <KpiCard label="AVG PRACTICE GRADE"
           value={pracKpis.overall > 0 ? f1(pracKpis.overall) : '—'}
@@ -901,7 +881,7 @@ export default function ProgramDashboardPage() {
               ))}
           </div>
           <p style={{ fontSize: 9, color: '#333', margin: '16px 0 0', lineHeight: 1.5 }}>
-            Charges ×4 · Deflections ×2 · OR ×1.5 · season to date
+            Charges ×4 · OR ×1.5 · DR, STL, BLK, DEFL ×1 · season to date
           </p>
         </div>
       </div>
