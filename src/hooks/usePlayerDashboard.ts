@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useGameReports, toLudoStats, gamePer } from './useGameReports'
+import { useTeamPractice } from './useTeamPractice'
 import type {
   Player, GameStat, PracticeStat, ShootingWorkout,
   InBodyTest, BaselineTest, TeamSettings,
@@ -91,7 +92,7 @@ function rowToGameStat(row: any): GameStat {
 function rowToPracticeStat(row: any): PracticeStat {
   return {
     id: row.id, playerId: row.player_id, teamId: row.team_id ?? '',
-    date: row.date ?? '', season: row.season ?? '', sessionName: row.session_name ?? '',
+    date: row.date ?? '', season: (row.season ?? '').replace(/^(\d{4})-\d{2}(\d{2})$/, '$1-$2'), sessionName: row.session_name ?? '',
     practiceType: row.practice_type ?? 'Full Contact',
     fgm: row.fgm ?? 0, fga: row.fga ?? 0, fgm3: row.fgm3 ?? 0, fga3: row.fga3 ?? 0,
     ftm: row.ftm ?? 0, fta: row.fta ?? 0, layupsMade: row.layups_made ?? 0,
@@ -254,12 +255,19 @@ export function usePlayerDashboard(playerId: string): DashboardData {
     : []
   const games = [...reportStats, ...allGameStats.filter(g => g.season !== reports.season)]
 
+  // Current-season practices use the same calculations as the Practice page
+  const practice = useTeamPractice(player?.teamId ?? '')
+  const current = practice.sessions.flatMap(x => x.rawStats).filter(x => x.playerId === playerId)
+  const currentSeasons = new Set(current.map(x => x.season))
+  const practices = [...current, ...allPractice.filter(x => !currentSeasons.has(x.season))]
+    .sort((a, b) => b.date.localeCompare(a.date))
+
   const availableSeasons = Array.from(new Set(
-    games.map(g => g.season).concat(allPractice.map(p => p.season))
+    games.map(g => g.season).concat(practices.map(p => p.season))
   )).sort().reverse()
 
   const gameStats      = games.filter(g => g.season === selectedSeason)
-  const practiceStats  = allPractice.filter(p => p.season === selectedSeason)
+  const practiceStats  = practices.filter(p => p.season === selectedSeason)
   const seasonAverages = computeAverages(gameStats)
 
   const potdCount   = practiceStats.filter(p => p.isPlayerOfDay).length
@@ -273,6 +281,6 @@ export function usePlayerDashboard(playerId: string): DashboardData {
     inBodyTests: inBody, baselineTests: baseline,
     availableSeasons, selectedSeason, setSelectedSeason,
     seasonAverages, potdCount, casperCount, lockCount,
-    latestInBody, settings, isLoading: isLoading || reports.isLoading, error,
+    latestInBody, settings, isLoading: isLoading || reports.isLoading || practice.isLoading, error: error ?? practice.error,
   }
 }
