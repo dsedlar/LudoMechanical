@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { usePlayerDashboard } from '../hooks/usePlayerDashboard'
 import { gamePer } from '../hooks/useGameReports'
@@ -678,6 +678,9 @@ export default function PlayerDashboardPage() {
   const playerGrades = ownPage ? mine.records
     : player ? gradeRecords.filter(r => r.playerId === player.id || nameKey(r.playerName) === nameKey(player.name))
     : []
+
+  // Players may only open their own page
+  if (!viewerIsStaff && paramId && paramId !== currentUser?.linkedPlayerId) return <Navigate to="/dashboard" replace />
 
   // Staff landed on /dashboard with no player — redirect them to pick one
   if (viewerIsStaff && !paramId) return (

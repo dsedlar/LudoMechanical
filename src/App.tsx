@@ -17,7 +17,6 @@ import CalendarPage from './pages/CalendarPage'
 import MessagesPage from './pages/MessagesPage'
 import ProgramDashboardPage from './pages/ProgramDashboardPage'
 import GradesPage from './pages/GradesPage'
-import PlayerProfilePage from './pages/PlayerProfilePage'
 import ArcClubPage from './pages/ArcClubPage'
 
 function Router() {
@@ -52,7 +51,7 @@ function Router() {
 
         {/* Player routes */}
         <Route path="/dashboard" element={<PlayerDashboardPage />} />
-        <Route path="/player/:id" element={<PlayerProfilePage />} />
+        <Route path="/player/:id" element={<PlayerDashboardPage />} />
         <Route path="/shooting"  element={<ShootingStatsPage />} />
         <Route path="/strength"  element={<StrengthPage />} />
         <Route path="/body"      element={<BodyCompPage />} />

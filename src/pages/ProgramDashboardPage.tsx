@@ -32,6 +32,9 @@ interface RawInBody { player_id: string; date: string; lean_body_mass: number; w
 interface RawShoot { workout_type: string; baylor_makes: number | null; hcm: number | null; ft_makes: number | null }
 interface RawPlayer { id: string; name: string; jersey: string; position: string | null; is_active: boolean; is_alumni: boolean }
 
+const DEF_ICONS: Record<string, string> = { Wolf: '🐺', Hawk: '🦅', Bear: '🐻' }
+interface RoleRow { player_id: string; season: string; defensive_roles: string[]; shooting_grade: string | null }
+
 // ─── SVG Chart ───────────────────────────────────────────────────────────────
 function GradeTrendChart({ data }: { data: { label: string; value: number }[] }) {
   const W = 580, H = 130
@@ -167,6 +170,13 @@ export default function ProgramDashboardPage() {
   const [tab, setTab] = useState<TabKey>('program')
 
   const gameReports = useGameReports()
+  const [roles, setRoles] = useState(new Map<string, RoleRow>())
+
+  // Only coaches get rows back; the columns stay hidden for everyone else
+  useEffect(() => {
+    supabase.from('player_roles').select('player_id,season,defensive_roles,shooting_grade').order('season')
+      .then(({ data }) => setRoles(new Map((data ?? []).map(r => [r.player_id, r as RoleRow]))))
+  }, [])
   const [pracs,    setPracs]    = useState<RawPractice[]>([])
   const [grades,   setGrades]   = useState<RawGrade[]>([])
   const [inbodies, setInbodies] = useState<RawInBody[]>([])
@@ -698,7 +708,7 @@ export default function ProgramDashboardPage() {
               VARSITY EFFICIENCY BOARD
             </h2>
             <span style={{ fontSize: 10, color: C.muted, fontFamily: "'Oswald', sans-serif" }}>
-              {board.length} players · click to open profile
+              {roles.size > 0 && '🐺 Wolf · 🦅 Hawk · 🐻 Bear · '}{board.length} players · click to open profile
             </span>
           </div>
           {board.length === 0
@@ -707,7 +717,7 @@ export default function ProgramDashboardPage() {
               <table style={{ width: '100%', borderCollapse: 'collapse' as const }}>
                 <thead>
                   <tr style={{ borderBottom: `2px solid ${C.border}` }}>
-                    {['#','PLAYER','POS','G','PPG','PPS','CASPER/G','PRAC LEVEL','PRAC SESS','GRADE'].map(h => (
+                    {['#','PLAYER','POS', ...(roles.size ? ['DEFENSE', 'SHOOTING'] : []), 'G','PPG','PPS','CASPER/G','PRAC LEVEL','PRAC SESS','GRADE'].map(h => (
                       <th key={h} style={{ padding: '0 10px 6px 0', textAlign: 'left',
                                            fontSize: 9, letterSpacing: '0.08em', color: C.muted,
                                            fontFamily: "'Oswald', sans-serif", textTransform: 'uppercase',
@@ -751,6 +761,18 @@ export default function ProgramDashboardPage() {
                           {r.name}
                         </td>
                         <td style={{ paddingRight: 10, fontSize: 10, color: C.sub }}>{r.pos}</td>
+                        {roles.size > 0 && (
+                          <>
+                            <td style={{ paddingRight: 10, fontSize: 15, whiteSpace: 'nowrap' }}>
+                              {roles.get(r.id)?.defensive_roles.map(d => (
+                                <span key={d} title={d} aria-label={d} style={{ marginRight: 2 }}>{DEF_ICONS[d] ?? d}</span>
+                              )) ?? <span style={{ color: C.muted, fontSize: 11 }}>—</span>}
+                            </td>
+                            <td style={{ paddingRight: 10, fontFamily: "'Barlow Condensed','Oswald',sans-serif", fontWeight: 900, fontSize: 17, color: C.text }}>
+                              {roles.get(r.id)?.shooting_grade ?? '—'}
+                            </td>
+                          </>
+                        )}
                         <td style={{ paddingRight: 10, fontSize: 12, color: C.sub }}>{r.gc || '—'}</td>
                         <td style={{ paddingRight: 10, fontFamily: "'Barlow Condensed','Oswald',sans-serif",
                                       fontWeight: 700, fontSize: 14, color: C.text }}>
