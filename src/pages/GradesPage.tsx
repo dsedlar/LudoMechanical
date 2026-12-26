@@ -48,27 +48,34 @@ type SortKey = 'name' | 'average' | 'gpa'
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
 
-function SquadSummary({ squad, rows }: { squad: Squad; rows: GradeRecord[] }) {
+function SquadSummary({ squad, rows }: { squad: Squad | 'Manager'; rows: GradeRecord[] }) {
   const c = counts(rows)
   const figures = [
     { label: 'AVERAGE',     value: mean(rows.map(r => r.gradePct)).toFixed(1), color: C.text },
     { label: 'GPA',         value: mean(rows.map(r => r.gpa)).toFixed(2),      color: C.text },
-    { label: 'START',       value: c.start,  color: C.green },
-    { label: 'PLAY ONLY',   value: c.play,   color: C.amber },
-    { label: 'INELIGIBLE',  value: c.inelig, color: C.brand },
+    ...(squad === 'Manager' ? [] : [
+      { label: 'START',       value: c.start,  color: C.green },
+      { label: 'PLAY ONLY',   value: c.play,   color: C.amber },
+      { label: 'INELIGIBLE',  value: c.inelig, color: C.brand },
+    ]),
   ]
   return (
     <div style={{ ...cardStyle, flex: '1 1 320px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-        <div style={titleStyle}>{squad}</div>
-        <span style={{ fontSize: 11, color: C.sub }}>{c.start} of {c.players} start-eligible</span>
+        <div style={titleStyle}>{squad === 'Manager' ? 'Managers' : squad}</div>
+        <span style={{ fontSize: 11, color: C.sub }}>
+          {squad === 'Manager' ? `${rows.length} managers` : `${c.start} of ${c.players} start-eligible`}
+          {squad === 'Varsity' && rows.length > c.players ? ' · averages include managers' : ''}
+        </span>
       </div>
+      {squad !== 'Manager' && (
       <div style={{ display: 'flex', height: 10, borderRadius: 2, overflow: 'hidden', marginBottom: 12 }}>
         <div style={{ width: `${c.start / (c.players || 1) * 100}%`, background: C.green }} />
         <div style={{ width: `${c.play / (c.players || 1) * 100}%`, background: C.amber }} />
         <div style={{ width: `${c.inelig / (c.players || 1) * 100}%`, background: C.brand }} />
       </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+      )}
+      <div style={{ display: 'flex', justifyContent: squad === 'Manager' ? 'flex-start' : 'space-between', gap: squad === 'Manager' ? 32 : 8, flexWrap: 'wrap' }}>
         {figures.map(f => (
           <div key={f.label}>
             <div style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.08em' }}>{f.label}</div>
@@ -189,7 +196,7 @@ export default function GradesPage() {
           <p style={{ fontSize: 13, color: C.text, margin: '0 0 6px' }}>
             {CHOICES.map(q => `${q}: ${Object.values(pending.choices).filter(v => v === q).length}`).join(' · ')}
           </p>
-          <p style={{ fontSize: 12, color: C.sub, margin: '0 0 8px' }}>Choose a team for each person. Managers are listed under Varsity and are not marked for eligibility.</p>
+          <p style={{ fontSize: 12, color: C.sub, margin: '0 0 8px' }}>Choose a team for each person. Managers get their own section. Their grades count toward Varsity and overall averages, not eligibility.</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '6px 20px', marginBottom: 10 }}>
             {[...pending.book.players].sort((a, b) => a.name.localeCompare(b.name)).map(x => (
               <label key={x.name} style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between', fontSize: 12, color: C.text }}>
@@ -289,25 +296,27 @@ export default function GradesPage() {
           </div>
 
           <div style={{ display: 'flex', gap: 16, marginBottom: 16, flexWrap: 'wrap' }}>
-            {SQUADS.map(squad => {
-              const rows = view.latest.filter(r => (isPlayer(r) ? r.squad : 'Varsity') === squad)
+            {CHOICES.map(squad => {
+              const rows = view.latest.filter(r => r.squad === squad || (squad === 'Varsity' && !isPlayer(r)))
               return rows.length > 0 && <SquadSummary key={squad} squad={squad} rows={rows} />
             })}
           </div>
 
-          {SQUADS.map(squad => {
-            const rows = view.latest.filter(r => (isPlayer(r) ? r.squad : 'Varsity') === squad).sort(compare)
+          {CHOICES.map(squad => {
+            const rows = view.latest.filter(r => r.squad === squad).sort(compare)
             if (rows.length === 0) return null
             return (
               <div key={squad} style={{ ...cardStyle, marginBottom: 16, overflowX: 'auto' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-                  <div style={titleStyle}>{squad}</div>
-                  <span style={{ fontSize: 11, color: C.sub }}>{counts(rows).players} players{rows.length > counts(rows).players ? ` · ${rows.length - counts(rows).players} managers` : ''}</span>
+                  <div style={titleStyle}>{squad === 'Manager' ? 'Managers' : squad}</div>
+                  <span style={{ fontSize: 11, color: C.sub }}>{rows.length} {squad === 'Manager' ? 'managers' : 'players'}</span>
                 </div>
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <thead>
                     <tr>
-                      {([['PLAYER', 'name'], ['STATUS'], ['AVERAGE', 'average'], ['GPA', 'gpa'], ['TREND'], ['LOWEST COURSE']] as [string, SortKey?][]).map(([h, key]) => (
+                      {([[squad === 'Manager' ? 'MANAGER' : 'PLAYER', 'name'], ['STATUS'], ['AVERAGE', 'average'], ['GPA', 'gpa'], ['TREND'], ['LOWEST COURSE']] as [string, SortKey?][])
+                        .filter(([h]) => squad !== 'Manager' || h !== 'STATUS')
+                        .map(([h, key]) => (
                         <th key={h} style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.08em', fontWeight: 400, borderBottom: `2px solid ${C.border}`, padding: '0 12px 6px 0', textAlign: 'left' }}>
                           {key ? (
                             <button onClick={() => sortBy(key)} title={`Sort by ${h.toLowerCase()}`}
@@ -327,7 +336,7 @@ export default function GradesPage() {
                       return (
                         <tr key={r.id}>
                           <td style={{ ...cell, color: C.text, fontWeight: 700 }}>{r.playerName}</td>
-                          <td style={cell}>{isPlayer(r) ? <Status pct={r.gradePct} /> : 'Manager'}</td>
+                          {squad !== 'Manager' && <td style={cell}><Status pct={r.gradePct} /></td>}
                           <td style={{ ...cell, fontFamily: NUM_FONT, fontSize: 15, fontWeight: 700, color: C.text }}>{r.gradePct.toFixed(1)}</td>
                           <td style={cell}>{r.gpa.toFixed(1)}</td>
                           <td style={{ ...cell, fontWeight: 700, color: diff === null || Math.abs(diff) < 0.05 ? C.muted : diff > 0 ? '#059669' : C.brand }}>
