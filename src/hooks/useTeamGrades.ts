@@ -1,64 +1,77 @@
-import { useEffect, useState, useMemo } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import type { TeamGradeEntry, TeamGradeStats } from '../types'
+import { nameKey, type Gradebook, type Squad, type CourseGrade } from '../lib/gradebook'
 
-function rowToGrade(row: any): TeamGradeEntry {
-  return {
-    id:          row.id,
-    teamId:      row.team_id,
-    playerId:    row.player_id,
-    playerName:  row.player_name,
-    gradePct:    row.grade_pct,
-    gpa:         row.gpa,
-    importDate:  (row.import_date ?? '').slice(0, 10),
-    season:      row.season,
-  }
+export interface GradeRecord {
+  id: string
+  playerName: string
+  squad: Squad | 'Manager'
+  gradePct: number
+  gpa: number
+  courses: CourseGrade[]
+  importDate: string
+  season: string
+}
+
+export function seasonForDate(date: string): string {
+  const [y, m] = date.split('-').map(Number)
+  const start = m >= 7 ? y : y - 1
+  return `${start}-${String(start + 1).slice(2)}`
 }
 
 export function useTeamGrades(teamId: string) {
-  const [entries, setEntries]   = useState<TeamGradeEntry[]>([])
+  const [records, setRecords]   = useState<GradeRecord[]>([])
   const [isLoading, setLoading] = useState(true)
+  const [error, setError]       = useState<string | null>(null)
 
-  useEffect(() => {
+  const load = useCallback(async () => {
     if (!teamId) { setLoading(false); return }
-
-    async function load() {
-      setLoading(true)
-      const { data } = await supabase
-        .from('team_grades')
-        .select('*')
-        .eq('team_id', teamId)
-        .order('import_date', { ascending: true })
-
-      const all = (data ?? []).map(rowToGrade)
-      // Keep only the most recent entry per player
-      const byPlayer = new Map<string, TeamGradeEntry>()
-      for (const e of all) {
-        byPlayer.set(e.playerId, e)
-      }
-      setEntries([...byPlayer.values()])
-      setLoading(false)
-    }
-
-    load()
-
-    const channel = supabase.channel(`team_grades:${teamId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'team_grades',
-          filter: `team_id=eq.${teamId}` }, () => load())
-      .subscribe()
-
-    return () => { supabase.removeChannel(channel) }
+    const { data, error } = await supabase
+      .from('team_grades').select('*').eq('team_id', teamId).order('import_date', { ascending: true })
+    setError(error?.message ?? null)
+    setRecords((data ?? []).map(r => ({
+      id: r.id,
+      playerName: r.player_name,
+      squad: r.squad === 'JV' || r.squad === 'Manager' ? r.squad : 'Varsity', // imports before the split were Varsity
+      gradePct: Number(r.grade_pct),
+      gpa: Number(r.gpa),
+      courses: r.courses ?? [],
+      importDate: (r.import_date ?? '').slice(0, 10),
+      season: r.season,
+    })))
+    setLoading(false)
   }, [teamId])
 
-  const stats: TeamGradeStats | null = useMemo(() => {
-    if (entries.length === 0) return null
-    const avgPct         = entries.reduce((a, e) => a + e.gradePct, 0) / entries.length
-    const avgGPA         = entries.reduce((a, e) => a + e.gpa, 0) / entries.length
-    const notEligible    = entries.filter(e => e.gradePct < 70).length
-    const cantStart      = entries.filter(e => e.gradePct < 75).length
-    const lastImportDate = [...entries.map(e => e.importDate)].sort().reverse()[0] ?? ''
-    return { avgPct, avgGPA, playerCount: entries.length, notEligible, cantStart, lastImportDate }
-  }, [entries])
+  useEffect(() => { load() }, [load])
 
-  return { entries, stats, isLoading }
+  /** Saves one grade check. An earlier upload for the same date is replaced. */
+  async function importGradebook(book: Gradebook, date: string, managers: Set<string>): Promise<string | null> {
+    const { data: roster, error: rErr } = await supabase
+      .from('players').select('id,name,is_active,is_alumni').eq('team_id', teamId)
+    if (rErr) return rErr.message
+    const current = (roster ?? []).filter(p => !p.is_alumni)
+    const oldIds = records.filter(r => r.importDate === date).map(r => r.id)
+
+    const { error: insErr } = await supabase.from('team_grades').insert(book.players.map(p => ({
+      team_id: teamId,
+      player_id: current.find(x => nameKey(x.name) === nameKey(p.name))?.id ?? null,
+      player_name: p.name,
+      squad: managers.has(nameKey(p.name)) ? 'Manager' : p.squad,
+      grade_pct: p.gradePct,
+      gpa: p.gpa,
+      courses: p.courses,
+      import_date: date,
+      season: seasonForDate(date),
+    })))
+    if (insErr) return insErr.message
+
+    if (oldIds.length) {
+      const { error: delErr } = await supabase.from('team_grades').delete().in('id', oldIds)
+      if (delErr) return `Saved, but the earlier upload for ${date} could not be removed: ${delErr.message}`
+    }
+    await load()
+    return null
+  }
+
+  return { records, isLoading, error, importGradebook }
 }

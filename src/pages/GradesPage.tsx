@@ -1,278 +1,298 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
+import { useTeamGrades, type GradeRecord } from '../hooks/useTeamGrades'
+import { parseGradebook, dateFromFileName, nameKey, type Gradebook, type Squad } from '../lib/gradebook'
 
 const C = {
   cream: '#F5F0E8', card: '#FFFFFF', brand: '#B20000', border: '#E8E3D8',
-  phaseBg: '#EDE8DB', text: '#111827', sub: '#6B7280', muted: '#9CA3AF', dark: '#181818',
+  text: '#111827', sub: '#6B7280', muted: '#9CA3AF', dark: '#181818', amber: '#D97706',
 }
 const NUM_FONT = "'Barlow Condensed', 'Oswald', sans-serif"
 const HDG_FONT = "'Oswald', sans-serif"
+const SQUADS: Squad[] = ['Varsity', 'JV']
 
-const kpis = [
-  { label: 'START-ELIGIBLE · ABOVE 75', value: '41',  sub: '82% of program',              bg: C.dark,  color: '#fff',    subColor: C.muted,  border: false },
-  { label: 'PLAY ONLY · 70 TO 75',      value: '6',   sub: 'Down 2 from last check',      bg: C.card,  color: '#D97706', subColor: C.sub,    border: true  },
-  { label: 'INELIGIBLE · BELOW 70',     value: '3',   sub: 'Study hall + mentor check-in',bg: C.card,  color: C.brand,   subColor: C.sub,    border: true  },
-  { label: 'PROGRAM AVERAGE',           value: '86.4', sub: 'Up 1.2 since Sep',            bg: C.card,  color: C.brand,   subColor: C.sub,    border: true  },
-] as const
+const START = 75 // average needed to start
+const PLAY  = 70 // average needed to play
 
-const weeklyData = [
-  { week: 'Sep 19', start: 42, play: 5, inelig: 3 },
-  { week: 'Sep 26', start: 41, play: 6, inelig: 3 },
-  { week: 'Oct 3',  start: 43, play: 5, inelig: 2 },
-  { week: 'Oct 10', start: 44, play: 4, inelig: 2 },
-  { week: 'Oct 17', start: 42, play: 5, inelig: 3 },
-  { week: 'Oct 24', start: 43, play: 5, inelig: 2 },
-  { week: 'Nov 14', start: 42, play: 6, inelig: 2 },
-  { week: 'Nov 21', start: 41, play: 6, inelig: 3 },
-]
+const cardStyle = { background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '16px 20px' }
+const titleStyle = { fontFamily: HDG_FONT, fontSize: 15, fontWeight: 700, color: C.brand, textTransform: 'uppercase' as const, letterSpacing: '0.05em', marginBottom: 10 }
+const cell = { padding: '9px 12px 9px 0', borderBottom: `1px solid ${C.border}`, fontSize: 12, color: C.sub }
 
-const teams = [
-  { name: 'Varsity', start: 13, total: 14 },
-  { name: 'JV',      start: 28, total: 36 },
-]
+const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+const localISO = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 
-const courses = [
-  { name: 'Algebra II', count: 4 },
-  { name: 'Chemistry',  count: 3 },
-  { name: 'English 10', count: 2 },
-]
+function counts(rows: GradeRecord[]) {
+  return {
+    start:  rows.filter(r => r.gradePct >= START).length,
+    play:   rows.filter(r => r.gradePct >= PLAY && r.gradePct < START).length,
+    inelig: rows.filter(r => r.gradePct < PLAY).length,
+  }
+}
 
-const watchList = [
-  { name: 'Player 07', team: 'Varsity', status: 'Play only',  course: 'Chemistry',  grade: 73, trend: 'Up 4',   mentor: 'Coach Landis',    plan: 'Tutoring Tue/Thu' },
-  { name: 'Player 22', team: 'JV',     status: 'Ineligible', course: 'Algebra II', grade: 68, trend: 'Down 2', mentor: 'Coach Harris',    plan: 'Study hall + teacher meeting' },
-  { name: 'Player 31', team: 'JV',     status: 'Ineligible', course: 'English 10', grade: 66, trend: 'Up 3',   mentor: 'Coach Darnell',   plan: 'Essay rewrite due Dec 2' },
-  { name: 'Player 18', team: 'JV',     status: 'Ineligible', course: 'Algebra II', grade: 69, trend: 'Flat',   mentor: 'Coach Harris',    plan: 'Extra help Wed' },
-  { name: 'Player 27', team: 'JV',     status: 'Play only',  course: 'Chemistry',  grade: 74, trend: 'Up 1',   mentor: 'Coach Llewellyn', plan: 'Lab make-up' },
-  { name: 'Player 35', team: 'JV',     status: 'Play only',  course: 'Spanish II', grade: 72, trend: 'Down 1', mentor: 'Coach Darnell',   plan: 'Study hall' },
-]
-
-const BAR_W = 56
-const BAR_GAP = 32
-const CHART_H = 160
+function Status({ pct }: { pct: number }) {
+  if (pct >= START) return <span style={{ fontSize: 11, color: C.sub }}>Start</span>
+  const style = pct < PLAY
+    ? { background: C.brand, color: '#fff' }
+    : { border: `1.5px solid ${C.amber}`, color: C.amber }
+  return <span style={{ ...style, borderRadius: 3, padding: '2px 8px', fontSize: 10, fontFamily: HDG_FONT }}>{pct < PLAY ? 'Ineligible' : 'Play only'}</span>
+}
 
 export default function GradesPage() {
   const { currentUser } = useAuth()
   const canEdit = currentUser ? isStaff(currentUser.role) : false
-  void canEdit
+  const { records, isLoading, error, importGradebook } = useTeamGrades(currentUser?.teamId ?? '')
 
-  const [watchFilter, setWatchFilter] = useState<'UNDER75' | 'VARSITY' | 'JV'>('UNDER75')
+  const [pending, setPending] = useState<{ book: Gradebook; fileName: string; date: string; managers: Set<string> } | null>(null)
+  const [message, setMessage] = useState('')
+  const [saving, setSaving]   = useState(false)
 
-  const filteredWatch = watchList.filter(r => {
-    if (watchFilter === 'VARSITY') return r.team === 'Varsity'
-    if (watchFilter === 'JV') return r.team === 'JV'
-    return true
-  })
-
-  function trendColor(t: string): string {
-    if (t.startsWith('Up')) return '#34D399'
-    if (t.startsWith('Down')) return '#EF4444'
-    return C.muted
+  async function chooseFile(file: File | undefined) {
+    if (!file) return
+    setMessage('')
+    try {
+      const book = parseGradebook(await file.text())
+      if (book.players.length === 0) throw new Error('No basketball players with grades were found in this file.')
+      // Anyone marked as a manager last time stays one
+      const lastSquad = new Map(records.map(r => [nameKey(r.playerName), r.squad]))
+      const managers = new Set(book.players.map(x => nameKey(x.name)).filter(k => lastSquad.get(k) === 'Manager'))
+      setPending({ book, managers, fileName: file.name, date: dateFromFileName(file.name) ?? localISO(file.lastModified) })
+    } catch (e) {
+      setPending(null)
+      setMessage(e instanceof Error ? e.message : 'Could not read that file')
+    }
   }
 
-  const filterBtns: { key: 'UNDER75' | 'VARSITY' | 'JV'; label: string }[] = [
-    { key: 'UNDER75', label: 'UNDER 75' },
-    { key: 'VARSITY', label: 'VARSITY' },
-    { key: 'JV',      label: 'JV' },
+  async function confirmImport() {
+    if (!pending) return
+    setSaving(true)
+    const err = await importGradebook(pending.book, pending.date, pending.managers)
+    setSaving(false)
+    setMessage(err ?? `Saved ${pending.book.players.length - pending.managers.size} players for ${fmtDate(pending.date)}.`)
+    if (!err) setPending(null)
+  }
+
+  function toggleManager(name: string) {
+    if (!pending) return
+    const managers = new Set(pending.managers)
+    if (!managers.delete(nameKey(name))) managers.add(nameKey(name))
+    setPending({ ...pending, managers })
+  }
+
+  const view = useMemo(() => {
+    const playing = records.filter(r => r.squad !== 'Manager')
+    const dates = [...new Set(records.map(r => r.importDate))].sort()
+    const latestDate = dates.at(-1) ?? ''
+    const season = records.find(r => r.importDate === latestDate)?.season
+    const latest = playing.filter(r => r.importDate === latestDate)
+    const previous = new Map<string, number>() // most recent earlier average per player
+    for (const r of playing) {
+      if (r.season === season && r.importDate < latestDate) previous.set(nameKey(r.playerName), r.gradePct)
+    }
+    const history = dates
+      .map(d => ({ date: d, rows: playing.filter(r => r.importDate === d) }))
+      .filter(h => h.rows[0]?.season === season)
+      .slice(-8)
+      .map(h => ({ date: h.date, ...counts(h.rows) }))
+
+    const courseCounts = new Map<string, number>()
+    for (const r of latest) {
+      for (const name of new Set(r.courses.filter(c => c.grade < START).map(c => c.course))) {
+        courseCounts.set(name, (courseCounts.get(name) ?? 0) + 1)
+      }
+    }
+    return {
+      latestDate, latest, previous, history,
+      courses: [...courseCounts].sort((a, b) => b[1] - a[1]).slice(0, 5),
+    }
+  }, [records])
+
+  const total = counts(view.latest)
+  const average = view.latest.length ? view.latest.reduce((a, r) => a + r.gradePct, 0) / view.latest.length : null
+  const kpis = [
+    { label: `START-ELIGIBLE · ${START}+`,   value: total.start,  sub: `${view.latest.length} players`, color: C.text },
+    { label: `PLAY ONLY · ${PLAY} TO ${START}`, value: total.play, sub: 'Cannot start',                  color: C.amber },
+    { label: `INELIGIBLE · BELOW ${PLAY}`,   value: total.inelig, sub: 'Cannot play',                   color: C.brand },
+    { label: 'PROGRAM AVERAGE', value: average === null ? '—' : average.toFixed(1), sub: 'Course average', color: C.brand },
   ]
 
   return (
     <div style={{ background: C.cream, padding: '0 20px 32px', fontFamily: "'Instrument Sans', sans-serif", minHeight: '100vh' }}>
-
-      {/* ── Header ───────────────────────────────────────────────────────────── */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '14px 0 12px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', padding: '14px 0 12px', gap: 12, flexWrap: 'wrap' }}>
         <div>
           <div style={{ fontFamily: HDG_FONT, fontSize: 10, letterSpacing: '0.15em', textTransform: 'uppercase', color: C.muted, marginBottom: 2 }}>
-            ONCAMPUS · FRIDAY GRADE CHECK · NOV 21 · NEXT CHECK DEC 5
+            {view.latestDate ? `LAST GRADE CHECK · ${fmtDate(view.latestDate)}` : 'NO GRADE CHECKS YET'}
           </div>
           <h1 style={{ fontFamily: NUM_FONT, fontSize: 'clamp(44px, 5.5vw, 64px)', fontWeight: 900, color: C.brand, textTransform: 'uppercase', margin: 0, lineHeight: 1 }}>
             GRADES
           </h1>
         </div>
-        <p style={{ fontSize: 13, fontStyle: 'italic', color: C.sub, maxWidth: 300, textAlign: 'right', marginTop: 8, lineHeight: 1.5 }}>
-          "Excellence: small details, done every single day. In the gym and in the classroom."
-        </p>
+        {canEdit && (
+          <label style={{ background: C.brand, color: '#fff', borderRadius: 3, padding: '9px 18px', fontFamily: HDG_FONT, fontSize: 12, letterSpacing: '0.08em', cursor: 'pointer' }}>
+            UPLOAD CSV
+            <input type="file" accept=".csv,text/csv" hidden
+                   onChange={e => { chooseFile(e.target.files?.[0]); e.target.value = '' }} />
+          </label>
+        )}
       </div>
 
-      {/* ── KPI Tiles ────────────────────────────────────────────────────────── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 16 }}>
-        {kpis.map(k => (
-          <div key={k.label} style={{ background: k.bg, borderRadius: 5, padding: '14px 18px', border: k.border ? `1px solid ${C.border}` : undefined }}>
-            <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', color: k.subColor, marginBottom: 4 }}>
-              {k.label}
-            </div>
-            <div style={{ fontFamily: NUM_FONT, fontSize: 44, fontWeight: 900, color: k.color, lineHeight: 1 }}>
-              {k.value}
-            </div>
-            <div style={{ fontSize: 11, color: k.subColor, marginTop: 4 }}>{k.sub}</div>
-          </div>
-        ))}
-      </div>
+      {(message || error) && <div style={{ ...cardStyle, marginBottom: 16, fontSize: 13, color: C.text }}>{message || error}</div>}
 
-      {/* ── Eligibility + By Team ─────────────────────────────────────────────── */}
-      <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', marginBottom: 20 }}>
-
-        {/* Left — Eligibility by Week */}
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '16px 20px', flex: 1 }}>
-          <div style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 700, color: C.brand, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 2 }}>
-            ELIGIBILITY BY WEEK
-          </div>
-          <div style={{ fontSize: 10, color: C.sub, marginBottom: 12 }}>Players per status at each Friday check</div>
-
-          <svg viewBox="0 0 700 200" width="100%" height={200}>
-            {weeklyData.map((d, i) => {
-              const total = d.start + d.play + d.inelig
-              const x = 20 + i * (BAR_W + BAR_GAP)
-
-              const hStart  = (d.start  / total) * CHART_H
-              const hPlay   = (d.play   / total) * CHART_H
-              const hInelig = (d.inelig / total) * CHART_H
-
-              const yInelig = CHART_H - hInelig
-              const yPlay   = yInelig - hPlay
-              const yStart  = yPlay - hStart
-
-              return (
-                <g key={d.week}>
-                  <rect x={x} y={yInelig} width={BAR_W} height={hInelig} fill={C.brand} />
-                  <rect x={x} y={yPlay}   width={BAR_W} height={hPlay}   fill="#D97706" />
-                  <rect x={x} y={yStart}  width={BAR_W} height={hStart}  fill={C.dark} />
-                  <text
-                    x={x + BAR_W / 2} y={185}
-                    textAnchor="middle"
-                    style={{ fontFamily: HDG_FONT, fontSize: 8, fill: C.muted }}
-                  >
-                    {d.week}
-                  </text>
-                </g>
-              )
-            })}
-          </svg>
-
-          {/* Legend */}
-          <div style={{ display: 'flex', gap: 20, marginTop: 8 }}>
-            {[
-              { color: C.dark,    label: 'Start-eligible' },
-              { color: '#D97706', label: 'Play only' },
-              { color: C.brand,   label: 'Ineligible' },
-            ].map(l => (
-              <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                <div style={{ width: 10, height: 10, background: l.color, borderRadius: 1, flexShrink: 0 }} />
-                <span style={{ fontFamily: HDG_FONT, fontSize: 10, color: C.sub }}>{l.label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Right — By Team */}
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '16px 20px', width: 240, flexShrink: 0 }}>
-          <div style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 700, color: C.brand, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 12 }}>
-            BY TEAM
-          </div>
-
-          {teams.map((t, i) => (
-            <div key={t.name} style={{ marginBottom: i < teams.length - 1 ? 12 : 0 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4 }}>
-                <span style={{ fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700, color: C.text }}>{t.name}</span>
-                <span style={{ fontSize: 10, color: C.sub }}>{t.start} of {t.total} start-eligible</span>
-              </div>
-              <div style={{ height: 4, background: C.border, borderRadius: 2 }}>
-                <div style={{ width: `${(t.start / t.total) * 100}%`, height: 4, background: C.brand, borderRadius: 2 }} />
+      {pending && (
+        <div style={{ ...cardStyle, marginBottom: 16, borderColor: C.brand }}>
+          <div style={titleStyle}>Check before saving · {pending.fileName}</div>
+          <p style={{ fontSize: 13, color: C.text, margin: '0 0 6px' }}>
+            {SQUADS.map(q => `${q}: ${pending.book.players.filter(x => x.squad === q && !pending.managers.has(nameKey(x.name))).length}`).join(' · ')}
+            {` · Managers: ${pending.managers.size}`}
+          </p>
+          <p style={{ fontSize: 12, color: C.sub, margin: '0 0 8px' }}>Tick anyone who is a manager. They are left out of the counts.</p>
+          {SQUADS.map(q => (
+            <div key={q} style={{ marginBottom: 8 }}>
+              <div style={{ fontFamily: HDG_FONT, fontSize: 10, color: C.muted, letterSpacing: '0.1em', marginBottom: 4 }}>{q.toUpperCase()}</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 4 }}>
+                {pending.book.players.filter(x => x.squad === q).map(x => (
+                  <label key={x.name} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: C.text, cursor: 'pointer' }}>
+                    <input type="checkbox" checked={pending.managers.has(nameKey(x.name))} onChange={() => toggleManager(x.name)} />
+                    {x.name}
+                  </label>
+                ))}
               </div>
             </div>
           ))}
-
-          <div style={{ borderTop: `1px solid ${C.border}`, margin: '14px 0 0' }} />
-
-          <div style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.1em', textTransform: 'uppercase', margin: '12px 0 6px' }}>
-            COURSES TO WATCH
-          </div>
-          {courses.map(c => (
-            <div key={c.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <span style={{ fontSize: 12, color: C.text }}>{c.name}</span>
-              <span style={{ fontFamily: HDG_FONT, fontSize: 12, fontWeight: 700, color: C.brand }}>{c.count} players under 75</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ── Watch List ────────────────────────────────────────────────────────── */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-        <h2 style={{ fontFamily: HDG_FONT, fontSize: 'clamp(22px, 3vw, 28px)', fontWeight: 700, color: C.brand, textTransform: 'uppercase', margin: 0, letterSpacing: '0.03em' }}>
-          WATCH LIST
-        </h2>
-        <div style={{ display: 'flex', gap: 6 }}>
-          {filterBtns.map(b => (
-            <button
-              key={b.key}
-              onClick={() => setWatchFilter(b.key)}
-              style={{
-                borderRadius: 3,
-                padding: '5px 14px',
-                fontSize: 11,
-                fontFamily: HDG_FONT,
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                cursor: 'pointer',
-                border: watchFilter === b.key ? 'none' : `1px solid ${C.border}`,
-                background: watchFilter === b.key ? C.brand : C.card,
-                color: watchFilter === b.key ? '#fff' : C.sub,
-              }}
-            >
-              {b.label}
+          {pending.book.onBoth.length > 0 && (
+            <p style={{ fontSize: 12, color: C.sub, margin: '0 0 4px' }}>On both teams, counted as Varsity: {pending.book.onBoth.join(', ')}</p>
+          )}
+          {pending.book.noGrades.length > 0 && (
+            <p style={{ fontSize: 12, color: C.sub, margin: '0 0 4px' }}>No grades yet, left out: {pending.book.noGrades.join(', ')}</p>
+          )}
+          {pending.book.otherStudents > 0 && (
+            <p style={{ fontSize: 12, color: C.sub, margin: '0 0 4px' }}>{pending.book.otherStudents} students not on a basketball team are ignored.</p>
+          )}
+          {records.some(r => r.importDate === pending.date) && (
+            <p style={{ fontSize: 12, color: C.brand, margin: '0 0 4px' }}>
+              This replaces the {records.filter(r => r.importDate === pending.date).length} records already saved for {fmtDate(pending.date)}.
+            </p>
+          )}
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 10, flexWrap: 'wrap' }}>
+            <label style={{ fontSize: 12, color: C.sub }}>
+              Grade check date{' '}
+              <input type="date" value={pending.date} onChange={e => setPending({ ...pending, date: e.target.value })}
+                     style={{ border: `1px solid ${C.border}`, borderRadius: 3, padding: '4px 8px', color: C.text }} />
+            </label>
+            <button onClick={confirmImport} disabled={saving || !pending.date}
+                    style={{ background: C.brand, color: '#fff', border: 'none', borderRadius: 3, padding: '7px 16px', cursor: 'pointer', fontSize: 12 }}>
+              {saving ? 'Saving…' : 'Save grades'}
             </button>
-          ))}
+            <button onClick={() => setPending(null)}
+                    style={{ background: C.card, color: C.sub, border: `1px solid ${C.border}`, borderRadius: 3, padding: '7px 16px', cursor: 'pointer', fontSize: 12 }}>
+              Cancel
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
-      <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '16px 20px', overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead>
-            <tr>
-              {['PLAYER', 'TEAM', 'STATUS', 'LOWEST COURSE', 'GRADE', 'TREND', 'MENTOR', 'PLAN'].map(col => (
-                <th key={col} style={{
-                  fontFamily: HDG_FONT, fontSize: 9, color: C.muted,
-                  textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 400,
-                  borderBottom: `2px solid ${C.border}`, padding: '0 12px 6px 0',
-                  textAlign: 'left', whiteSpace: 'nowrap',
-                }}>
-                  {col}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {filteredWatch.map(r => (
-              <tr key={r.name + r.team}>
-                <td style={{ padding: '10px 12px 10px 0', borderBottom: `1px solid ${C.border}`, fontSize: 12, color: C.text, fontWeight: 700 }}>{r.name}</td>
-                <td style={{ padding: '10px 12px 10px 0', borderBottom: `1px solid ${C.border}`, fontSize: 11, color: C.sub }}>{r.team}</td>
-                <td style={{ padding: '10px 12px 10px 0', borderBottom: `1px solid ${C.border}` }}>
-                  <span style={r.status === 'Ineligible'
-                    ? { background: C.brand, color: '#fff', borderRadius: 3, padding: '2px 8px', fontSize: 10, fontFamily: HDG_FONT }
-                    : { border: '1.5px solid #D97706', color: '#D97706', background: 'transparent', borderRadius: 3, padding: '2px 8px', fontSize: 10, fontFamily: HDG_FONT }
-                  }>
-                    {r.status}
-                  </span>
-                </td>
-                <td style={{ padding: '10px 12px 10px 0', borderBottom: `1px solid ${C.border}`, fontSize: 12, color: C.sub }}>{r.course}</td>
-                <td style={{ padding: '10px 12px 10px 0', borderBottom: `1px solid ${C.border}`, fontFamily: NUM_FONT, fontSize: 15, fontWeight: 700, color: C.text }}>{r.grade}</td>
-                <td style={{ padding: '10px 12px 10px 0', borderBottom: `1px solid ${C.border}`, fontFamily: NUM_FONT, fontSize: 13, fontWeight: 700, color: trendColor(r.trend) }}>{r.trend}</td>
-                <td style={{ padding: '10px 12px 10px 0', borderBottom: `1px solid ${C.border}`, fontSize: 11, color: C.sub }}>{r.mentor}</td>
-                <td style={{ padding: '10px 12px 10px 0', borderBottom: `1px solid ${C.border}`, fontSize: 11, color: C.sub, fontStyle: 'italic' }}>{r.plan}</td>
-              </tr>
+      {isLoading ? <p style={{ color: C.sub, fontSize: 13 }}>Loading grades…</p> : view.latest.length === 0 ? (
+        <div style={{ ...cardStyle, fontSize: 13, color: C.sub }}>Upload your gradebook export to see Varsity and JV grades.</div>
+      ) : (
+        <>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10, marginBottom: 16 }}>
+            {kpis.map(k => (
+              <div key={k.label} style={{ ...cardStyle, padding: '14px 18px' }}>
+                <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', color: C.sub, marginBottom: 4 }}>{k.label}</div>
+                <div style={{ fontFamily: NUM_FONT, fontSize: 44, fontWeight: 900, color: k.color, lineHeight: 1 }}>{k.value}</div>
+                <div style={{ fontSize: 11, color: C.sub, marginTop: 4 }}>{k.sub}</div>
+              </div>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </div>
 
-      {/* ── Footer ───────────────────────────────────────────────────────────── */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 20, marginTop: 8 }}>
-        <span style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-          NON-NEGOTIABLE · ABOVE 70 TO PLAY · ABOVE 75 TO START
-        </span>
-        <span style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-          SAMPLE DATA · ONCAMPUS · STAFF VIEW ONLY
-        </span>
+          <div style={{ display: 'flex', gap: 16, alignItems: 'stretch', marginBottom: 20, flexWrap: 'wrap' }}>
+            <div style={{ ...cardStyle, flex: '2 1 360px' }}>
+              <div style={titleStyle}>Eligibility by grade check</div>
+              <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', height: 180 }}>
+                {view.history.map(h => {
+                  const n = h.start + h.play + h.inelig
+                  return (
+                    <div key={h.date} style={{ flex: 1, maxWidth: 56, textAlign: 'center' }}
+                         title={`${h.start} start · ${h.play} play only · ${h.inelig} ineligible`}>
+                      <div style={{ display: 'flex', flexDirection: 'column', height: 160 }}>
+                        <div style={{ height: `${h.start / n * 100}%`, background: C.dark }} />
+                        <div style={{ height: `${h.play / n * 100}%`, background: C.amber }} />
+                        <div style={{ height: `${h.inelig / n * 100}%`, background: C.brand }} />
+                      </div>
+                      <div style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, marginTop: 4 }}>{fmtDate(h.date)}</div>
+                    </div>
+                  )
+                })}
+              </div>
+              <div style={{ display: 'flex', gap: 20, marginTop: 10 }}>
+                {[[C.dark, 'Start-eligible'], [C.amber, 'Play only'], [C.brand, 'Ineligible']].map(([color, label]) => (
+                  <span key={label} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 10, color: C.sub }}>
+                    <span style={{ width: 10, height: 10, background: color }} />{label}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ ...cardStyle, flex: '1 1 220px' }}>
+              <div style={titleStyle}>Courses to watch</div>
+              {view.courses.length === 0 && <p style={{ fontSize: 12, color: C.sub }}>No course below {START}.</p>}
+              {view.courses.map(([name, n]) => (
+                <div key={name} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
+                  <span style={{ fontSize: 12, color: C.text }}>{name}</span>
+                  <span style={{ fontFamily: HDG_FONT, fontSize: 12, fontWeight: 700, color: C.brand, whiteSpace: 'nowrap' }}>{n} under {START}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {SQUADS.map(squad => {
+            const rows = view.latest.filter(r => r.squad === squad).sort((a, b) => a.gradePct - b.gradePct)
+            if (rows.length === 0) return null
+            const c = counts(rows)
+            return (
+              <div key={squad} style={{ ...cardStyle, marginBottom: 16, overflowX: 'auto' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                  <div style={titleStyle}>{squad}</div>
+                  <span style={{ fontSize: 11, color: C.sub }}>{c.start} of {rows.length} start-eligible</span>
+                </div>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr>
+                      {['PLAYER', 'STATUS', 'AVERAGE', 'GPA', 'TREND', 'LOWEST COURSE'].map(h => (
+                        <th key={h} style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.08em', fontWeight: 400, borderBottom: `2px solid ${C.border}`, padding: '0 12px 6px 0', textAlign: 'left' }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map(r => {
+                      const before = view.previous.get(nameKey(r.playerName))
+                      const diff = before === undefined ? null : r.gradePct - before
+                      const low = [...r.courses].sort((a, b) => a.grade - b.grade)[0]
+                      return (
+                        <tr key={r.id}>
+                          <td style={{ ...cell, color: C.text, fontWeight: 700 }}>{r.playerName}</td>
+                          <td style={cell}><Status pct={r.gradePct} /></td>
+                          <td style={{ ...cell, fontFamily: NUM_FONT, fontSize: 15, fontWeight: 700, color: C.text }}>{r.gradePct.toFixed(1)}</td>
+                          <td style={cell}>{r.gpa.toFixed(1)}</td>
+                          <td style={{ ...cell, fontWeight: 700, color: diff === null || Math.abs(diff) < 0.05 ? C.muted : diff > 0 ? '#059669' : C.brand }}>
+                            {diff === null ? '—' : Math.abs(diff) < 0.05 ? 'Flat' : `${diff > 0 ? '▲' : '▼'} ${Math.abs(diff).toFixed(1)}`}
+                          </td>
+                          <td style={{ ...cell, color: low && low.grade < START ? C.brand : C.sub }}>
+                            {low ? `${low.course} · ${low.grade}` : '—'}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )
+          })}
+        </>
+      )}
+
+      <div style={{ paddingTop: 12, fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.1em' }}>
+        NON-NEGOTIABLE · {PLAY}+ TO PLAY · {START}+ TO START · STAFF VIEW ONLY
       </div>
     </div>
   )

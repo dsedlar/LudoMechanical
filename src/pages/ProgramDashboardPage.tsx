@@ -185,7 +185,7 @@ export default function ProgramDashboardPage() {
       const seasonLong = season.replace(/^(\d{4})-(\d{2})$/, (_, y) => `${y}-${Number(y)+1}`)
       const [pr, gr, ib, sh, pl, tm] = await Promise.all([
         supabase.from('practice_stats').select('player_id,date,session_name,practice_level').or(`season.eq.${season},season.eq.${seasonLong}`).order('date'),
-        supabase.from('team_grades').select('player_name,grade_pct,import_date').order('import_date', { ascending: false }),
+        supabase.from('team_grades').select('player_name,grade_pct,import_date,squad').order('import_date', { ascending: false }),
         supabase.from('inbody_tests').select('player_id,date,lean_body_mass,weight').order('date', { ascending: false }),
         supabase.from('shooting_workouts').select('workout_type,baylor_makes,hcm,ft_makes'),
         supabase.from('players').select('id,name,jersey,position,is_active,is_alumni'),
@@ -195,7 +195,8 @@ export default function ProgramDashboardPage() {
       setDisplaySeason(season)
 
       const gradeMap = new Map<string, RawGrade>()
-      for (const e of (gr.data ?? [])) {
+      const lastCheck = gr.data?.[0]?.import_date // rows arrive newest first
+      for (const e of (gr.data ?? []).filter(g => g.import_date === lastCheck && g.squad !== 'Manager')) {
         if (!gradeMap.has(e.player_name)) gradeMap.set(e.player_name, e as RawGrade)
       }
       const ibMap = new Map<string, RawInBody>()
