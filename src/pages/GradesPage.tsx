@@ -23,8 +23,13 @@ const cell = { padding: '9px 12px 9px 0', borderBottom: `1px solid ${C.border}`,
 const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 const localISO = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 
-function counts(rows: GradeRecord[]) {
+const isPlayer = (r: GradeRecord) => r.squad !== 'Manager'
+
+// Eligibility applies to players only; managers still count toward averages and GPA
+function counts(all: GradeRecord[]) {
+  const rows = all.filter(isPlayer)
   return {
+    players: rows.length,
     start:  rows.filter(r => r.gradePct >= START).length,
     play:   rows.filter(r => r.gradePct >= PLAY && r.gradePct < START).length,
     inelig: rows.filter(r => r.gradePct < PLAY).length,
@@ -56,12 +61,12 @@ function SquadSummary({ squad, rows }: { squad: Squad; rows: GradeRecord[] }) {
     <div style={{ ...cardStyle, flex: '1 1 320px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
         <div style={titleStyle}>{squad}</div>
-        <span style={{ fontSize: 11, color: C.sub }}>{c.start} of {rows.length} start-eligible</span>
+        <span style={{ fontSize: 11, color: C.sub }}>{c.start} of {c.players} start-eligible</span>
       </div>
       <div style={{ display: 'flex', height: 10, borderRadius: 2, overflow: 'hidden', marginBottom: 12 }}>
-        <div style={{ width: `${c.start / rows.length * 100}%`, background: C.green }} />
-        <div style={{ width: `${c.play / rows.length * 100}%`, background: C.amber }} />
-        <div style={{ width: `${c.inelig / rows.length * 100}%`, background: C.brand }} />
+        <div style={{ width: `${c.start / (c.players || 1) * 100}%`, background: C.green }} />
+        <div style={{ width: `${c.play / (c.players || 1) * 100}%`, background: C.amber }} />
+        <div style={{ width: `${c.inelig / (c.players || 1) * 100}%`, background: C.brand }} />
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
         {figures.map(f => (
@@ -120,13 +125,13 @@ export default function GradesPage() {
   }
 
   const view = useMemo(() => {
-    const playing = records.filter(r => r.squad !== 'Manager')
+    const playing = records.filter(isPlayer)
     const dates = [...new Set(records.map(r => r.importDate))].sort()
     const latestDate = dates.at(-1) ?? ''
     const season = records.find(r => r.importDate === latestDate)?.season
-    const latest = playing.filter(r => r.importDate === latestDate)
+    const latest = records.filter(r => r.importDate === latestDate)
     const previous = new Map<string, number>() // most recent earlier average per player
-    for (const r of playing) {
+    for (const r of records) {
       if (r.season === season && r.importDate < latestDate) previous.set(nameKey(r.playerName), r.gradePct)
     }
     const history = dates
@@ -136,7 +141,7 @@ export default function GradesPage() {
       .map(h => ({ date: h.date, ...counts(h.rows) }))
 
     const courseCounts = new Map<string, number>()
-    for (const r of latest) {
+    for (const r of latest.filter(isPlayer)) {
       for (const name of new Set(r.courses.filter(c => c.grade < START).map(c => c.course))) {
         courseCounts.set(name, (courseCounts.get(name) ?? 0) + 1)
       }
@@ -150,7 +155,7 @@ export default function GradesPage() {
   const total = counts(view.latest)
   const average = view.latest.length ? view.latest.reduce((a, r) => a + r.gradePct, 0) / view.latest.length : null
   const kpis = [
-    { label: `START-ELIGIBLE · ${START}+`,   value: total.start,  sub: `${view.latest.length} players`, color: C.text },
+    { label: `START-ELIGIBLE · ${START}+`,   value: total.start,  sub: `${total.players} players`, color: C.text },
     { label: `PLAY ONLY · ${PLAY} TO ${START}`, value: total.play, sub: 'Cannot start',                  color: C.amber },
     { label: `INELIGIBLE · BELOW ${PLAY}`,   value: total.inelig, sub: 'Cannot play',                   color: C.brand },
     { label: 'PROGRAM AVERAGE', value: average === null ? '—' : average.toFixed(1), sub: 'Course average', color: C.brand },
@@ -184,7 +189,7 @@ export default function GradesPage() {
           <p style={{ fontSize: 13, color: C.text, margin: '0 0 6px' }}>
             {CHOICES.map(q => `${q}: ${Object.values(pending.choices).filter(v => v === q).length}`).join(' · ')}
           </p>
-          <p style={{ fontSize: 12, color: C.sub, margin: '0 0 8px' }}>Choose a team for each person. Managers are left out of the counts.</p>
+          <p style={{ fontSize: 12, color: C.sub, margin: '0 0 8px' }}>Choose a team for each person. Managers are listed under Varsity and are not marked for eligibility.</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '6px 20px', marginBottom: 10 }}>
             {[...pending.book.players].sort((a, b) => a.name.localeCompare(b.name)).map(x => (
               <label key={x.name} style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between', fontSize: 12, color: C.text }}>
@@ -285,19 +290,19 @@ export default function GradesPage() {
 
           <div style={{ display: 'flex', gap: 16, marginBottom: 16, flexWrap: 'wrap' }}>
             {SQUADS.map(squad => {
-              const rows = view.latest.filter(r => r.squad === squad)
+              const rows = view.latest.filter(r => (isPlayer(r) ? r.squad : 'Varsity') === squad)
               return rows.length > 0 && <SquadSummary key={squad} squad={squad} rows={rows} />
             })}
           </div>
 
           {SQUADS.map(squad => {
-            const rows = view.latest.filter(r => r.squad === squad).sort(compare)
+            const rows = view.latest.filter(r => (isPlayer(r) ? r.squad : 'Varsity') === squad).sort(compare)
             if (rows.length === 0) return null
             return (
               <div key={squad} style={{ ...cardStyle, marginBottom: 16, overflowX: 'auto' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
                   <div style={titleStyle}>{squad}</div>
-                  <span style={{ fontSize: 11, color: C.sub }}>{rows.length} players</span>
+                  <span style={{ fontSize: 11, color: C.sub }}>{counts(rows).players} players{rows.length > counts(rows).players ? ` · ${rows.length - counts(rows).players} managers` : ''}</span>
                 </div>
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <thead>
@@ -322,7 +327,7 @@ export default function GradesPage() {
                       return (
                         <tr key={r.id}>
                           <td style={{ ...cell, color: C.text, fontWeight: 700 }}>{r.playerName}</td>
-                          <td style={cell}><Status pct={r.gradePct} /></td>
+                          <td style={cell}>{isPlayer(r) ? <Status pct={r.gradePct} /> : 'Manager'}</td>
                           <td style={{ ...cell, fontFamily: NUM_FONT, fontSize: 15, fontWeight: 700, color: C.text }}>{r.gradePct.toFixed(1)}</td>
                           <td style={cell}>{r.gpa.toFixed(1)}</td>
                           <td style={{ ...cell, fontWeight: 700, color: diff === null || Math.abs(diff) < 0.05 ? C.muted : diff > 0 ? '#059669' : C.brand }}>
