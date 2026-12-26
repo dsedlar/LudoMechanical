@@ -1,7 +1,7 @@
 // Reads the TeamBuildr "Raw Data Report" CSV and the team testing spreadsheet.
 import { parseCsv, nameKey } from './gradebook'
 
-export interface LiftDay { name: string; date: string; exercises: number; sets: number; volume: number }
+export interface LiftDay { name: string; date: string; exercises: number; sets: number; volume: number; assigned_dates: string[] }
 export interface TestResult {
   name: string; date: string
   cmj: number | null; pro_agility: number | null; hbj_velocity: number | null; sprint_25: number | null
@@ -10,9 +10,9 @@ export interface TestResult {
 export function parseTeamBuildr(text: string): LiftDay[] {
   const [header = [], ...rows] = parseCsv(text)
   const col = (n: string) => header.indexOf(n)
-  const [first, last, date, sets, volume, done, opted] =
-    ['First Name', 'Last Name', 'Completed Date', 'Sets', 'Volume Load', 'Marked Complete', 'Opted Out'].map(col)
-  if ([first, last, date, sets, volume, done, opted].includes(-1)) {
+  const [first, last, date, assigned, sets, volume, done, opted] =
+    ['First Name', 'Last Name', 'Completed Date', 'Assigned Date', 'Sets', 'Volume Load', 'Marked Complete', 'Opted Out'].map(col)
+  if ([first, last, date, assigned, sets, volume, done, opted].includes(-1)) {
     throw new Error('This is not a TeamBuildr Raw Data Report.')
   }
   const days = new Map<string, LiftDay>()
@@ -21,7 +21,8 @@ export function parseTeamBuildr(text: string): LiftDay[] {
     if (r[done] !== '1' || Number(r[opted]) !== 0 || !r[date]) continue
     const name = `${r[first]} ${r[last]}`.trim()
     const key = `${name}|${r[date]}`
-    const day = days.get(key) ?? { name, date: r[date], exercises: 0, sets: 0, volume: 0 }
+    const day = days.get(key) ?? { name, date: r[date], exercises: 0, sets: 0, volume: 0, assigned_dates: [] as string[] }
+    if (r[assigned] && !day.assigned_dates.includes(r[assigned])) day.assigned_dates.push(r[assigned])
     day.exercises++
     day.sets += Number(r[sets]) || 0
     day.volume += Number(r[volume]) || 0

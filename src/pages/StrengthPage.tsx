@@ -39,6 +39,10 @@ function Change({ value, digits, lowerIsBetter }: { value: number | null; digits
   return <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, color: better ? C.green : C.brand }}>{value > 0 ? '+' : ''}{value.toFixed(digits)}</span>
 }
 
+function Rate({ pct }: { pct: number }) {
+  return <span style={{ fontWeight: 700, color: pct >= 80 ? C.green : pct >= 60 ? '#D97706' : C.brand }}>{pct}%</span>
+}
+
 function LevelChart({ grades }: { grades: LiftGrade[] }) {
   const W = 560, H = 160, L = 24, R = 12, T = 12, B = 22
   const x = (i: number) => L + (grades.length === 1 ? 0.5 : i / (grades.length - 1)) * (W - L - R)
@@ -87,6 +91,30 @@ export default function StrengthPage() {
   const from = range && lastLift ? daysBefore(lastLift, range - 1) : ''
   const inRange = useMemo(() => lifts.filter(l => l.date >= from), [lifts, from])
 
+  // The export lists only logged work, so completion is counted by assigned workout.
+  // A workout counts for the team once 3 or more players log it (fewer is individual work).
+  const completion = useMemo(() => {
+    const logged = new Map<string, Set<string>>() // assigned date → players who did it
+    for (const l of lifts) {
+      for (const d of l.assigned_dates ?? []) logged.set(d, (logged.get(d) ?? new Set()).add(l.player_id))
+    }
+    const athletes = new Set(lifts.map(l => l.player_id))
+    const newest = [...logged.keys()].sort().at(-1) ?? ''
+    const start = range && newest ? daysBefore(newest, range - 1) : ''
+    const sessions = [...logged]
+      .filter(([d, who]) => d >= start && who.size >= 3)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, who]) => ({ date, who }))
+    return { sessions, athletes }
+  }, [lifts, range])
+
+  /** Share of team workouts a player logged; null if they are not on TeamBuildr. */
+  const rateFor = (id: string) => {
+    if (!completion.athletes.has(id) || completion.sessions.length === 0) return null
+    const done = completion.sessions.filter(s => s.who.has(id)).length
+    return { done, of: completion.sessions.length, pct: Math.round(done / completion.sessions.length * 100) }
+  }
+
   const rows = useMemo(() => players
     .filter(p => group === 'All' || p.group === group)
     .map(p => {
@@ -102,6 +130,7 @@ export default function StrengthPage() {
     .sort((a, b) => b.days - a.days || b.volume - a.volume), [players, group, inRange, lifts])
 
   const shown = new Set(rows.map(r => r.id))
+
 
   // Weight moved by the whole team, by week (weeks start Monday)
   const weeks = useMemo(() => {
@@ -187,6 +216,7 @@ export default function StrengthPage() {
                   <div style={{ fontFamily: HDG_FONT, fontSize: 28, fontWeight: 700, color: C.text, textTransform: 'uppercase' }}>{g}</div>
                   {[
                     ['Athletes', String(members.length)],
+                    ['Completion rate', completion.sessions.length ? `${Math.round(mean(members.flatMap(m => rateFor(m.id)?.pct ?? [])))}%` : '—'],
                     ['Avg days lifted', mean(work.map(w => w.length)).toFixed(1)],
                     ['Avg pounds moved', pounds(mean(work.map(w => w.reduce((a, l) => a + Number(l.volume_load), 0))))],
                   ].map(([label, value]) => (
@@ -227,16 +257,50 @@ export default function StrengthPage() {
               <>
                 <p style={{ fontSize: 11, color: C.muted, margin: '0 0 8px' }}>Data through {day(lastLift)}. Counts completed work only.</p>
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                  <thead><tr>{['PLAYER', 'GROUP', 'DAYS LIFTED', 'EXERCISES DONE', 'POUNDS MOVED', 'LAST LIFT'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
+                  <thead><tr>{['PLAYER', 'GROUP', 'COMPLETION', 'DAYS LIFTED', 'EXERCISES DONE', 'POUNDS MOVED', 'LAST LIFT'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
                   <tbody>
                     {rows.map(r => (
                       <tr key={r.id}>
                         <td style={{ ...td, fontWeight: 700 }}>{r.name}</td>
                         <td style={{ ...td, color: C.sub }}>{r.group ?? '—'}</td>
+                        <td style={td}>
+                          {(() => {
+                            const c = rateFor(r.id)
+                            return c ? <><Rate pct={c.pct} /> <span style={{ color: C.muted, fontSize: 10 }}>{c.done} of {c.of}</span></> : '—'
+                          })()}
+                        </td>
                         <td style={{ ...td, fontWeight: 700, color: r.days ? C.text : C.brand }}>{r.days}</td>
                         <td style={td}>{r.exercises}</td>
                         <td style={td}>{pounds(r.volume)}</td>
                         <td style={{ ...td, color: C.sub }}>{r.last ? day(r.last) : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
+          </div>
+
+          <div style={{ ...card, overflowX: 'auto' }}>
+            <div style={title}>Completion by day</div>
+            {completion.sessions.length === 0 ? (
+              <p style={{ fontSize: 12, color: C.sub }}>{lifts.length ? 'Upload your TeamBuildr report again to calculate completion.' : 'No lifting data yet.'}</p>
+            ) : (
+              <>
+                <p style={{ fontSize: 11, color: C.muted, margin: '0 0 8px' }}>
+                  Players who logged each assigned workout, out of the {completion.athletes.size} on TeamBuildr. Workouts logged by fewer than 3 players are left out.
+                </p>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead><tr>{['WORKOUT DAY', 'COMPLETION', 'PLAYERS', 'MISSING'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
+                  <tbody>
+                    {[...completion.sessions].reverse().map(s => (
+                      <tr key={s.date}>
+                        <td style={{ ...td, fontWeight: 700 }}>{new Date(s.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</td>
+                        <td style={td}><Rate pct={Math.round(s.who.size / completion.athletes.size * 100)} /></td>
+                        <td style={td}>{s.who.size} of {completion.athletes.size}</td>
+                        <td style={{ ...td, whiteSpace: 'normal', color: C.sub }}>
+                          {players.filter(p => completion.athletes.has(p.id) && !s.who.has(p.id)).map(p => p.name).join(', ') || 'No one'}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

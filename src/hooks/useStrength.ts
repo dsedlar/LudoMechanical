@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { findPlayer, parseTeamBuildr, parseTesting } from '../lib/strengthImport'
 
 export interface RosterPlayer { id: string; name: string; jersey: string; group: string | null }
-export interface LiftRow { player_id: string; date: string; exercises: number; sets: number; volume_load: number }
+export interface LiftRow { player_id: string; date: string; exercises: number; sets: number; volume_load: number; assigned_dates: string[] | null }
 export interface TestRow {
   player_id: string; date: string
   cmj: number | null; pro_agility: number | null; hbj_velocity: number | null; sprint_25: number | null
