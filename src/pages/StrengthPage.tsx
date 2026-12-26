@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
+import TrendChart from '../components/TrendChart'
+import TeamTrend from '../components/TeamTrend'
 import { useStrength, type LiftGrade, type TestRow } from '../hooks/useStrength'
 
 const C = {
@@ -282,7 +284,7 @@ export default function StrengthPage() {
           </div>
 
           <div style={{ ...card, overflowX: 'auto' }}>
-            <div style={title}>Completion by day</div>
+            <div style={title}>Completion trend (%)</div>
             {completion.sessions.length === 0 ? (
               <p style={{ fontSize: 12, color: C.sub }}>{lifts.length ? 'Upload your TeamBuildr report again to calculate completion.' : 'No lifting data yet.'}</p>
             ) : (
@@ -290,6 +292,11 @@ export default function StrengthPage() {
                 <p style={{ fontSize: 11, color: C.muted, margin: '0 0 8px' }}>
                   Players who logged each assigned workout, out of the {completion.athletes.size} on TeamBuildr. Workouts logged by fewer than 3 players are left out.
                 </p>
+                <div style={{ marginBottom: 12 }}>
+                  <TrendChart digits={0} height={150} points={completion.sessions.map(s => ({
+                    label: day(s.date), value: s.who.size / completion.athletes.size * 100,
+                  }))} />
+                </div>
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <thead><tr>{['WORKOUT DAY', 'COMPLETION', 'PLAYERS', 'MISSING'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
                   <tbody>
@@ -307,6 +314,29 @@ export default function StrengthPage() {
                 </table>
               </>
             )}
+          </div>
+
+          <div style={card}>
+            <div style={title}>Testing trends · {group === 'All' ? 'team' : group} average</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 12 }}>
+              {TESTS.map(t => (
+                <TeamTrend key={t.key} title={t.label} unit={t.unit} digits={t.digits} lowerIsBetter={t.lowerIsBetter}
+                           readings={tests.filter(r => shown.has(r.player_id) && r[t.key] != null)
+                             .map(r => ({ player_id: r.player_id, date: r.date, value: Number(r[t.key]) }))} />
+              ))}
+            </div>
+          </div>
+
+          <div style={card}>
+            <div style={title}>InBody trends · {group === 'All' ? 'team' : group} average</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 12 }}>
+              {([['weight', 'Weight', 'lb', false, true], ['lean_body_mass', 'Lean mass', 'lb', false, false], ['pbf', 'Body fat', '%', true, false]] as const).map(
+                ([key, label, unit, lowerIsBetter, neutral]) => (
+                  <TeamTrend key={key} title={label} unit={unit} digits={1} windowDays={14} lowerIsBetter={lowerIsBetter} neutral={neutral}
+                             readings={inbody.filter(r => shown.has(r.player_id) && r[key] != null)
+                               .map(r => ({ player_id: r.player_id, date: r.date, value: Number(r[key]) }))} />
+                ))}
+            </div>
           </div>
 
           <div style={{ ...card, overflowX: 'auto' }}>
