@@ -8,81 +8,10 @@ import { nameKey } from '../lib/gradebook'
 import { usePlayerRole } from '../components/usePlayerRole'
 import PlayerStrength from '../components/PlayerStrength'
 import PlayerGrades from '../components/PlayerGrades'
+import PlayerShooting from '../components/PlayerShooting'
 import PlayerOverview from '../components/PlayerOverview'
 import PlayerPractice from '../components/PlayerPractice'
 import { isStaff } from '../types'
-import type { ShootingWorkout } from '../types'
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-function pct(n: number)  { return `${Math.round(n * 100)}%` }
-function fmtDate(s: string) {
-  if (!s) return ''
-  const d = new Date(s.length === 10 ? `${s}T12:00:00` : s)
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })
-}
-
-function workoutMakesAttempts(w: ShootingWorkout): { makes: number; attempts: number } {
-  if (w.workoutType === 'Baylor') {
-    return { makes: w.baylorMakes ?? 0, attempts: w.baylorAttempts ?? 0 }
-  }
-  if (w.workoutType === 'Free Throws') {
-    return { makes: w.ftMakes ?? 0, attempts: w.ftAttempts ?? 0 }
-  }
-  // Ludo Arc
-  return {
-    makes:    (w.hcFg2Made ?? 0) + (w.hcFg3Made ?? 0),
-    attempts: (w.hcFg2Att  ?? 0) + (w.hcFg3Att  ?? 0),
-  }
-}
-
-// ─── Shooting Section ─────────────────────────────────────────────────────────
-function ShootingSection({ workouts }: { workouts: ShootingWorkout[] }) {
-  if (workouts.length === 0) return (
-    <p className="px-4 py-6 text-sm text-center" style={{ color: 'var(--text-dim)' }}>No shooting workouts logged</p>
-  )
-  const totals = workouts.reduce((acc, w) => {
-    const { makes, attempts } = workoutMakesAttempts(w)
-    return { makes: acc.makes + makes, attempts: acc.attempts + attempts }
-  }, { makes: 0, attempts: 0 })
-  const fgPct = totals.attempts > 0 ? pct(totals.makes / totals.attempts) : '—'
-
-  return (
-    <div className="p-4 space-y-3">
-      <div className="flex gap-3">
-        {[
-          { label: 'Sessions', value: String(workouts.length), color: '#3B82F6' },
-          { label: 'Makes',    value: String(totals.makes),    color: '#34D399' },
-          { label: 'Attempts', value: String(totals.attempts), color: 'var(--text-muted)' },
-          { label: 'FG%',      value: fgPct,                   color: '#F59E0B' },
-        ].map(t => (
-          <div key={t.label} className="flex-1 rounded p-3 text-center"
-               style={{ background: 'var(--bg-raised)' }}>
-            <div className="font-black text-xl" style={{ color: t.color, fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>{t.value}</div>
-            <div className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>{t.label}</div>
-          </div>
-        ))}
-      </div>
-      <div className="space-y-1.5">
-        {workouts.slice(0, 10).map(w => {
-          const { makes, attempts } = workoutMakesAttempts(w)
-          return (
-            <div key={w.id} className="flex items-center gap-3 rounded px-3 py-2.5"
-                 style={{ background: 'var(--bg-raised)' }}>
-              <div className="flex-1">
-                <span className="text-sm font-semibold" style={{ color: 'var(--text)' }}>{w.workoutType}</span>
-                <span className="text-xs ml-2" style={{ color: 'var(--text-dim)' }}>{fmtDate(w.date)}</span>
-              </div>
-              <span className="font-bold text-sm" style={{ color: '#34D399' }}>{makes}/{attempts}</span>
-              <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                {attempts > 0 ? pct(makes / attempts) : '—'}
-              </span>
-            </div>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
 
 // ─── College Recruiting Section ───────────────────────────────────────────────
 function CollegeSection({ player }: { player: NonNullable<ReturnType<typeof usePlayerDashboard>['player']> }) {
@@ -278,7 +207,7 @@ export default function PlayerDashboardPage() {
         {tab === 'Practice' && <PlayerPractice playerId={player.id} practice={practice} />}
         {tab === 'Strength' && showPrivate && <div className="space-y-3"><PlayerStrength teamId={teamId} playerId={player.id} own={ownPage} /></div>}
         {tab === 'Grades' && <PlayerGrades records={playerGrades} rank={ownPage ? mine.rank : null} />}
-        {tab === 'Shooting' && <div style={panel}><ShootingSection workouts={shootingWorkouts} /></div>}
+        {tab === 'Shooting' && <PlayerShooting player={player} teamId={teamId} canLog={ownPage || isCoach} />}
         {tab === 'College' && <div style={panel}><CollegeSection player={player} /></div>}
       </main>
     </div>

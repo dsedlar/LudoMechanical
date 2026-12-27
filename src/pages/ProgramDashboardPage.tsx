@@ -30,7 +30,7 @@ interface RawPractice {
   player_id: string; date: string; session_name: string; practice_level: number | null
 }
 interface RawGrade { player_name: string; grade_pct: number; import_date: string }
-interface RawShoot { workout_type: string; baylor_makes: number | null; hcm: number | null; ft_makes: number | null }
+interface RawShoot { workout_type: string; baylor_makes: number | null; hc_fg2_made: number | null; hc_fg3_made: number | null; ft_makes: number | null }
 interface RawPlayer { id: string; name: string; jersey: string; position: string | null; is_active: boolean; is_alumni: boolean }
 
 const DEF_ICONS: Record<string, string> = { Wolf: '🐺', Hawk: '🦅', Bear: '🐻' }
@@ -198,7 +198,7 @@ export default function ProgramDashboardPage() {
       const [pr, gr, sh, pl, tm] = await Promise.all([
         supabase.from('practice_stats').select('player_id,date,session_name,practice_level').or(`season.eq.${season},season.eq.${seasonLong}`).order('date'),
         supabase.from('team_grades').select('player_name,grade_pct,import_date,squad').order('import_date', { ascending: false }),
-        supabase.from('shooting_workouts').select('workout_type,baylor_makes,hcm,ft_makes'),
+        supabase.from('shooting_workouts').select('workout_type,baylor_makes,hc_fg2_made,hc_fg3_made,ft_makes'),
         supabase.from('players').select('id,name,jersey,position,is_active,is_alumni'),
         supabase.from('teams').select('state_rank').limit(1),
       ])
@@ -271,7 +271,7 @@ export default function ProgramDashboardPage() {
   const shootingMakes = useMemo(() =>
     shooting.reduce((s, w) => {
       if (w.workout_type === 'Baylor') return s + (w.baylor_makes ?? 0)
-      if (w.workout_type === 'Ludo Arc') return s + (w.hcm ?? 0)
+      if (w.workout_type === 'Ludo Arc' || w.workout_type === 'HomeCourt+') return s + (w.hc_fg2_made ?? 0) + (w.hc_fg3_made ?? 0)
       if (w.workout_type === 'Free Throws') return s + (w.ft_makes ?? 0)
       return s
     }, 0), [shooting])

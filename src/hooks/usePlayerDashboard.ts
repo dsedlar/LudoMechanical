@@ -108,7 +108,7 @@ function rowToPracticeStat(row: any): PracticeStat {
   }
 }
 
-function rowToWorkout(row: any): ShootingWorkout {
+export function rowToWorkout(row: any): ShootingWorkout {
   return {
     id: row.id, playerId: row.player_id, teamId: row.team_id ?? '', date: row.date ?? '',
     workoutType: row.workout_type, baylorMakes: row.baylor_makes,
