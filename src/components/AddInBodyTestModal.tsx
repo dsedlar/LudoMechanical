@@ -87,8 +87,8 @@ export default function AddInBodyTestModal({ teamId, players, onSaved, onClose }
       <div className="w-full sm:max-w-lg max-h-[94vh] flex flex-col rounded-t-3xl sm:rounded-2xl overflow-hidden"
            style={{ background: 'var(--bg-card)' }}>
         <div className="px-5 pt-5 pb-4 border-b flex items-center justify-between"
-             style={{ borderColor: '#0C1D34' }}>
-          <h2 className="text-lg font-black text-white">Add InBody Test</h2>
+             style={{ borderColor: 'var(--border)' }}>
+          <h2 className="text-lg font-black text-[color:var(--text)]">Add InBody Test</h2>
           <button onClick={onClose} className="text-2xl leading-none" style={{ color: 'var(--text-dim)' }}>×</button>
         </div>
 
@@ -98,8 +98,8 @@ export default function AddInBodyTestModal({ teamId, players, onSaved, onClose }
             <div className="space-y-1.5">
               <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>PLAYER</label>
               <select value={playerId} onChange={e => setPlayerId(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                      style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }}>
+                      className="w-full px-3 py-2.5 rounded-xl text-sm text-[color:var(--text)] outline-none"
+                      style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }}>
                 {players.map(p => <option key={p.id} value={p.id}>#{p.number} {p.name}</option>)}
               </select>
             </div>
@@ -163,14 +163,14 @@ export default function AddInBodyTestModal({ teamId, players, onSaved, onClose }
           <div className="space-y-1.5">
             <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>NOTES (optional)</label>
             <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2}
-                      className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none resize-none"
-                      style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
+                      className="w-full px-3 py-2.5 rounded-xl text-sm text-[color:var(--text)] outline-none resize-none"
+                      style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }} />
           </div>
 
           {error && <p className="text-sm text-center" style={{ color: '#EF4444' }}>{error}</p>}
         </div>
 
-        <div className="px-5 py-4 border-t flex gap-3" style={{ borderColor: '#0C1D34' }}>
+        <div className="px-5 py-4 border-t flex gap-3" style={{ borderColor: 'var(--border)' }}>
           <button onClick={onClose} className="flex-1 py-3 rounded-xl text-sm font-bold"
                   style={{ background: 'var(--bg-raised)', color: 'var(--text-muted)' }}>Cancel</button>
           <button onClick={handleSave} disabled={isSaving}
@@ -202,8 +202,8 @@ function NField({ label, type = 'number', value, onChange, placeholder, step }: 
       <label className="text-xs font-bold tracking-wider" style={{ color: 'var(--text-dim)' }}>{label}</label>
       <input type={type} value={value} onChange={e => onChange(e.target.value)}
              placeholder={placeholder} step={step ?? '0.1'}
-             className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-             style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34',
+             className="w-full px-3 py-2.5 rounded-xl text-sm text-[color:var(--text)] outline-none"
+             style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)',
                       colorScheme: type === 'date' ? 'dark' : undefined }} />
     </div>
   )

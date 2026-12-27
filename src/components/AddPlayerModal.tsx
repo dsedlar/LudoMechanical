@@ -74,13 +74,13 @@ export default function AddPlayerModal({ teamId, onSaved, onClose }: Props) {
            style={{ background: 'var(--bg)' }}>
         {/* Handle */}
         <div className="flex justify-center pt-3 pb-1 md:hidden">
-          <div className="w-10 h-1 rounded-full" style={{ background: '#132340' }} />
+          <div className="w-10 h-1 rounded-full" style={{ background: 'var(--border)' }} />
         </div>
 
         {/* Header */}
         <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b"
-             style={{ borderColor: '#0C1D34' }}>
-          <h2 className="font-black text-lg text-white">Add Player</h2>
+             style={{ borderColor: 'var(--border)' }}>
+          <h2 className="font-black text-lg text-[color:var(--text)]">Add Player</h2>
           <button onClick={onClose} className="text-2xl leading-none" style={{ color: 'var(--text-dim)' }}>×</button>
         </div>
 
@@ -91,15 +91,15 @@ export default function AddPlayerModal({ teamId, onSaved, onClose }: Props) {
               <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>FULL NAME *</label>
               <input value={name} onChange={e => setName(e.target.value)}
                      placeholder="e.g. Marcus Johnson"
-                     className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                     style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
+                     className="w-full px-3 py-2.5 rounded-xl text-sm text-[color:var(--text)] outline-none"
+                     style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }} />
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>JERSEY # *</label>
               <input value={number} onChange={e => setNumber(e.target.value)}
                      placeholder="0–99" type="number" min="0" max="99"
-                     className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                     style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
+                     className="w-full px-3 py-2.5 rounded-xl text-sm text-[color:var(--text)] outline-none"
+                     style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }} />
             </div>
           </div>
 
@@ -141,8 +141,8 @@ export default function AddPlayerModal({ teamId, onSaved, onClose }: Props) {
               <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>COLLEGE / NEXT LEVEL</label>
               <input value={college} onChange={e => setCollege(e.target.value)}
                      placeholder="e.g. UVA — D1"
-                     className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                     style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
+                     className="w-full px-3 py-2.5 rounded-xl text-sm text-[color:var(--text)] outline-none"
+                     style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }} />
             </div>
           )}
 
@@ -152,15 +152,15 @@ export default function AddPlayerModal({ teamId, onSaved, onClose }: Props) {
               <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>HEIGHT</label>
               <input value={height} onChange={e => setHeight(e.target.value)}
                      placeholder='e.g. 6&apos;2"'
-                     className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                     style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
+                     className="w-full px-3 py-2.5 rounded-xl text-sm text-[color:var(--text)] outline-none"
+                     style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }} />
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-semibold tracking-wider" style={{ color: 'var(--text-dim)' }}>WEIGHT (lbs)</label>
               <input value={weight} onChange={e => setWeight(e.target.value)}
                      placeholder="e.g. 185" type="number"
-                     className="w-full px-3 py-2.5 rounded-xl text-sm text-white outline-none"
-                     style={{ background: 'var(--bg-raised)', border: '1px solid #0C1D34' }} />
+                     className="w-full px-3 py-2.5 rounded-xl text-sm text-[color:var(--text)] outline-none"
+                     style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }} />
             </div>
           </div>
 
