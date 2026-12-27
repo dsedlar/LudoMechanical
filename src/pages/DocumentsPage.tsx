@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useRef } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useLibrary } from '../hooks/useLibrary'
 import FeaturedDocs from '../components/FeaturedDocs'
+import { planDateFrom } from '../lib/planDate'
 
 const C = {
   cream: '#F5F0E8', card: '#FFFFFF', brand: '#B20000', border: '#E8E3D8',
@@ -24,6 +25,7 @@ interface Doc {
   fileName?: string
   fileSize?: number
   fileMime?: string
+  planDate?: string
 }
 
 const CATS = ['All', 'Program', 'Playbook', 'Development', 'Analytics', 'Game Prep', 'Practice Plans', 'Families', 'Staff']
@@ -119,6 +121,7 @@ function UploadModal({ onSave, onClose }: {
     audience: 'Everyone', author: 'Coach Sedlar', url: '',
   })
   const [urlError, setUrlError] = useState('')
+  const [planDate, setPlanDate] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
@@ -158,6 +161,7 @@ function UploadModal({ onSave, onClose }: {
       description: form.description.trim(),
       audience: form.audience,
       author: form.author.trim() || 'Staff',
+      ...(form.category === 'Practice Plans' ? { planDate: planDate || planDateFrom(`${form.title} ${file?.name ?? ''}`) } : {}),
       ...(mode === 'url' ? { url: form.url.trim() } : {}),
     }
     setSaveError('')
@@ -308,6 +312,12 @@ function UploadModal({ onSave, onClose }: {
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>
+              {form.category === 'Practice Plans' && (
+                <>
+                  <label style={{ ...labelStyle, marginTop: 10 }}>PRACTICE DATE (SHOWS ON THE CALENDAR)</label>
+                  <input type="date" value={planDate || planDateFrom(`${form.title} ${file?.name ?? ''}`)} onChange={e => setPlanDate(e.target.value)} style={inputStyle} />
+                </>
+              )}
             </div>
             <div style={{ flex: 1 }}>
               <label style={labelStyle}>FORMAT</label>
@@ -615,6 +625,12 @@ export default function DocumentsPage() {
                     <span style={{ fontSize: 10, color: C.muted }}>· {doc.date}</span>
                   </div>
 
+                  {canManage && doc.category === 'Practice Plans' && (
+                    <input type="date" value={doc.planDate ?? ''} aria-label={`Practice date for ${doc.title}`}
+                      onClick={e => e.stopPropagation()}
+                      onChange={e => library.setPlanDate(allDocs.find(d => d.id === doc.id)!, e.target.value)}
+                      style={{ marginTop: 6, marginBottom: 14, fontSize: 11, border: `1px solid ${C.border}`, borderRadius: 3, padding: '2px 6px', color: C.text, alignSelf: 'flex-start' }} />
+                  )}
                   {canManage && (
                     <button
                       onClick={e => {

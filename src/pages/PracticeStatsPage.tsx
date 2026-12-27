@@ -1,9 +1,10 @@
 import HexShotChart from '../components/ludolytics/HexShotChart'
 import { ZONE_BENCHMARK, type PlayerZone } from '../lib/ludolytics/court'
 import type { SeasonResult, Shot } from '../lib/ludolytics/seasonData'
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
+import { useLibrary } from '../hooks/useLibrary'
 import { useTeamPractice, PRACTICE_LEVEL_INFO } from '../hooks/useTeamPractice'
 import AddPracticeSessionModal from '../components/AddPracticeSessionModal'
 import type { PracticeSession, PracticeStat, Player } from '../types'
@@ -137,75 +138,13 @@ function ShootingBreakdown({ season }: { season: SeasonResult }) {
   )
 }
 
-// ─── Shared IDB helpers (mirror of DocumentsPage) ────────────────────────────
-const _IDB_NAME  = 'ludo_docs_db'
-const _IDB_STORE = 'files'
-const _LS_KEY    = 'ludo_uploaded_docs'
-
-function _openIDB(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(_IDB_NAME, 1)
-    req.onupgradeneeded = () => req.result.createObjectStore(_IDB_STORE)
-    req.onsuccess = () => resolve(req.result)
-    req.onerror   = () => reject(req.error)
-  })
-}
-
-async function _getFileFromIDB(id: string): Promise<{ buffer: ArrayBuffer; type: string; name: string } | null> {
-  const db = await _openIDB()
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(_IDB_STORE, 'readonly')
-    const req = tx.objectStore(_IDB_STORE).get(id)
-    req.onsuccess = () => resolve(req.result ?? null)
-    req.onerror   = () => reject(req.error)
-  })
-}
-
-interface UploadedDoc {
-  id: number | string
-  category: string
-  title: string
-  description: string
-  date: string
-  author: string
-  format: string
-  url?: string
-  hasLocalFile?: boolean
-  fileName?: string
-}
-
-async function _openDoc(doc: UploadedDoc) {
-  if (doc.hasLocalFile) {
-    try {
-      const stored = await _getFileFromIDB(String(doc.id))
-      if (stored) {
-        const blob = new Blob([stored.buffer], { type: stored.type || 'application/octet-stream' })
-        const url  = URL.createObjectURL(blob)
-        window.open(url, '_blank')
-        setTimeout(() => URL.revokeObjectURL(url), 60000)
-      }
-    } catch (e) { console.error('Could not open practice plan', e) }
-  } else if (doc.url) {
-    window.open(doc.url, '_blank', 'noopener,noreferrer')
-  }
-}
-
 // ─── Practice Plans panel ─────────────────────────────────────────────────────
 function PracticePlanToday() {
-  const [plans, setPlans] = useState<UploadedDoc[]>([])
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(_LS_KEY)
-      if (raw) {
-        const all: UploadedDoc[] = JSON.parse(raw)
-        const pp = all.filter(d => d.category === 'Practice Plans')
-        // most recent first
-        pp.sort((a, b) => String(b.id).localeCompare(String(a.id)))
-        setPlans(pp)
-      }
-    } catch { /* localStorage unavailable */ }
-  }, [])
+  const { currentUser } = useAuth()
+  const { docs, open } = useLibrary(currentUser?.teamId ?? '')
+  // latest practice date first
+  const plans = docs.filter(d => d.category === 'Practice Plans')
+    .sort((a, b) => (b.planDate ?? '').localeCompare(a.planDate ?? ''))
 
   if (plans.length === 0) {
     return (
@@ -240,7 +179,7 @@ function PracticePlanToday() {
             )}
           </div>
           <button
-            onClick={() => _openDoc(newest)}
+            onClick={() => open(newest)}
             style={{
               fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, letterSpacing: '0.08em',
               textTransform: 'uppercase', border: `1px solid ${C.brand}`, color: C.brand,
@@ -260,7 +199,7 @@ function PracticePlanToday() {
             <div key={String(doc.id)}
               style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                        background: C.phaseBg, borderRadius: 4, padding: '8px 12px', cursor: 'pointer' }}
-              onClick={() => _openDoc(doc)}
+              onClick={() => open(doc)}
             >
               <div>
                 <div style={{ fontFamily: HDG_FONT, fontSize: 11, fontWeight: 700, color: C.text, textTransform: 'uppercase' }}>{doc.title}</div>

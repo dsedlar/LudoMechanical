@@ -1,3 +1,6 @@
+import { supabase } from '../lib/supabase'
+import { useAuth } from '../context/AuthContext'
+import { useLibrary, type LibraryDoc } from '../hooks/useLibrary'
 import { useState, useMemo, useEffect } from 'react'
 import {
   useGCalendar, buildMonthGrid, filterDayEvents, getDayType,
@@ -331,7 +334,7 @@ function TabBtn({ label, active, onClick }: { label: string; active: boolean; on
 
 // ── Sidebar helpers ────────────────────────────────────────────────────────
 
-function computeSeasonStats(events: GCalEvent[], todayStr: string) {
+function computeSeasonStats(events: GCalEvent[], todayStr: string, liftDates: string[]) {
   const firstPractice = events
     .filter(e => e.type === 'Varsity Practice' || e.type === 'JV Practice')
     .map(e => e.date).sort()[0]
@@ -341,7 +344,8 @@ function computeSeasonStats(events: GCalEvent[], todayStr: string) {
 
   const practices    = pastEvents.filter(e => e.type === 'Varsity Practice').length
   const games        = pastEvents.filter(e => e.type === 'Game' && /varsity/i.test(e.team)).length
-  const liftSessions = pastEvents.filter(e => /lift|strength/i.test(e.summary)).length
+  // Team workouts logged in TeamBuildr; the calendar lists only a few of them
+  const liftSessions = liftDates.filter(d => d >= (firstPractice ?? '2026-11-09') && d <= todayStr).length
   const huddles      = pastEvents.filter(e => /huddle/i.test(e.summary)).length
   const redDays      = pastEvents.filter(e => e.type === 'RPE Day' && /red/i.test(e.summary)).length
   const yellowDays   = pastEvents.filter(e => e.type === 'RPE Day' && /yellow/i.test(e.summary)).length
@@ -351,7 +355,8 @@ function computeSeasonStats(events: GCalEvent[], todayStr: string) {
     ? Math.floor((new Date(todayStr).getTime() - new Date(firstPractice).getTime()) / 86400000) + 1
     : 0
 
-  const visaa = events.find(e => /visaa/i.test(e.summary) && e.date > todayStr)
+  const visaa = events.filter(e => /visaa/i.test(e.summary) && e.date > todayStr)
+    .sort((a, b) => a.date.localeCompare(b.date))[0]
   const daysUntilVisaa = visaa
     ? Math.ceil((new Date(visaa.date).getTime() - new Date(todayStr).getTime()) / 86400000)
     : null
@@ -484,11 +489,33 @@ function UpcomingGames({ events, todayStr, onSelect }: {
   )
 }
 
+function PlanChip({ plan, onOpen }: { plan: LibraryDoc; onOpen: (doc: LibraryDoc) => void }) {
+  return (
+    <button onClick={e => { e.stopPropagation(); onOpen(plan) }} title={plan.title}
+      style={{ background: C.card, border: `1px solid ${C.brand}`, color: C.brand, borderRadius: 2, padding: '1px 4px', fontFamily: HDG_FONT, fontSize: 9, fontWeight: 700, cursor: 'pointer', textAlign: 'left', width: 'fit-content' }}>
+      PRACTICE PLAN ↗
+    </button>
+  )
+}
+
 // ── Main component ─────────────────────────────────────────────────────────
 
 export default function CalendarPage() {
   const { events, isLoading, error, fetchedAt, reload } = useGCalendar()
-  const [viewMode,    setViewMode]    = useState<'MONTH' | 'LIST'>('MONTH')
+  // A phone is too narrow for seven columns, so it opens on the list
+  const [viewMode,    setViewMode]    = useState<'MONTH' | 'LIST'>(() => (window.innerWidth < 700 ? 'LIST' : 'MONTH'))
+  const [showPast,    setShowPast]    = useState(false)
+  const [liftDates,   setLiftDates]   = useState<string[]>([])
+  useEffect(() => {
+    supabase.rpc('team_lift_dates').then(({ data }) => setLiftDates((data ?? []) as string[]))
+  }, [])
+  const { currentUser } = useAuth()
+  const library = useLibrary(currentUser?.teamId ?? '')
+  const plansByDate = useMemo(() => {
+    const map = new Map<string, LibraryDoc[]>()
+    for (const d of library.docs) if (d.planDate) map.set(d.planDate, [...(map.get(d.planDate) ?? []), d])
+    return map
+  }, [library.docs])
   const [teamFilter,  setTeamFilter]  = useState<TeamFilter>('ALL')
   const [selectedEv,  setSelectedEv]  = useState<GCalEvent | null>(null)
   const [expandedDay, setExpandedDay] = useState<{ date: string; events: GCalEvent[] } | null>(null)
@@ -516,7 +543,7 @@ export default function CalendarPage() {
   }
 
   const cells  = useMemo(() => buildMonthGrid(viewYear, viewMonth, events), [viewYear, viewMonth, events])
-  const stats  = useMemo(() => computeSeasonStats(events, todayStr), [events, todayStr])
+  const stats  = useMemo(() => computeSeasonStats(events, todayStr, liftDates), [events, todayStr, liftDates])
   const nextUp = useMemo(() => computeNextUp(events, todayStr), [events, todayStr])
 
   const totalRPE  = stats.redDays + stats.yellowDays + stats.greenDays
@@ -570,7 +597,7 @@ export default function CalendarPage() {
       )}
 
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '12px 0 8px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8, padding: '12px 0 8px' }}>
         <div>
           <p style={{ fontFamily: HDG_FONT, fontSize: 10, color: C.muted, letterSpacing: '0.15em', textTransform: 'uppercase', margin: '0 0 2px' }}>
             {stats.daysInSeason > 0 ? `DAY ${stats.daysInSeason} OF THE SEASON` : 'VES BASKETBALL'}
@@ -593,13 +620,13 @@ export default function CalendarPage() {
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+      <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
 
         {/* Left column: calendar card + upcoming games */}
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ flex: '999 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: 16 }}>
           {/* Nav + filter */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <button onClick={prevMonth} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: C.brand, fontSize: 18, lineHeight: 1, padding: '0 4px', fontWeight: 700 }}>‹</button>
               <span style={{ fontFamily: HDG_FONT, fontSize: 20, fontWeight: 700, color: C.text }}>
@@ -615,7 +642,7 @@ export default function CalendarPage() {
           </div>
 
           {viewMode === 'MONTH' ? (
-            <>
+            <div style={{ overflowX: 'auto' }}><div style={{ minWidth: 560 }}>
               {/* Weekday headers */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', borderBottom: `1px solid ${C.border}` }}>
                 {WEEKDAYS.map(d => (
@@ -647,6 +674,7 @@ export default function CalendarPage() {
                           <DayTypeBadge dt={day.dayType} />
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                          {plansByDate.get(day.date)?.map(plan => <PlanChip key={plan.id} plan={plan} onOpen={library.open} />)}
                           {visible.slice(0, 4).map((ev, i) => (
                             <EventChip key={i} ev={ev} col={col} onSelect={setSelectedEv} />
                           ))}
@@ -680,11 +708,14 @@ export default function CalendarPage() {
                   </div>
                 ))}
               </div>
-            </>
+            </div></div>
           ) : (
             /* List view */
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {listDays.map(({ date, dayType, events: dayEvs }) => {
+              <button onClick={() => setShowPast(v => !v)} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: C.brand, fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700 }}>
+                {showPast ? 'HIDE EARLIER DAYS' : 'SHOW EARLIER DAYS'}
+              </button>
+              {listDays.filter(d => showPast || d.date >= todayStr).map(({ date, dayType, events: dayEvs }) => {
                 const d = new Date(date + 'T12:00:00')
                 const isToday = date === todayStr
                 const mon = MONTH_NAMES[d.getMonth()].slice(0, 3)
@@ -696,6 +727,7 @@ export default function CalendarPage() {
                       {isToday && <span style={{ fontSize: 9, color: '#D97706', fontFamily: HDG_FONT, fontWeight: 700 }}>TODAY</span>}
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap' as const, gap: 4 }}>
+                      {plansByDate.get(date)?.map(plan => <PlanChip key={plan.id} plan={plan} onOpen={library.open} />)}
                       {dayEvs.map((ev, i) => <EventChip key={i} ev={ev} onSelect={setSelectedEv} />)}
                     </div>
                   </div>
@@ -710,7 +742,7 @@ export default function CalendarPage() {
         </div>{/* end left column wrapper */}
 
         {/* Sidebar */}
-        <div style={{ width: 280, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ flex: '1 1 280px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
 
           {/* Action buttons */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

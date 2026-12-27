@@ -17,6 +17,7 @@ export interface LibraryDoc {
   fileName?: string
   fileSize?: number
   featured?: CardSlot
+  planDate?: string // the practice a plan belongs to
 }
 
 /** Team documents shared through the database; the database decides who sees what. */
@@ -34,6 +35,7 @@ export function useLibrary(teamId: string) {
       url: d.url || undefined, filePath: d.file_path ?? undefined,
       fileName: d.file_path?.split('/').at(-1), fileSize: d.file_size ?? undefined,
       featured: d.featured ?? undefined,
+      planDate: d.plan_date ?? undefined,
     })))
   }, [])
 
@@ -51,7 +53,7 @@ export function useLibrary(teamId: string) {
     const { error } = await supabase.from('team_documents').insert({
       id, team_id: teamId, title: doc.title, description: doc.description, category: doc.category,
       format: doc.format, author: doc.author, audience: [doc.audience],
-      type: file ? 'file' : 'link', url: file ? '' : doc.url, file_path: filePath, file_size: file?.size ?? null,
+      type: file ? 'file' : 'link', url: file ? '' : doc.url, file_path: filePath, file_size: file?.size ?? null, plan_date: doc.planDate || null,
     })
     if (error) {
       if (filePath) await supabase.storage.from('documents').remove([filePath])
@@ -74,6 +76,12 @@ export function useLibrary(teamId: string) {
   async function rename(doc: LibraryDoc, title: string) {
     const { data, error } = await supabase.from('team_documents').update({ title }).eq('id', doc.id).select('id')
     if (error || !data?.length) setError(error?.message ?? 'You do not have permission to rename this')
+    await load()
+  }
+
+  async function setPlanDate(doc: LibraryDoc, date: string) {
+    const { error } = await supabase.from('team_documents').update({ plan_date: date || null }).eq('id', doc.id)
+    if (error) setError(error.message)
     await load()
   }
 
@@ -101,5 +109,5 @@ export function useLibrary(teamId: string) {
     else window.location.href = data.signedUrl
   }
 
-  return { docs, error, add, remove, open, feature, rename }
+  return { docs, error, add, remove, open, feature, rename, setPlanDate }
 }
