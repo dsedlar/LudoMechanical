@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
 import { useTeamGrades, type GradeRecord } from '../hooks/useTeamGrades'
 import { parseGradebook, dateFromFileName, nameKey, type Gradebook, type Squad, START_AVERAGE, PLAY_AVERAGE } from '../lib/gradebook'
+import GradeDetail from '../components/GradeDetail'
 
 const C = {
   cream: '#F5F0E8', card: '#FFFFFF', brand: '#B20000', border: '#E8E3D8',
@@ -44,7 +45,26 @@ function Status({ pct }: { pct: number }) {
   return <span style={{ ...style, borderRadius: 3, padding: '2px 8px', fontSize: 10, fontFamily: HDG_FONT }}>{pct < PLAY ? 'Ineligible' : 'Play only'}</span>
 }
 
+const NEAR = 2 // points above a cutoff that still count as close
+const DROP = 3 // fall since the last check worth a look
+
+/** Why a player needs attention, worst first; empty when they do not. */
+function concerns(r: GradeRecord, before: number | undefined) {
+  const list: { text: string; level: number }[] = []
+  if (r.gradePct < PLAY) list.push({ text: `Ineligible at ${r.gradePct.toFixed(1)}`, level: 3 })
+  else if (r.gradePct < START) list.push({ text: `Cannot start at ${r.gradePct.toFixed(1)}`, level: 2 })
+  else if (r.gradePct < START + NEAR) list.push({ text: `Close to ${START}: ${r.gradePct.toFixed(1)}`, level: 1 })
+  for (const c of r.courses.filter(c => c.grade < PLAY)) list.push({ text: `${c.course} at ${c.grade}`, level: 2 })
+  if (before !== undefined && before - r.gradePct >= DROP) list.push({ text: `Down ${(before - r.gradePct).toFixed(1)} since last check`, level: 1 })
+  return list.sort((a, b) => b.level - a.level)
+}
+
 type SortKey = 'name' | 'average' | 'gpa'
+
+const nameButton: React.CSSProperties = {
+  background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 'inherit', fontFamily: 'inherit',
+  fontWeight: 700, color: C.text, textDecoration: 'underline', textDecorationColor: C.border, textUnderlineOffset: 3,
+}
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
 
@@ -95,6 +115,7 @@ export default function GradesPage() {
   const [pending, setPending] = useState<{ book: Gradebook; fileName: string; date: string; choices: Record<string, GradeRecord['squad']> } | null>(null)
   const [message, setMessage] = useState('')
   const [saving, setSaving]   = useState(false)
+  const [open, setOpen]       = useState<string | null>(null) // name of the person whose detail is showing
   const [sort, setSort]       = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'average', dir: 1 })
 
   // Clicking the current column reverses it; numbers start highest first
@@ -158,6 +179,12 @@ export default function GradesPage() {
       courses: [...courseCounts].sort((a, b) => b[1] - a[1]).slice(0, 5),
     }
   }, [records])
+
+  const watch = view.latest.filter(isPlayer)
+    .map(r => ({ r, why: concerns(r, view.previous.get(nameKey(r.playerName))) }))
+    .filter(x => x.why.length > 0)
+    .sort((a, b) => b.why[0].level - a.why[0].level || a.r.gradePct - b.r.gradePct)
+  const history = open ? records.filter(r => nameKey(r.playerName) === open) : []
 
   const total = counts(view.latest)
   const average = view.latest.length ? view.latest.reduce((a, r) => a + r.gradePct, 0) / view.latest.length : null
@@ -255,6 +282,24 @@ export default function GradesPage() {
             ))}
           </div>
 
+          <div style={{ ...cardStyle, marginBottom: 16 }}>
+            <div style={titleStyle}>Watch list</div>
+            {watch.length === 0 && (
+              <p style={{ fontSize: 12, color: C.sub, margin: 0 }}>
+                No one is below {START + NEAR}, has a course below {PLAY}, or dropped {DROP} points or more.
+              </p>
+            )}
+            {watch.map(({ r, why }) => (
+              <div key={r.id} style={{ display: 'flex', gap: 12, alignItems: 'baseline', flexWrap: 'wrap', padding: '6px 0', borderTop: `1px solid ${C.border}` }}>
+                <button onClick={() => setOpen(nameKey(r.playerName))} style={{ ...nameButton, minWidth: 160, textAlign: 'left' }}>{r.playerName}</button>
+                <span style={{ fontSize: 11, color: C.muted, minWidth: 50 }}>{r.squad}</span>
+                {why.map(w => (
+                  <span key={w.text} style={{ fontSize: 12, fontWeight: w.level > 1 ? 700 : 400, color: w.level > 1 ? C.brand : C.amber }}>{w.text}</span>
+                ))}
+              </div>
+            ))}
+          </div>
+
           <div style={{ display: 'flex', gap: 16, alignItems: 'stretch', marginBottom: 20, flexWrap: 'wrap' }}>
             <div style={{ ...cardStyle, flex: '2 1 360px' }}>
               <div style={titleStyle}>Eligibility by grade check</div>
@@ -335,7 +380,14 @@ export default function GradesPage() {
                       const low = [...r.courses].sort((a, b) => a.grade - b.grade)[0]
                       return (
                         <tr key={r.id}>
-                          <td style={{ ...cell, color: C.text, fontWeight: 700 }}>{r.playerName}</td>
+                          <td style={cell}>
+                            <button onClick={() => setOpen(nameKey(r.playerName))} style={nameButton}>{r.playerName}</button>
+                            {r.courses.some(c => c.grade < PLAY) && (
+                              <span style={{ marginLeft: 8, border: `1px solid ${C.brand}`, color: C.brand, borderRadius: 3, padding: '1px 6px', fontSize: 9, fontFamily: HDG_FONT, whiteSpace: 'nowrap' }}>
+                                COURSE BELOW {PLAY}
+                              </span>
+                            )}
+                          </td>
                           {squad !== 'Manager' && <td style={cell}><Status pct={r.gradePct} /></td>}
                           <td style={{ ...cell, fontFamily: NUM_FONT, fontSize: 15, fontWeight: 700, color: C.text }}>{r.gradePct.toFixed(1)}</td>
                           <td style={cell}>{r.gpa.toFixed(1)}</td>
@@ -355,6 +407,8 @@ export default function GradesPage() {
           })}
         </>
       )}
+
+      {history.length > 0 && <GradeDetail history={history} onClose={() => setOpen(null)} />}
 
       <div style={{ paddingTop: 12, fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.1em' }}>
         NON-NEGOTIABLE · {PLAY}+ TO PLAY · {START}+ TO START · STAFF VIEW ONLY
