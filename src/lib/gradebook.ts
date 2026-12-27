@@ -95,3 +95,6 @@ export function parseGradebook(text: string): Gradebook {
   }
   return out
 }
+
+export const START_AVERAGE = 75 // average needed to start
+export const PLAY_AVERAGE  = 70 // average needed to play

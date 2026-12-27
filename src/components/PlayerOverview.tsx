@@ -17,7 +17,7 @@ const title: React.CSSProperties = { fontFamily: HDG, fontSize: 16, fontWeight: 
 const small: React.CSSProperties = { fontSize: 11, color: C.sub }
 
 // Elite starts at the program target; the lower steps are still to be confirmed
-const RANGES = [
+export const RANGES = [
   { key: 'pps', label: 'PPS',  steps: [0.7, 1.1, 1.3, 1.5, 1.7, 1.9],   target: 1.7,  show: (v: number) => v.toFixed(2) },
   { key: 'ts',  label: 'TS%',  steps: [0.35, 0.5, 0.55, 0.6, 0.65, 0.8], target: 0.65, show: (v: number) => `${Math.round(v * 100)}%` },
   { key: 'ato', label: 'A/TO', steps: [0, 1.0, 1.5, 1.75, 2.0, 3.0],     target: 2.0,  show: (v: number) => v.toFixed(1) },

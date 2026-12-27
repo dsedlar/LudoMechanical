@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
 import { useTeamGrades, type GradeRecord } from '../hooks/useTeamGrades'
-import { parseGradebook, dateFromFileName, nameKey, type Gradebook, type Squad } from '../lib/gradebook'
+import { parseGradebook, dateFromFileName, nameKey, type Gradebook, type Squad, START_AVERAGE, PLAY_AVERAGE } from '../lib/gradebook'
 
 const C = {
   cream: '#F5F0E8', card: '#FFFFFF', brand: '#B20000', border: '#E8E3D8',
@@ -13,8 +13,8 @@ const HDG_FONT = "'Oswald', sans-serif"
 const SQUADS: Squad[] = ['Varsity', 'JV']
 const CHOICES: GradeRecord['squad'][] = [...SQUADS, 'Manager']
 
-const START = 75 // average needed to start
-const PLAY  = 70 // average needed to play
+const START = START_AVERAGE
+const PLAY  = PLAY_AVERAGE
 
 const cardStyle = { background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '16px 20px' }
 const titleStyle = { fontFamily: HDG_FONT, fontSize: 15, fontWeight: 700, color: C.brand, textTransform: 'uppercase' as const, letterSpacing: '0.05em', marginBottom: 10 }
