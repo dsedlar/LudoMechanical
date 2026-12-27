@@ -3,10 +3,11 @@ import { useParams, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { usePlayerDashboard } from '../hooks/usePlayerDashboard'
 import PlayerGames from '../components/PlayerGames'
-import { useTeamGrades, useMyGrades, type GradeRecord } from '../hooks/useTeamGrades'
+import { useTeamGrades, useMyGrades } from '../hooks/useTeamGrades'
 import { nameKey } from '../lib/gradebook'
 import { usePlayerRole } from '../components/usePlayerRole'
 import PlayerStrength from '../components/PlayerStrength'
+import PlayerGrades from '../components/PlayerGrades'
 import PlayerOverview from '../components/PlayerOverview'
 import PlayerPractice from '../components/PlayerPractice'
 import { isStaff } from '../types'
@@ -32,57 +33,6 @@ function workoutMakesAttempts(w: ShootingWorkout): { makes: number; attempts: nu
     makes:    (w.hcFg2Made ?? 0) + (w.hcFg3Made ?? 0),
     attempts: (w.hcFg2Att  ?? 0) + (w.hcFg3Att  ?? 0),
   }
-}
-
-// ─── Grades Section ─────────────────────────────────────────────
-function GradesSection({ records, rank }: { records: GradeRecord[]; rank?: { rank: number; total: number } | null }) {
-  if (records.length === 0) return (
-    <p className="px-4 py-6 text-sm text-center" style={{ color: 'var(--text-dim)' }}>No grades uploaded for this player</p>
-  )
-  const latest = records[records.length - 1]
-  const status = latest.gradePct >= 75 ? { label: 'Start-eligible', color: '#10B981' }
-               : latest.gradePct >= 70 ? { label: 'Play only', color: '#D97706' }
-               : { label: 'Ineligible', color: '#EF4444' }
-  const tiles = [
-    { label: 'Average', value: latest.gradePct.toFixed(1), color: 'var(--text)' },
-    { label: 'GPA',     value: latest.gpa.toFixed(1),      color: 'var(--text)' },
-    { label: 'Status',  value: status.label,               color: status.color },
-    ...(rank ? [{ label: 'Varsity rank', value: `${rank.rank} of ${rank.total}`, color: 'var(--text)' }] : []),
-  ]
-  return (
-    <div className="p-4 space-y-3">
-      <p className="text-xs" style={{ color: 'var(--text-dim)' }}>Grade check {fmtDate(latest.importDate + 'T12:00:00')}</p>
-      <div className={`grid gap-2 ${rank ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
-        {tiles.map(t => (
-          <div key={t.label} className="rounded p-3 flex flex-col items-center" style={{ background: 'var(--bg-raised)' }}>
-            <span className="text-xl font-black text-center" style={{ color: t.color, fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>{t.value}</span>
-            <span className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-dim)' }}>{t.label}</span>
-          </div>
-        ))}
-      </div>
-      {latest.courses.length > 0 && (
-        <div>
-          {[...latest.courses].sort((a, b) => a.grade - b.grade).map(c => (
-            <div key={c.course} className="flex justify-between gap-3 py-1.5 border-b text-sm" style={{ borderColor: 'var(--border)' }}>
-              <span style={{ color: 'var(--text)' }}>{c.course}</span>
-              <span className="font-bold" style={{ color: c.grade < 70 ? '#EF4444' : c.grade < 75 ? '#D97706' : 'var(--text)' }}>{c.grade}</span>
-            </div>
-          ))}
-        </div>
-      )}
-      {records.length > 1 && (
-        <div>
-          <p className="text-xs font-bold tracking-widest mb-1" style={{ color: 'var(--text-dim)' }}>EARLIER CHECKS</p>
-          {records.slice(0, -1).reverse().slice(0, 6).map(r => (
-            <div key={r.id} className="flex justify-between text-xs py-1" style={{ color: 'var(--text-muted)' }}>
-              <span>{fmtDate(r.importDate + 'T12:00:00')}</span>
-              <span>Average {r.gradePct.toFixed(1)} · GPA {r.gpa.toFixed(1)}</span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
 }
 
 // ─── Shooting Section ─────────────────────────────────────────────────────────
@@ -327,7 +277,7 @@ export default function PlayerDashboardPage() {
         )}
         {tab === 'Practice' && <PlayerPractice playerId={player.id} practice={practice} />}
         {tab === 'Strength' && showPrivate && <div className="space-y-3"><PlayerStrength teamId={teamId} playerId={player.id} own={ownPage} /></div>}
-        {tab === 'Grades' && <div style={panel}><GradesSection records={playerGrades} rank={ownPage ? mine.rank : null} /></div>}
+        {tab === 'Grades' && <PlayerGrades records={playerGrades} rank={ownPage ? mine.rank : null} />}
         {tab === 'Shooting' && <div style={panel}><ShootingSection workouts={shootingWorkouts} /></div>}
         {tab === 'College' && <div style={panel}><CollegeSection player={player} /></div>}
       </main>

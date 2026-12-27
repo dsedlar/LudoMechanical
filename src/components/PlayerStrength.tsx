@@ -33,7 +33,7 @@ function rate(v: number, team: number | undefined, low?: boolean) {
 }
 
 /** Against the previous result: green arrow for better, red for worse, grey line for no change. */
-function Arrow({ now, before, low, neutral }: { now: number; before: number | undefined; low?: boolean; neutral?: boolean }) {
+export function Arrow({ now, before, low, neutral }: { now: number; before: number | undefined; low?: boolean; neutral?: boolean }) {
   if (before == null || Math.abs(now - before) <= Math.abs(before) * 0.005) {
     return <span title={before == null ? 'Only one result' : 'No change'} style={{ display: 'inline-block', width: 12, height: 3, background: C.muted, borderRadius: 2 }} />
   }
@@ -41,7 +41,7 @@ function Arrow({ now, before, low, neutral }: { now: number; before: number | un
   return <span title={`Before: ${before}`} style={{ fontSize: 13, color: neutral ? C.muted : up !== !!low ? RATING.good : RATING.off }}>{up ? '▲' : '▼'}</span>
 }
 
-function Tile({ label, value, color, arrow, note }: { label: string; value: string; color?: string; arrow?: React.ReactNode; note?: string }) {
+export function Tile({ label, value, color, arrow, note }: { label: string; value: string; color?: string; arrow?: React.ReactNode; note?: string }) {
   return (
     <div style={{ ...card, padding: '10px 12px' }}>
       <div style={{ fontSize: 9, letterSpacing: '0.12em', textTransform: 'uppercase', color: C.sub }}>{label}</div>
@@ -54,15 +54,15 @@ function Tile({ label, value, color, arrow, note }: { label: string; value: stri
   )
 }
 
-const tiles: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: 8 }
+export const tiles: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: 8 }
 const cell: React.CSSProperties = { padding: '7px 9px', textAlign: 'right', whiteSpace: 'nowrap' }
 const head: React.CSSProperties = { ...cell, fontSize: 9, letterSpacing: '0.08em', color: C.sub, borderBottom: `1px solid ${C.brand}`, textTransform: 'uppercase' }
-const pill = (on: boolean): React.CSSProperties => ({
+export const pill = (on: boolean): React.CSSProperties => ({
   fontFamily: HDG, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', padding: '6px 10px', cursor: 'pointer',
   border: `1px solid ${on ? C.deep : C.border}`, background: on ? C.deep : C.card, color: on ? '#fff' : C.sub, borderRadius: 3,
 })
 
-function Table({ heads, rows }: { heads: string[]; rows: React.ReactNode[][] }) {
+export function Table({ heads, rows }: { heads: string[]; rows: React.ReactNode[][] }) {
   return (
     <div style={{ overflowX: 'auto' }}>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
