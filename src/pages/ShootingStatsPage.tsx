@@ -392,6 +392,9 @@ export default function ShootingStatsPage() {
   const canStaff = currentUser ? isStaff(currentUser.role) : false
   const myId     = currentUser?.linkedPlayerId
 
+  // Staff log for anyone; a player logs only their own
+  const canLog = canStaff || !!myId
+
   // Players only see their own workouts
   const filterPid = canStaff ? undefined : myId
 
@@ -424,15 +427,17 @@ export default function ShootingStatsPage() {
             {workouts.length} workouts logged
           </p>
         </div>
-        <button onClick={() => setShowLog(true)}
-                className="px-4 py-2 rounded text-sm font-semibold text-white"
-                style={{ background: '#8B5CF6' }}>
-          + Log Workout
-        </button>
+        {canLog && (
+          <button onClick={() => setShowLog(true)}
+                  className="px-4 py-2 rounded text-sm font-semibold text-white"
+                  style={{ background: '#8B5CF6' }}>
+            + Log Workout
+          </button>
+        )}
       </div>
 
       {workouts.length === 0 ? (
-        <EmptyState onLog={() => setShowLog(true)} />
+        <EmptyState onLog={canLog ? () => setShowLog(true) : undefined} />
       ) : (
         <>
           {canStaff && <TeamOverviewCard workouts={workouts} summaries={summaries} />}
@@ -488,7 +493,7 @@ export default function ShootingStatsPage() {
       {showLog && (
         <LogShootingModal
           teamId={teamId}
-          players={[...players.values()].filter(p => p.isActive).sort((a, b) => Number(a.number) - Number(b.number))}
+          players={[...players.values()].filter(p => canStaff ? p.isActive : p.id === myId).sort((a, b) => Number(a.number) - Number(b.number))}
           defaultPlayerId={myId}
           onSaved={() => { setShowLog(false); reload() }}
           onClose={() => setShowLog(false)}
@@ -498,16 +503,18 @@ export default function ShootingStatsPage() {
   )
 }
 
-function EmptyState({ onLog }: { onLog: () => void }) {
+function EmptyState({ onLog }: { onLog?: () => void }) {
   return (
     <div className="flex flex-col items-center justify-center py-24 gap-4">
       <span className="text-5xl" style={{ color: '#132340' }}>🎯</span>
       <p className="text-lg font-bold text-white">No shooting workouts yet</p>
       <p className="text-sm" style={{ color: 'var(--text-dim)' }}>Log a Baylor drill, free throws, or Ludo Arc session</p>
-      <button onClick={onLog} className="mt-2 px-5 py-2.5 rounded text-sm font-bold text-white"
-              style={{ background: '#8B5CF6' }}>
-        + Log Workout
-      </button>
+      {onLog && (
+        <button onClick={onLog} className="mt-2 px-5 py-2.5 rounded text-sm font-bold text-white"
+                style={{ background: '#8B5CF6' }}>
+          + Log Workout
+        </button>
+      )}
     </div>
   )
 }

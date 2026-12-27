@@ -209,9 +209,6 @@ function ThreadSheet({ msg, currentUser, onClose }: {
         author_role: reply.authorRole,
         body:        reply.body,
       })
-      await supabase.from('team_messages').update({
-        reply_count: (msg.replyCount ?? 0) + 1,
-      }).eq('id', msg.id)
     } catch {
       setReplyText(body)
     } finally {

@@ -12,6 +12,8 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null)
 
+const VES_TEAM_ID = '64de0697-9ae0-4a3d-be61-bf32057c90ab'
+
 async function fetchProfile(userId: string): Promise<AppUser | null> {
   const { data, error } = await supabase
     .from('profiles')
@@ -26,7 +28,8 @@ async function fetchProfile(userId: string): Promise<AppUser | null> {
     email:           data.email ?? '',
     displayName:     data.display_name ?? '',
     role:            data.role,
-    teamId:          data.team_id ?? '',
+    // Players and managers are not on the team record, but their pages still load by team
+    teamId:          data.team_id || (data.role === 'player' || data.role === 'manager' ? VES_TEAM_ID : ''),
     // The practice app's Users screen stores the link in player_id
     linkedPlayerId:  data.linked_player_id ?? data.player_id ?? undefined,
     profilePhotoURL: data.profile_photo_url ?? undefined,
