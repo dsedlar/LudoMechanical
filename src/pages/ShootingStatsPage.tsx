@@ -72,7 +72,7 @@ function TeamOverviewCard({ workouts, summaries }: {
       {/* Row 1: FT% · 3FG% · Overall% · Avg Baylor */}
       <div className="grid grid-cols-4 gap-0 border-b" style={{ borderColor: '#0C1D34' }}>
         {[
-          { label: 'FT%',      value: ftA  > 0 ? pct(ftM  / ftA)  : '—', sub: `${ftM}/${ftA}`,     color: ftA  > 0 ? (ftM/ftA  >= 0.75 ? '#34D399' : ftM/ftA  >= 0.65 ? '#F59E0B' : '#EF4444') : '#132340' },
+          { label: 'FT%',      value: ftA  > 0 ? pct(ftM  / ftA)  : '—', sub: `${ftM}/${ftA}`,     color: ftA  > 0 ? (ftM/ftA  >= 0.8 ? '#34D399' : ftM/ftA  >= 0.68 ? '#F59E0B' : '#EF4444') : '#132340' },
           { label: '3FG%',     value: fg3A > 0 ? pct(fg3M / fg3A) : '—', sub: `${fg3M}/${fg3A}`,   color: fg3A > 0 ? (fg3M/fg3A >= 0.35 ? '#34D399' : fg3M/fg3A >= 0.27 ? '#F59E0B' : '#EF4444') : '#132340' },
           { label: 'OVERALL%', value: totalAtt > 0 ? pct(totalMade / totalAtt) : '—', sub: `${totalMade}/${totalAtt}`, color: 'var(--text-muted)' },
           { label: 'AVG BAY',  value: avgBaylor != null ? avgBaylor.toFixed(1) : '—', sub: 'makes/sess', color: avgBaylor != null ? (avgBaylor >= 60 ? '#34D399' : avgBaylor >= 45 ? '#F59E0B' : '#EF4444') : '#132340' },
@@ -125,7 +125,7 @@ function WorkoutRow({ workout, playerName, onClick }: {
       const target = baylorTarget(workout)
       const p = baylorPct(workout)!
       return (
-        <span className="text-sm font-bold" style={{ color: p >= 0.75 ? '#34D399' : p >= 0.6 ? '#F59E0B' : '#EF4444' }}>
+        <span className="text-sm font-bold" style={{ color: p >= 0.8 ? '#34D399' : p >= 0.6 ? '#F59E0B' : '#EF4444' }}>
           {workout.baylorMakes}/{target} · {pct(p, 0)}
         </span>
       )
@@ -133,7 +133,7 @@ function WorkoutRow({ workout, playerName, onClick }: {
     if (workout.workoutType === 'Free Throws' && workout.ftAttempts) {
       const p = ftPct(workout)!
       return (
-        <span className="text-sm font-bold" style={{ color: p >= 0.75 ? '#34D399' : p >= 0.65 ? '#F59E0B' : '#EF4444' }}>
+        <span className="text-sm font-bold" style={{ color: p >= 0.8 ? '#34D399' : p >= 0.68 ? '#F59E0B' : '#EF4444' }}>
           {workout.ftMakes}/{workout.ftAttempts} · {pct(p, 0)}
         </span>
       )
@@ -226,7 +226,7 @@ function WorkoutDetailModal({ workout, playerName, onClose }: {
               {ftPct(workout) != null && (
                 <DetailRow label="FT%"
                            value={pct(ftPct(workout)!)}
-                           color={ftPct(workout)! >= 0.75 ? '#34D399' : ftPct(workout)! >= 0.65 ? '#F59E0B' : '#EF4444'}
+                           color={ftPct(workout)! >= 0.8 ? '#34D399' : ftPct(workout)! >= 0.68 ? '#F59E0B' : '#EF4444'}
                            big />
               )}
             </div>
@@ -371,7 +371,7 @@ function TabbedLeaderboard({ summaries, players }: {
             </div>
             <span className="text-center text-sm font-black text-white">{primary}</span>
             <span className="text-center text-xs font-semibold"
-                  style={{ color: ftPctVal != null ? (ftPctVal >= 0.75 ? '#34D399' : ftPctVal >= 0.65 ? '#F59E0B' : '#EF4444') : '#132340' }}>
+                  style={{ color: ftPctVal != null ? (ftPctVal >= 0.8 ? '#34D399' : ftPctVal >= 0.68 ? '#F59E0B' : '#EF4444') : '#132340' }}>
               {ftPctVal != null ? pct(ftPctVal, 0) : '—'}
             </span>
             <span className="text-center text-xs font-semibold"

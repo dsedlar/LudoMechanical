@@ -1281,9 +1281,9 @@ export default function PracticeStatsPage() {
                     )}
                   </div>
 
-                  {/* FT Drill — ftm/fta fields */}
+                  {/* Live free throws — ftm/fta fields */}
                   <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
-                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>FT Drill</div>
+                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Live FT</div>
                     {ftRows.length > 0 ? (
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
                         <DrillStat label="Team FT%"  value={pct(teamFtPct)}           trend={ftTrend}   good={teamFtPct >= 0.70} />
@@ -1301,9 +1301,9 @@ export default function PracticeStatsPage() {
                     <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Thespian</div>
                     {nftmRows.length > 0 ? (
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
-                        <DrillStat label="Avg Makes" value={fmt(nftmAvg, 1)}         trend={nftmTrend} good={nftmAvg >= 20} />
+                        <DrillStat label="Avg Makes" value={fmt(nftmAvg, 1)}         trend={nftmTrend} good={nftmAvg >= 16} />
                         <DrillStat label="Target"    value="20"                       trend="same" />
-                        <DrillStat label="Make%"     value={pct(nftmAvg / 20)}        trend="same"      good={nftmAvg / 20 >= 0.75} />
+                        <DrillStat label="Make%"     value={pct(nftmAvg / 20)}        trend="same"      good={nftmAvg / 20 >= 0.8} />
                         <DrillStat label="Best"      value={String(nftmBest)}         trend="same" />
                       </div>
                     ) : (

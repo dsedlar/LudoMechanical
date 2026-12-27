@@ -125,7 +125,7 @@ const TILES: Tile[] = [
   { label: 'Casper', value: perPractice(h => h.cp), show: one, sub: totalSub(h => h.cp) },
   { label: 'Baylor', value: recorded(h => h.drills.baylor), show: one, goal: 75, has: h => h.drills.baylor != null },
   { label: '90-second', value: recorded(h => h.drills.ninety), show: one, goal: 20, has: h => h.drills.ninety != null },
-  { label: 'Thespian', value: recorded(h => h.drills.ft), show: one, goal: 20, has: h => h.drills.ft != null },
+  { label: 'Thespian', value: recorded(h => h.drills.ft), show: one, goal: 16, has: h => h.drills.ft != null },
   { label: 'Transition 3s', value: hs => div(hs.reduce((a, h) => a + h.trans.m, 0), hs.reduce((a, h) => a + h.trans.a, 0)), show: pct, goal: 0.33, has: h => h.trans.a > 0,
     sub: hs => `${hs.reduce((a, h) => a + h.trans.m, 0)}-${hs.reduce((a, h) => a + h.trans.a, 0)}` },
   { label: 'Charges', value: perPractice(h => h.tally.chg), show: two, sub: totalSub(h => h.tally.chg) },

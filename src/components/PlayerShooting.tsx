@@ -138,7 +138,7 @@ export default function PlayerShooting({ player, teamId, canLog }: { player: Pla
           <Tile label="Makes" value={n(totalMakes)} note="All sources" arrow={<Arrow values={[...weekList].reverse().map(w => w[1])} />} />
           <Tile label="This week" value={n(thisWeek)} color={goal ? rate(thisWeek, goal) : C.text} note={goal ? `Goal ${n(goal)} makes` : 'No weekly goal set'} />
           <Tile label="Workouts" value={String(logged.length + sum(hc, w => w.workouts) + camera.length)} note={`${logged.length} logged · ${sum(hc, w => w.workouts)} HC+ · ${camera.length} cam`} />
-          <Tile label="Free throw %" value={pc(ftPct)} color={rate(ftPct, 0.7)} note={ft.length ? `Goal 70% · ${sum(ft, w => w.ftMakes ?? 0)}-${sum(ft, w => w.ftAttempts ?? 0)}` : 'Goal 70%'}
+          <Tile label="Free throw %" value={pc(ftPct)} color={rate(ftPct, 0.8)} note={ft.length ? `Goal 80% · ${sum(ft, w => w.ftMakes ?? 0)}-${sum(ft, w => w.ftAttempts ?? 0)}` : 'Goal 80%'}
             arrow={ft.length > 0 && <Arrow values={ft.map(w => (w.ftMakes ?? 0) / w.ftAttempts!)} />} />
           <Tile label="Baylor average" value={baylorAvg == null ? '—' : baylorAvg.toFixed(1)} color={rate(baylorAvg, baylorGoal)} note={`Goal ${baylorGoal}`}
             arrow={baylor.length > 0 && <Arrow values={baylor.map(w => w.baylorMakes!)} />} />

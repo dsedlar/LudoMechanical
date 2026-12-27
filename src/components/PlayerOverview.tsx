@@ -182,7 +182,7 @@ export default function PlayerOverview({ playerId, teamId, own, showPrivate, pra
 
   const ft = tally.ftA ? tally.ftM / tally.ftA : null
   const goals = [
-    { text: 'FT% above 85', met: ft == null ? null : ft > 0.85 },
+    { text: 'Live FT% 70 or better', met: ft == null ? null : ft >= 0.7 },
     { text: 'TS% above 60', met: values.ts == null ? null : values.ts > 0.6 },
     { text: 'A/TO above 2.0', met: values.ato == null ? null : values.ato > 2 },
     ...(showPrivate ? [{ text: 'Lean mass +3 lb', met: lean == null ? null : lean >= 3 }] : []),

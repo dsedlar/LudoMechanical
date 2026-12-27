@@ -281,7 +281,7 @@ function buildReportHTML(opts: {
   const ftPctStr   = pct(shooting.ftMade, shooting.ftAtt)
   const baylorStr  = shooting.baylorAtt > 0 ? `${shooting.baylorMade}/${shooting.baylorAtt}` : '—'
   const fg3Color   = shooting.fg3Att > 0 ? (shooting.fg3Made / shooting.fg3Att >= 0.35 ? '#059669' : shooting.fg3Made / shooting.fg3Att >= 0.28 ? '#D97706' : '#DC2626') : 'var(--text-dim)'
-  const ftColor    = shooting.ftAtt  > 0 ? (shooting.ftMade  / shooting.ftAtt  >= 0.75 ? '#059669' : shooting.ftMade  / shooting.ftAtt  >= 0.60 ? '#D97706' : '#DC2626') : 'var(--text-dim)'
+  const ftColor    = shooting.ftAtt  > 0 ? (shooting.ftMade  / shooting.ftAtt  >= 0.80 ? '#059669' : shooting.ftMade  / shooting.ftAtt  >= 0.68 ? '#D97706' : '#DC2626') : 'var(--text-dim)'
 
   const shootLdrRows = leaderboards.shooting.map((r, i) => [
     rankBadge(i + 1),
@@ -346,7 +346,7 @@ function buildReportHTML(opts: {
       ${statCell('3FG %', practice.fgPct > 0 ? `${Math.round(practice.fgPct * 100)}%` : '—',
         practice.fgPct >= 0.35 ? '#059669' : practice.fgPct >= 0.28 ? '#D97706' : practice.fgPct > 0 ? '#DC2626' : 'var(--text-dim)')}
       ${statCell('FT %', practice.ftPct > 0 ? `${Math.round(practice.ftPct * 100)}%` : '—',
-        practice.ftPct >= 0.75 ? '#059669' : practice.ftPct >= 0.60 ? '#D97706' : practice.ftPct > 0 ? '#DC2626' : 'var(--text-dim)')}
+        practice.ftPct >= 0.70 ? '#059669' : practice.ftPct >= 0.60 ? '#D97706' : practice.ftPct > 0 ? '#DC2626' : 'var(--text-dim)')}
     </div>
     <div class="narrative" style="margin-top:16px">
       ${practice.sessions === 0
@@ -374,7 +374,7 @@ function buildReportHTML(opts: {
   }).join('')
 
   const gFG3Color = games.fg3Pct >= 0.35 ? '#059669' : games.fg3Pct >= 0.28 ? '#D97706' : games.fg3Pct > 0 ? '#DC2626' : 'var(--text-dim)'
-  const gFTColor  = games.ftPct  >= 0.75 ? '#059669' : games.ftPct  >= 0.60 ? '#D97706' : games.ftPct  > 0 ? '#DC2626' : 'var(--text-dim)'
+  const gFTColor  = games.ftPct  >= 0.70 ? '#059669' : games.ftPct  >= 0.60 ? '#D97706' : games.ftPct  > 0 ? '#DC2626' : 'var(--text-dim)'
 
   const gameLdrRows = leaderboards.games.map((r, i) => [
     rankBadge(i + 1),

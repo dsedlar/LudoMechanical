@@ -195,7 +195,7 @@ export default function LogShootingModal({ teamId, players, defaultPlayerId, onS
               {ftMakes && ftAtts && parseInt(ftAtts) > 0 && (
                 <div className="text-center">
                   <span className="text-2xl font-black"
-                        style={{ color: parseInt(ftMakes) / parseInt(ftAtts) >= 0.75 ? '#34D399' : '#F59E0B' }}>
+                        style={{ color: parseInt(ftMakes) / parseInt(ftAtts) >= 0.8 ? '#34D399' : '#F59E0B' }}>
                     {((parseInt(ftMakes) / parseInt(ftAtts)) * 100).toFixed(1)}%
                   </span>
                 </div>
