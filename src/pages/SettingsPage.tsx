@@ -70,8 +70,8 @@ const CONNECTIONS = [
   { name: 'Hudl',                    status: 'Connected',      desc: 'Game and practice film, game stats',    sub: 'Imported after breakdown' },
   { name: 'Anova',                   status: 'Connected',      desc: 'Scouting and game prep',                sub: 'Synced today' },
   { name: 'HomeCourt',               status: 'Connected',      desc: '5K Shooting Club, shooting zones',      sub: 'CSV import weekly' },
-  { name: 'TeamBuildr',              status: 'Connected',      desc: 'Lift attendance, mixes, groups',        sub: 'Synced 6:00 AM' },
-  { name: 'InBody',                  status: 'Import due',     desc: 'Body composition scans',                sub: 'Last import Oct 20' },
+  { name: 'TeamBuildr',              status: 'Manual upload',  desc: 'Lift completion and pounds moved',       sub: 'Upload on the Strength page' },
+  { name: 'InBody',                  status: 'Manual upload',  desc: 'Body composition scans',                 sub: 'Upload on the Strength page' },
   { name: 'OnCampus',                status: 'Upload Friday',  desc: 'Friday grade checks',                   sub: 'Manual upload' },
 ]
 
@@ -101,7 +101,6 @@ const NOTIFICATIONS = [
   { name: 'Ineligible after grade check', sub: 'Head Coach and player mentor',    on: true  },
   { name: 'Practice report ready',         sub: 'All staff, after each practice',  on: true  },
   { name: 'Game report ready',             sub: 'All staff and players',           on: true  },
-  { name: 'InBody scan overdue',           sub: 'Strength coach',                  on: false },
   { name: 'Weekly Ludo Mechanical Minute', sub: 'Families, Sundays 8 PM',          on: true  },
 ]
 
