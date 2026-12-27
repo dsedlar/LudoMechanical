@@ -1,4 +1,8 @@
 import { useState } from 'react'
+import { useAuth } from '../context/AuthContext'
+import { useArcClub } from '../hooks/useArcClub'
+import { useTeamGrades } from '../hooks/useTeamGrades'
+import { TIERS, parseHomeCourt, weekFromFileName, weekOf, type ArcRow } from '../lib/arc'
 
 const C = {
   cream: '#F5F0E8', card: '#FFFFFF', brand: '#B20000',
@@ -8,399 +12,307 @@ const C = {
 const NUM_FONT = "'Barlow Condensed', 'Oswald', sans-serif"
 const HDG_FONT = "'Oswald', sans-serif"
 
+const card: React.CSSProperties = { background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '14px 16px', minWidth: 0 }
+const title: React.CSSProperties = { fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700, color: C.brand, letterSpacing: '0.08em', textTransform: 'uppercase' }
+const th: React.CSSProperties = { padding: '8px 10px', textAlign: 'left', fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.08em', whiteSpace: 'nowrap' }
+const td: React.CSSProperties = { padding: '8px 10px', fontSize: 12, color: C.text, whiteSpace: 'nowrap' }
+const num: React.CSSProperties = { ...td, fontFamily: NUM_FONT, fontWeight: 700, fontSize: 14 }
+const input: React.CSSProperties = { width: 70, border: `1px solid ${C.border}`, borderRadius: 3, padding: '3px 6px', fontSize: 12, color: C.text, background: '#fff' }
+
 type Filter = 'ALL' | 'VARSITY' | 'JV'
-type Day = 'm' | 'x' | 'o' // made · missed · off-day
 
-const WEEK_HEADERS = ['M','T','W','T','F','S','S','M','T','W','T','F','S','S']
-
-const PLAYERS = [
-  { num: '23', team: 'Varsity', makes: 5040, streak: 23,  best: 23, thisWeek: 410,  pace: 'tier'   as const, last: 'Today',      days: ['m','m','m','m','m','o','m','m','m','m','m','m','o','m'] as Day[] },
-  { num: '07', team: 'Varsity', makes: 2560, streak: 14,  best: 14, thisWeek: 240,  pace: 'behind' as const, last: 'Today',      days: ['m','m','m','m','m','o','m','m','m','m','m','m','o','m'] as Day[] },
-  { num: '11', team: 'Varsity', makes: 4410, streak: 12,  best: 19, thisWeek: 380,  pace: 'on'     as const, last: 'Yesterday',  days: ['x','m','m','m','m','o','m','m','m','m','m','m','o','m'] as Day[] },
-  { num: '03', team: 'Varsity', makes: 3820, streak: 9,   best: 14, thisWeek: 290,  pace: 'on'     as const, last: 'Today',      days: ['x','x','m','x','m','o','m','m','m','m','m','x','o','m'] as Day[] },
-  { num: '01', team: 'Varsity', makes: 3300, streak: 6,   best: 11, thisWeek: 260,  pace: 'on'     as const, last: 'Yesterday',  days: ['x','x','x','x','m','o','m','x','m','m','m','m','o','m'] as Day[] },
-  { num: '27', team: 'JV',      makes: 2210, streak: 4,   best: 9,  thisWeek: 220,  pace: 'behind' as const, last: 'Yesterday',  days: ['x','x','m','x','x','o','m','x','x','m','m','m','o','m'] as Day[] },
-  { num: '14', team: 'Varsity', makes: 2610, streak: 0,   best: 8,  thisWeek: 180,  pace: 'on'     as const, last: '2 days ago', days: ['m','x','x','x','m','o','x','m','x','m','x','x','o','x'] as Day[] },
-  { num: '05', team: 'Varsity', makes: 1950, streak: 0,   best: 6,  thisWeek: 60,   pace: 'behind' as const, last: '6 days ago', days: ['x','x','x','m','x','o','x','x','x','x','x','m','o','x'] as Day[] },
-  { num: '31', team: 'JV',      makes: 1180, streak: 0,   best: 5,  thisWeek: 140,  pace: 'behind' as const, last: '3 days ago', days: ['x','x','x','x','x','o','x','x','m','x','x','x','o','x'] as Day[] },
-  { num: '18', team: 'JV',      makes: 640,  streak: 0,   best: 4,  thisWeek: 0,    pace: 'behind' as const, last: '9 days ago', days: ['x','x','x','x','x','o','x','x','x','x','x','x','o','x'] as Day[] },
-]
-
-const WEEKLY = [
-  { week: 'Oct 5',  makes: 1820 },
-  { week: 'Oct 12', makes: 2140 },
-  { week: 'Oct 19', makes: 2460 },
-  { week: 'Oct 26', makes: 2310 },
-  { week: 'Nov 2',  makes: 2050 },
-  { week: 'Nov 9',  makes: 2720 },
-  { week: 'Nov 16', makes: 2980 },
-  { week: 'Nov 23', makes: 3420, current: true },
-]
-
-const MILESTONES = [
-  { player: 'Player 23', milestone: 'reached the 5K tier',  date: 'Nov 27' },
-  { player: 'Player 07', milestone: 'reached the 2.5K tier', date: 'Nov 26' },
-  { player: 'Player 14', milestone: 'reached the 2.5K tier', date: 'Nov 24' },
-  { player: 'Player 31', milestone: 'reached the 1K tier',   date: 'Nov 22' },
-]
-
-const INACTIVE = [
-  { player: 'Player 18', team: 'JV',      days: 9 },
-  { player: 'Player 05', team: 'Varsity',  days: 6 },
-  { player: 'Player 35', team: 'JV',      days: 5 },
-]
-
-const ZONE_BREAKDOWN = [
-  { zone: 'Corner 3s',         pct: 24, made: '41%' },
-  { zone: 'Wing and top 3s',   pct: 29, made: '37%' },
-  { zone: 'Mid-range',         pct: 21, made: '46%' },
-  { zone: 'Free throws',       pct: 18, made: '76%' },
-  { zone: 'Finishing at rim',  pct:  8, made: '62%' },
-]
-
-function paceBadge(pace: 'tier' | 'on' | 'behind') {
-  if (pace === 'tier')   return { label: '5K tier', bg: C.brand,    text: '#fff'     }
-  if (pace === 'on')     return { label: 'On pace', bg: C.brand,    text: '#fff'     }
-  return                        { label: 'Behind',  bg: '#B45309',  text: '#fff'     }
+const shortDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+const fmt = (n: number) => n.toLocaleString('en-US')
+const sum = (list: number[]) => list.reduce((a, b) => a + b, 0)
+const mean = (list: (number | null)[]) => {
+  const n = list.filter((v): v is number => v != null)
+  return n.length ? `${Math.round(sum(n) / n.length)}%` : '—'
 }
 
-function TierBar({ makes, goal = 5000 }: { makes: number; goal?: number }) {
-  const pct = Math.min(makes / goal * 100, 100)
-  const tier1 = 1000 / goal * 100
-  const tier2 = 2500 / goal * 100
-
-  const barColor = makes >= goal ? '#16A34A'
-                 : makes >= 2500 ? C.brand
-                 : makes >= 1000 ? '#B45309'
-                 : '#6B7280'
-
+function GoalInput({ value, onSave, label }: { value: number | null; onSave: (v: number | null) => void; label: string }) {
   return (
-    <div style={{ position: 'relative', height: 8, background: C.phaseBg, borderRadius: 4, minWidth: 120 }}>
-      <div style={{ position: 'absolute', left: 0, top: 0, height: '100%', width: `${pct}%`, background: barColor, borderRadius: 4, transition: 'width 0.4s' }} />
-      {[tier1, tier2].map((p, i) => (
-        <div key={i} style={{ position: 'absolute', left: `${p}%`, top: -2, width: 2, height: 12, background: C.text, borderRadius: 1, opacity: 0.4 }} />
-      ))}
-    </div>
+    <input key={value ?? ''} type="number" min={1} defaultValue={value ?? ''} aria-label={label} placeholder="—" style={input}
+      onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }}
+      onBlur={e => { const v = Math.round(Number(e.target.value)) > 0 ? Math.round(Number(e.target.value)) : null; if (v !== value) onSave(v) }} />
   )
 }
 
 export default function ArcClubPage() {
-  const [filter, setFilter] = useState<Filter>('ALL')
+  const { currentUser } = useAuth()
+  const role = currentUser?.role
+  const canEdit = role === 'admin' || role === 'coach'
+  const teamId = canEdit ? currentUser?.teamId ?? '' : ''
+  const { players, weeks, cam, goals, minimum, isLoading, error, importWeek, saveGoal } = useArcClub(teamId)
+  const { records: grades } = useTeamGrades(teamId)
 
-  const players = PLAYERS.filter(p => filter === 'ALL' || p.team.toUpperCase() === filter)
-  const totalMakes = players.reduce((s, p) => s + p.makes, 0)
-  const onPace     = players.filter(p => p.pace !== 'behind').length
-  const behind     = players.filter(p => p.pace === 'behind').length
-  const activeStrk = players.filter(p => p.streak >= 7).length
-  const thisWeekTotal = players.reduce((s, p) => s + p.thisWeek, 0)
-  const tierPlayers   = players.filter(p => p.makes >= 5000).length
-  const maxWeekly     = Math.max(...WEEKLY.map(w => w.makes))
+  const [filter, setFilter]   = useState<Filter>('ALL')
+  const [pending, setPending] = useState<{ file: string; rows: ArcRow[] } | null>(null)
+  const [week, setWeek]       = useState('')
+  const [message, setMessage] = useState('')
+  const [busy, setBusy]       = useState(false)
+
+  async function pick(file: File | undefined) {
+    if (!file) return
+    setMessage('')
+    try {
+      const rows = parseHomeCourt(await file.text())
+      setWeek(weekFromFileName(file.name) ?? new Date().toISOString().slice(0, 10))
+      setPending({ file: file.name, rows })
+    } catch (e) { setMessage(e instanceof Error ? e.message : 'Could not read that file') }
+  }
+
+  async function save() {
+    if (!pending || !week) return
+    setBusy(true)
+    try { setMessage(await importWeek(pending.rows, week)); setPending(null) }
+    catch (e) { setMessage(e instanceof Error ? e.message : 'Could not save') }
+    setBusy(false)
+  }
+
+  if (!canEdit) return <p style={{ padding: 24, fontSize: 13, color: C.sub }}>The Arc Club board is managed by coaches.</p>
+
+  // Squad comes from each player's latest grade check
+  const squads = new Map(grades.filter(g => g.playerId).map(g => [g.playerId as string, g.squad]))
+  const shown = players.filter(p => filter === 'ALL' || squads.get(p.id)?.toUpperCase() === filter)
+  const ids = new Set(shown.map(p => p.id))
+  const myWeeks = weeks.filter(w => ids.has(w.player_id))
+  const myCam = cam.filter(c => ids.has(c.player_id))
+
+  // Makes per player per week, HomeCourt and Shot Cam together
+  const totals = new Map<string, number>()
+  const add = (player: string, wk: string, makes: number) => totals.set(`${player}|${wk}`, (totals.get(`${player}|${wk}`) ?? 0) + makes)
+  myWeeks.forEach(w => add(w.player_id, w.week_start, w.makes))
+  myCam.forEach(c => add(c.player_id, weekOf(c.workout_date), c.makes))
+  const allWeeks = [...new Set([...weeks.map(w => w.week_start), ...cam.map(c => weekOf(c.workout_date))])].sort()
+  const latest = allWeeks.at(-1) ?? ''
+  const previous = allWeeks.at(-2) ?? ''
+  const made = (player: string, wk: string) => totals.get(`${player}|${wk}`) ?? 0
+  const programWeek = (wk: string) => sum(shown.map(p => made(p.id, wk)))
+
+  const rows = shown.map(p => {
+    const mine = weeks.filter(w => w.player_id === p.id)
+    const now = mine.find(w => w.week_start === latest)
+    const goal = goals.get(p.id) ?? null
+    const target = Math.max(goal ?? 0, minimum ?? 0)
+    const thisWeek = made(p.id, latest)
+    const status = !latest || !target ? null
+      : thisWeek >= target ? { label: 'Met goal', bg: '#16A34A' }
+      : minimum && thisWeek >= minimum ? { label: 'Met minimum', bg: '#B45309' }
+      : { label: minimum ? 'Below minimum' : 'Below goal', bg: C.brand }
+    return {
+      ...p, goal, thisWeek, status,
+      season: sum(allWeeks.map(w => made(p.id, w))),
+      streak: now?.streak ?? 0,
+      best: Math.max(0, ...mine.map(w => w.streak)),
+    }
+  }).sort((a, b) => b.season - a.season || a.name.localeCompare(b.name))
+
+  // The week each player passed each tier
+  const milestones = shown.flatMap(p => {
+    let running = 0
+    return allWeeks.flatMap(wk => {
+      const before = running
+      running += made(p.id, wk)
+      return TIERS.filter(t => before < t && running >= t).map(t => ({ key: `${p.id}-${t}`, name: p.name, tier: t, week: wk }))
+    })
+  }).sort((a, b) => b.week.localeCompare(a.week) || b.tier - a.tier).slice(0, 6)
+
+  const recent = allWeeks.slice(-8)
+  const maxWeek = Math.max(1, ...recent.map(programWeek))
+  const latestRows = myWeeks.filter(w => w.week_start === latest)
+  const camMakes = sum(myCam.map(c => c.makes))
+  const courtMakes = sum(myWeeks.map(w => w.makes))
+  const change = previous ? programWeek(latest) - programWeek(previous) : null
+  const metCount = rows.filter(r => r.status?.label === 'Met goal').length
+  const belowCount = rows.filter(r => minimum && latest && r.thisWeek < minimum).length
+  const idle = latest ? rows.filter(r => r.thisWeek === 0) : []
 
   return (
     <div style={{ background: C.cream, minHeight: '100vh', padding: '20px 24px', fontFamily: 'var(--font-grotesque)' }}>
-
-      {/* ── Header ── */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 20 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
         <div>
           <div style={{ fontFamily: HDG_FONT, fontSize: 10, color: C.muted, letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 4 }}>
             Ludo Arc · Every phase, all year · Makes outside of practice
           </div>
-          <h1 style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 36, color: C.brand, letterSpacing: '0.03em', textTransform: 'uppercase', lineHeight: 1, margin: 0 }}>
-            The Arc Club
-          </h1>
-          <p style={{ fontStyle: 'italic', fontSize: 13, color: C.sub, marginTop: 4 }}>
-            Build the habit, one make at a time. Shooters are made when nobody is watching.
-          </p>
+          <h1 style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 36, color: C.brand, textTransform: 'uppercase', lineHeight: 1, margin: 0 }}>The Arc Club</h1>
+          <p style={{ fontStyle: 'italic', fontSize: 13, color: C.sub, marginTop: 4 }}>Build the habit, one make at a time. Shooters are made when nobody is watching.</p>
         </div>
-        <div style={{ display: 'flex', gap: 4, marginTop: 8 }}>
-          {(['ALL','VARSITY','JV'] as Filter[]).map(f => (
-            <button key={f} onClick={() => setFilter(f)}
-              style={{
-                padding: '5px 14px', borderRadius: 4, fontSize: 11, fontFamily: HDG_FONT, fontWeight: 700,
-                letterSpacing: '0.08em', border: 'none', cursor: 'pointer',
-                background: filter === f ? C.brand : C.phaseBg,
-                color: filter === f ? '#fff' : C.sub,
-              }}>
-              {f}
-            </button>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          {(['ALL', 'VARSITY', 'JV'] as Filter[]).map(f => (
+            <button key={f} onClick={() => setFilter(f)} style={{ padding: '5px 14px', borderRadius: 4, fontSize: 11, fontFamily: HDG_FONT, fontWeight: 700, border: 'none', cursor: 'pointer', background: filter === f ? C.brand : C.phaseBg, color: filter === f ? '#fff' : C.sub }}>{f}</button>
           ))}
+          {canEdit && (
+            <label style={{ background: C.brand, color: '#fff', borderRadius: 4, padding: '7px 14px', fontFamily: HDG_FONT, fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>
+              UPLOAD HOMECOURT WEEK
+              <input type="file" accept=".csv" style={{ display: 'none' }} onChange={e => { pick(e.target.files?.[0]); e.target.value = '' }} />
+            </label>
+          )}
         </div>
       </div>
 
-      {/* ── KPI Tiles ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr 1fr 1fr', gap: 10, marginBottom: 20 }}>
-        {/* Big program makes tile */}
-        <div style={{ background: C.brand, borderRadius: 5, padding: '14px 16px', color: '#fff' }}>
-          <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.12em', textTransform: 'uppercase', opacity: 0.8, marginBottom: 4 }}>Program Makes</div>
-          <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 32, lineHeight: 1 }}>{totalMakes.toLocaleString()}</div>
-          <div style={{ fontSize: 10, opacity: 0.7, marginTop: 4 }}>this phase</div>
+      {pending && (
+        <div style={{ ...card, marginBottom: 12, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', fontSize: 13, color: C.text }}>
+          <span>{pending.file} · {pending.rows.length} players</span>
+          <label>Week starting <input type="date" value={week} onChange={e => setWeek(e.target.value)} style={{ ...input, width: 140 }} /></label>
+          <button onClick={save} disabled={busy || !week} style={{ background: C.brand, color: '#fff', border: 'none', borderRadius: 3, padding: '6px 14px', fontFamily: HDG_FONT, fontSize: 11, cursor: 'pointer' }}>{busy ? 'SAVING…' : 'SAVE WEEK'}</button>
+          <button onClick={() => setPending(null)} style={{ background: 'none', border: 'none', color: C.sub, fontSize: 12, cursor: 'pointer' }}>Cancel</button>
         </div>
+      )}
+      {(message || error) && <div style={{ ...card, marginBottom: 12, fontSize: 13, color: C.text }}>{message || error}</div>}
 
-        {[
-          { label: '5K Tier',              value: tierPlayers,   sub: 'reached the 5K tier' },
-          { label: 'On Pace',              value: onPace,        sub: `of ${players.length} players` },
-          { label: 'Behind Pace',          value: behind,        sub: 'shows on parent page' },
-          { label: 'Makes This Week',      value: thisWeekTotal.toLocaleString(), arrow: true, sub: 'vs prior week' },
-          { label: 'Active Streaks 7+ Days', value: activeStrk, sub: `of ${players.length} players` },
-        ].map((tile) => (
-          <div key={tile.label} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '14px 16px' }}>
-            <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.12em', textTransform: 'uppercase', color: C.muted, marginBottom: 4 }}>{tile.label}</div>
-            <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 28, color: C.text, lineHeight: 1 }}>
-              {tile.value}
-              {tile.arrow && <span style={{ fontSize: 13, marginLeft: 4, color: '#16A34A' }}>▲</span>}
-            </div>
-            <div style={{ fontSize: 10, color: C.muted, marginTop: 4 }}>{tile.sub}</div>
-          </div>
-        ))}
+      <div style={{ ...card, marginBottom: 12, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        <span style={title}>Program minimum</span>
+        {canEdit
+          ? <GoalInput value={minimum} onSave={v => saveGoal(null, v)} label="Program minimum makes per week" />
+          : <b style={{ fontFamily: NUM_FONT, fontSize: 18 }}>{minimum ?? '—'}</b>}
+        <span style={{ fontSize: 12, color: C.sub }}>makes per week for everyone. Set a higher goal for any player in the leaderboard.</span>
       </div>
 
-      {/* ── Habit Board ── */}
-      <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, marginBottom: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', borderBottom: `1px solid ${C.border}` }}>
-          <span style={{ fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700, color: C.brand, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Habit Board</span>
-          <span style={{ fontSize: 11, color: C.muted }}>Show up every day; the makes take care of themselves · a day counts with 50+ makes</span>
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr', gap: 0 }}>
-          {/* Streak Stats */}
-          <div style={{ padding: '14px 16px', borderRight: `1px solid ${C.border}` }}>
-            <div style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 12 }}>Streak Stats</div>
+      {isLoading ? <p style={{ fontSize: 13, color: C.sub }}>Loading…</p> : (
+        <>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginBottom: 16 }}>
             {[
-              { label: 'Longest active',         value: '23 days', note: 'Player 23' },
-              { label: 'Season best',            value: '23 days', note: 'Player 23' },
-              { label: 'Shot 5+ days this week', value: '4 of 10', note: 'players' },
-              { label: 'Team shooting days',     value: '78%',     note: 'of possible days this month' },
-            ].map(s => (
-              <div key={s.label} style={{ marginBottom: 12 }}>
-                <div style={{ fontSize: 10, color: C.muted }}>{s.label}</div>
-                <div style={{ fontFamily: NUM_FONT, fontWeight: 700, fontSize: 15, color: C.text }}>{s.value}</div>
-                <div style={{ fontSize: 9, color: C.muted }}>{s.note}</div>
+              { label: 'Program makes', value: fmt(sum(rows.map(r => r.season))), sub: 'this season' },
+              { label: '5K tier', value: rows.filter(r => r.season >= 5000).length, sub: 'reached 5,000' },
+              { label: 'Makes this week', value: fmt(programWeek(latest)), sub: change == null ? (latest ? `week of ${shortDay(latest)}` : 'no weeks yet') : `${change >= 0 ? '▲' : '▼'} ${fmt(Math.abs(change))} vs prior week` },
+              { label: 'Met weekly goal', value: latest ? metCount : '—', sub: `of ${rows.length} players` },
+              { label: 'Below minimum', value: minimum && latest ? belowCount : '—', sub: minimum ? `under ${fmt(minimum)} makes` : 'set a program minimum' },
+              { label: 'Streaks 7+ days', value: rows.filter(r => r.streak >= 7).length, sub: `of ${rows.length} players` },
+            ].map(t => (
+              <div key={t.label} style={card}>
+                <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.12em', textTransform: 'uppercase', color: C.muted, marginBottom: 4 }}>{t.label}</div>
+                <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 28, color: C.text, lineHeight: 1 }}>{t.value}</div>
+                <div style={{ fontSize: 10, color: C.muted, marginTop: 4 }}>{t.sub}</div>
               </div>
             ))}
           </div>
 
-          {/* Calendar Grid */}
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
-              <thead>
-                <tr style={{ borderBottom: `1px solid ${C.border}` }}>
-                  <th style={{ textAlign: 'left', padding: '8px 12px', fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.08em', fontWeight: 700 }}>PLAYER</th>
-                  {WEEK_HEADERS.map((d, i) => (
-                    <th key={i} style={{ textAlign: 'center', padding: '8px 3px', fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.06em', fontWeight: 700, width: 20 }}>{d}</th>
-                  ))}
-                  <th style={{ textAlign: 'right', padding: '8px 12px', fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.08em', fontWeight: 700 }}>STREAK</th>
-                  <th style={{ textAlign: 'right', padding: '8px 12px', fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.08em', fontWeight: 700 }}>BEST</th>
-                </tr>
-              </thead>
-              <tbody>
-                {players.map(p => (
-                  <tr key={p.num} style={{ borderBottom: `1px solid ${C.border}` }}>
-                    <td style={{ padding: '8px 12px', fontFamily: NUM_FONT, fontWeight: 700, fontSize: 13, color: C.brand }}>
-                      Player {p.num}
-                    </td>
-                    {p.days.map((d, i) => (
-                      <td key={i} style={{ textAlign: 'center', padding: '8px 3px' }}>
-                        <div style={{
-                          width: 14, height: 14, borderRadius: 2, margin: '0 auto',
-                          background: d === 'm' ? '#5C0C0C' : d === 'o' ? '#16A34A33' : C.phaseBg,
-                          border: d === 'o' ? '1px solid #16A34A55' : d === 'x' ? `1px solid ${C.border}` : 'none',
-                        }} />
+          <div style={{ ...card, marginBottom: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
+              <span style={title}>Leaderboard</span>
+              <span style={{ fontSize: 11, color: C.muted }}>Season makes · tiers at 1K, 2.5K and 5K{latest ? ` · latest week ${shortDay(latest)}` : ''}</span>
+            </div>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead><tr>{['#', 'PLAYER', 'PROGRESS THROUGH THE TIERS', 'SEASON', 'THIS WEEK', 'WEEKLY GOAL', 'STATUS', 'STREAK', 'BEST'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
+                <tbody>
+                  {rows.map((r, i) => (
+                    <tr key={r.id} style={{ borderTop: `1px solid ${C.border}` }}>
+                      <td style={{ ...num, color: C.muted }}>{i + 1}</td>
+                      <td style={{ ...num, color: C.brand }}>{r.name}</td>
+                      <td style={{ ...td, width: 220 }}>
+                        <div style={{ position: 'relative', height: 8, minWidth: 140, background: C.phaseBg, borderRadius: 4 }}>
+                          <div style={{ width: `${Math.min(r.season / 50, 100)}%`, height: '100%', borderRadius: 4, background: r.season >= 5000 ? '#16A34A' : C.brand }} />
+                          {[20, 50].map(p => <div key={p} style={{ position: 'absolute', left: `${p}%`, top: -2, width: 2, height: 12, background: C.text, opacity: 0.4 }} />)}
+                        </div>
                       </td>
+                      <td style={num}>{fmt(r.season)}</td>
+                      <td style={num}>{latest ? fmt(r.thisWeek) : '—'}</td>
+                      <td style={td}>{canEdit ? <GoalInput value={r.goal} onSave={v => saveGoal(r.id, v)} label={`Weekly goal for ${r.name}`} /> : r.goal ?? '—'}</td>
+                      <td style={td}>{r.status ? <span style={{ padding: '3px 8px', borderRadius: 3, fontSize: 10, fontFamily: HDG_FONT, fontWeight: 700, background: r.status.bg, color: '#fff' }}>{r.status.label}</span> : '—'}</td>
+                      <td style={td}>{r.streak ? `${r.streak} days` : '—'}</td>
+                      <td style={{ ...td, color: C.muted }}>{r.best ? `${r.best} days` : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {recent.length === 0 ? (
+            <div style={{ ...card, fontSize: 13, color: C.sub }}>No makes recorded this season yet. {canEdit ? 'Upload a HomeCourt+ weekly export to start.' : ''}</div>
+          ) : (
+            <>
+              <div style={{ ...card, marginBottom: 16 }}>
+                <div style={{ ...title, marginBottom: 6 }}>Habit board</div>
+                <div style={{ fontSize: 11, color: C.muted, marginBottom: 8 }}>Days shot each week, from HomeCourt+</div>
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ borderCollapse: 'collapse' }}>
+                    <thead><tr><th style={th}>PLAYER</th>{recent.map(w => <th key={w} style={{ ...th, textAlign: 'center' }}>{shortDay(w)}</th>)}</tr></thead>
+                    <tbody>
+                      {rows.map(r => (
+                        <tr key={r.id} style={{ borderTop: `1px solid ${C.border}` }}>
+                          <td style={td}>{r.name}</td>
+                          {recent.map(w => {
+                            const days = myWeeks.find(x => x.player_id === r.id && x.week_start === w)?.days
+                            return (
+                              <td key={w} style={{ padding: 3, textAlign: 'center' }}>
+                                <div style={{ minWidth: 44, borderRadius: 3, padding: '3px 0', fontSize: 11, fontWeight: 700, background: days ? `rgba(92,12,12,${0.25 + 0.75 * days / 7})` : C.phaseBg, color: days ? '#fff' : C.muted }}>
+                                  {days ?? '—'}
+                                </div>
+                              </td>
+                            )
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 16 }}>
+                <div style={card}>
+                  <div style={{ ...title, marginBottom: 14 }}>Program makes by week</div>
+                  <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 130 }}>
+                    {recent.map(w => (
+                      <div key={w} style={{ flex: 1, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
+                        <span style={{ fontFamily: NUM_FONT, fontWeight: 700, fontSize: 10, color: w === latest ? C.brand : C.sub }}>{fmt(programWeek(w))}</span>
+                        <div style={{ width: '100%', height: `${programWeek(w) / maxWeek * 70}%`, background: w === latest ? C.brand : '#E2D9CE', borderRadius: '3px 3px 0 0' }} />
+                        <span style={{ fontSize: 8, color: C.muted, whiteSpace: 'nowrap' }}>{shortDay(w)}</span>
+                      </div>
                     ))}
-                    <td style={{ textAlign: 'right', padding: '8px 12px', fontFamily: NUM_FONT, fontWeight: 700, fontSize: 13, color: p.streak > 0 ? C.text : C.muted }}>
-                      {p.streak > 0 ? `${p.streak} days` : '0'}
-                    </td>
-                    <td style={{ textAlign: 'right', padding: '8px 12px', fontFamily: NUM_FONT, fontSize: 13, color: C.muted }}>
-                      {p.best} days
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-
-            {/* Legend */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '8px 12px', borderTop: `1px solid ${C.border}` }}>
-              {[
-                { color: '#5C0C0C', label: 'Shot 50+ makes' },
-                { color: C.phaseBg, label: 'Missed day', border: `1px solid ${C.border}` },
-                { color: '#16A34A33', label: 'Team off day, does not break a streak', border: '1px solid #16A34A55' },
-              ].map(l => (
-                <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <div style={{ width: 10, height: 10, borderRadius: 2, background: l.color, border: l.border }} />
-                  <span style={{ fontSize: 9, color: C.muted }}>{ l.label }</span>
+                  </div>
                 </div>
-              ))}
-              <span style={{ fontSize: 9, color: C.muted, marginLeft: 'auto' }}>Nov 16 to Nov 29</span>
-            </div>
-          </div>
-        </div>
-      </div>
 
-      {/* ── Leaderboard ── */}
-      <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, marginBottom: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', borderBottom: `1px solid ${C.border}` }}>
-          <span style={{ fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700, color: C.brand, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Leaderboard</span>
-          <span style={{ fontSize: 11, color: C.muted }}>Season makes · tiers at 1K, 2.5K and 5K · pace line = this phase's goal</span>
-        </div>
-
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-          <thead>
-            <tr style={{ borderBottom: `1px solid ${C.border}` }}>
-              {['#','PLAYER','TEAM','PROGRESS THROUGH THE TIERS','MAKES','STREAK','THIS WEEK','PACE','LAST SESSION'].map((h, i) => (
-                <th key={h} style={{
-                  padding: '8px 12px', textAlign: i < 3 || i === 8 ? 'left' : 'center',
-                  fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.08em', fontWeight: 700,
-                }}>
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {players
-              .slice()
-              .sort((a, b) => b.makes - a.makes)
-              .map((p, i) => {
-                const badge = paceBadge(p.pace)
-                return (
-                  <tr key={p.num} style={{ borderBottom: `1px solid ${C.border}` }}>
-                    <td style={{ padding: '10px 12px', fontFamily: NUM_FONT, fontWeight: 700, fontSize: 14, color: C.muted, width: 28 }}>{i + 1}</td>
-                    <td style={{ padding: '10px 12px', fontFamily: NUM_FONT, fontWeight: 700, fontSize: 14, color: C.brand }}>Player {p.num}</td>
-                    <td style={{ padding: '10px 12px', fontSize: 11, color: C.sub }}>{p.team}</td>
-                    <td style={{ padding: '10px 24px 10px 12px', width: 240 }}>
-                      <TierBar makes={p.makes} />
-                    </td>
-                    <td style={{ padding: '10px 12px', textAlign: 'center', fontFamily: NUM_FONT, fontWeight: 700, fontSize: 14, color: C.text }}>{p.makes.toLocaleString()}</td>
-                    <td style={{ padding: '10px 12px', textAlign: 'center', fontSize: 12, color: p.streak > 0 ? C.text : C.muted }}>
-                      {p.streak > 0 ? `${p.streak} days` : 'None'}
-                    </td>
-                    <td style={{ padding: '10px 12px', textAlign: 'center', fontFamily: NUM_FONT, fontWeight: 700, fontSize: 14, color: '#16A34A' }}>
-                      {p.thisWeek > 0 ? `+${p.thisWeek}` : '+0'}
-                    </td>
-                    <td style={{ padding: '10px 12px', textAlign: 'center' }}>
-                      <span style={{ padding: '3px 8px', borderRadius: 3, fontSize: 10, fontFamily: HDG_FONT, fontWeight: 700, background: badge.bg, color: badge.text }}>
-                        {badge.label}
-                      </span>
-                    </td>
-                    <td style={{ padding: '10px 12px', fontSize: 11, color: C.sub }}>{p.last}</td>
-                  </tr>
-                )
-              })}
-          </tbody>
-        </table>
-
-        {/* Bar legend */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '8px 12px', borderTop: `1px solid ${C.border}` }}>
-          <span style={{ fontSize: 9, color: C.muted }}>| Where he should be today</span>
-          {[
-            { color: C.brand,   label: '5K tier reached' },
-            { color: C.brand,   label: 'On pace' },
-            { color: '#B45309', label: 'Behind pace' },
-          ].map(l => (
-            <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-              <div style={{ width: 10, height: 10, borderRadius: 2, background: l.color }} />
-              <span style={{ fontSize: 9, color: C.muted }}>{l.label}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ── Bottom Row ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: 16, marginBottom: 16 }}>
-        {/* Weekly Chart */}
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '14px 16px' }}>
-          <div style={{ fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700, color: C.brand, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 14 }}>
-            Program Makes by Week
-          </div>
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, height: 120 }}>
-            {WEEKLY.map(w => {
-              const h = Math.round((w.makes / maxWeekly) * 100)
-              return (
-                <div key={w.week} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                  <span style={{ fontFamily: NUM_FONT, fontWeight: 700, fontSize: 10, color: w.current ? C.brand : C.sub }}>{w.makes.toLocaleString()}</span>
-                  <div style={{ width: '100%', height: `${h}%`, background: w.current ? C.brand : '#E2D9CE', borderRadius: '3px 3px 0 0' }} />
-                  <span style={{ fontSize: 8, color: C.muted, whiteSpace: 'nowrap' }}>{w.week}</span>
+                <div style={{ background: '#1A0A0A', borderRadius: 5, padding: '14px 16px' }}>
+                  <div style={{ ...title, color: '#fff', marginBottom: 12 }}>#BeLikeMitch · Milestones</div>
+                  {milestones.length === 0 && <p style={{ fontSize: 12, color: '#9CA3AF' }}>No one has reached 1,000 makes yet.</p>}
+                  {milestones.map(m => (
+                    <div key={m.key} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
+                      <div>
+                        <div style={{ fontFamily: NUM_FONT, fontWeight: 700, fontSize: 13, color: '#fff' }}>{m.name}</div>
+                        <div style={{ fontSize: 11, color: '#9CA3AF' }}>reached {fmt(m.tier)} makes</div>
+                      </div>
+                      <div style={{ fontSize: 11, color: '#6B7280', whiteSpace: 'nowrap' }}>week of {shortDay(m.week)}</div>
+                    </div>
+                  ))}
                 </div>
-              )
-            })}
-          </div>
-        </div>
 
-        {/* Milestones */}
-        <div style={{ background: '#1A0A0A', borderRadius: 5, padding: '14px 16px' }}>
-          <div style={{ fontSize: 9, fontFamily: HDG_FONT, color: '#9CA3AF', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 2 }}>#BeLikeMitch · Milestones</div>
-          <div style={{ fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700, color: '#fff', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 12 }}>Recent Milestones</div>
-          {MILESTONES.map(m => (
-            <div key={m.player + m.date} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
-              <div>
-                <div style={{ fontFamily: NUM_FONT, fontWeight: 700, fontSize: 13, color: '#fff' }}>{m.player}</div>
-                <div style={{ fontSize: 11, color: '#9CA3AF' }}>{m.milestone}</div>
-              </div>
-              <div style={{ fontSize: 11, color: '#6B7280', whiteSpace: 'nowrap', marginLeft: 12, marginTop: 2 }}>{m.date}</div>
-            </div>
-          ))}
-          <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid #2D1A1A', fontSize: 10, color: '#6B7280', lineHeight: 1.5 }}>
-            Sent automatically to the parent page, Locker Room Wall and the Ludo Mechanical Minute.
-          </div>
-        </div>
-      </div>
+                <div style={card}>
+                  <div style={{ ...title, marginBottom: 12 }}>How they get shots up</div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                    {[
+                      { label: 'HomeCourt+', value: fmt(courtMakes), sub: 'makes this season' },
+                      { label: 'Ludo Arc camera', value: fmt(camMakes), sub: 'makes this season' },
+                      { label: '2-point %', value: mean(latestRows.map(w => w.fg2)), sub: 'player average, latest week' },
+                      { label: '3-point %', value: mean(latestRows.map(w => w.fg3)), sub: 'player average, latest week' },
+                      { label: 'Workouts', value: fmt(sum(latestRows.map(w => w.workouts))), sub: 'HomeCourt+, latest week' },
+                      { label: 'Minutes', value: fmt(sum(latestRows.map(w => w.minutes))), sub: 'HomeCourt+, latest week' },
+                    ].map(s => (
+                      <div key={s.label} style={{ background: C.phaseBg, borderRadius: 4, padding: '10px 12px' }}>
+                        <div style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', marginBottom: 2 }}>{s.label}</div>
+                        <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 22, color: C.text, lineHeight: 1 }}>{s.value}</div>
+                        <div style={{ fontSize: 9, color: C.muted, marginTop: 2 }}>{s.sub}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
 
-      {/* ── Stats Row ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
-        {/* Where makes come from */}
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '14px 16px' }}>
-          <div style={{ fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700, color: C.brand, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 2 }}>Where the Makes Come From</div>
-          <div style={{ fontSize: 10, color: C.muted, marginBottom: 12 }}>Program, this phase · Ludo Arc zones</div>
-          {ZONE_BREAKDOWN.map(z => (
-            <div key={z.zone} style={{ marginBottom: 8 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
-                <span style={{ fontSize: 11, color: C.text }}>{z.zone}</span>
-                <span style={{ fontSize: 11, color: C.muted, fontFamily: NUM_FONT, fontWeight: 600 }}>{z.pct}% of makes · {z.made} made</span>
+                <div style={card}>
+                  <div style={{ ...title, marginBottom: 12 }}>No makes this week</div>
+                  {idle.length === 0 && <p style={{ fontSize: 12, color: C.sub }}>Everyone got shots up.</p>}
+                  {idle.map(r => (
+                    <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: `1px solid ${C.border}`, fontSize: 12 }}>
+                      <span style={{ fontWeight: 700, color: C.text }}>{r.name}</span>
+                      <span style={{ color: C.muted }}>{squads.get(r.id) ?? ''}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <div style={{ height: 4, background: C.phaseBg, borderRadius: 2 }}>
-                <div style={{ height: '100%', width: `${z.pct * 3}%`, background: C.brand, borderRadius: 2 }} />
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* How they get shots up */}
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '14px 16px' }}>
-          <div style={{ fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700, color: C.brand, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 12 }}>How They Get Shots Up</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
-            {[
-              { label: 'Ludo Arc Solo',   value: '58%', sub: 'of makes' },
-              { label: 'The Gun',         value: '31%', sub: 'of makes' },
-              { label: 'AM Skill Sessions', value: '11%', sub: 'of makes' },
-              { label: 'Sessions This Week', value: '96', sub: 'avg 36 makes each' },
-            ].map(s => (
-              <div key={s.label} style={{ background: C.phaseBg, borderRadius: 4, padding: '10px 12px' }}>
-                <div style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 2 }}>{s.label}</div>
-                <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 24, color: C.text, lineHeight: 1 }}>{s.value}</div>
-                <div style={{ fontSize: 9, color: C.muted, marginTop: 2 }}>{s.sub}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Inactive */}
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '14px 16px' }}>
-          <div style={{ fontFamily: HDG_FONT, fontSize: 13, fontWeight: 700, color: C.brand, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 12 }}>Haven't Shot in 5+ Days</div>
-          {INACTIVE.map(p => (
-            <div key={p.player} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: `1px solid ${C.border}` }}>
-              <div>
-                <span style={{ fontFamily: NUM_FONT, fontWeight: 700, fontSize: 13, color: C.text }}>{p.player}</span>
-                <span style={{ fontSize: 11, color: C.muted, marginLeft: 6 }}>· {p.team}</span>
-              </div>
-              <span style={{ fontFamily: NUM_FONT, fontWeight: 700, fontSize: 14, color: '#DC2626' }}>{p.days} days</span>
-            </div>
-          ))}
-          <div style={{ marginTop: 12, fontSize: 11, color: C.muted }}>
-            Mentor coach gets a nudge to "Get your boy."
-          </div>
-        </div>
-      </div>
-
+            </>
+          )}
+        </>
+      )}
     </div>
   )
 }
