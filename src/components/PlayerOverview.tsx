@@ -42,7 +42,7 @@ function makesAttempts(w: ShootingWorkout) {
   return (w.hcFg2Made ?? 0) + (w.hcFg3Made ?? 0)
 }
 
-function zoneStyle(pct: number | null): React.CSSProperties {
+export function zoneStyle(pct: number | null): React.CSSProperties {
   if (pct == null) return { background: '#F3F4F6', color: C.muted }
   if (pct >= 45) return { background: C.brand, color: '#fff' }
   if (pct >= 38) return { background: '#D97070', color: C.text }

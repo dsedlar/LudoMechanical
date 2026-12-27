@@ -8,7 +8,7 @@ import { nameKey } from '../lib/gradebook'
 import { usePlayerRole } from '../components/usePlayerRole'
 import PlayerStrength from '../components/PlayerStrength'
 import PlayerOverview from '../components/PlayerOverview'
-import { PlayerPracticeDetail } from './PracticeStatsPage'
+import PlayerPractice from '../components/PlayerPractice'
 import { isStaff } from '../types'
 import type { ShootingWorkout } from '../types'
 
@@ -230,7 +230,6 @@ export default function PlayerDashboardPage() {
   const tabs = ['Overview', 'Games', 'Practice', ...(showPrivate ? ['Strength'] : []),
     ...(viewerIsStaff || ownPage ? ['Grades'] : []), 'Shooting', ...(player.pursuingCollege ? ['College'] : [])]
   const squad = playerGrades[playerGrades.length - 1]?.squad
-  const practiceSessions = practice.sessions.filter(x => ['Full Contact', 'Some Contact', 'Non-Contact'].includes(x.practiceType))
   const attributes = !role ? [] : [
     ['Offensive role', role.offensive_role ?? '—'],
     ...(ownPage ? [] : [['Shooting level', role.shooting_grade ?? '—']]),
@@ -326,7 +325,7 @@ export default function PlayerDashboardPage() {
             <PlayerGames stats={gameStats} games={reportGames} />
           </>
         )}
-        {tab === 'Practice' && <PlayerPracticeDetail playerId={player.id} players={practice.players} practiceSessions={practiceSessions} />}
+        {tab === 'Practice' && <PlayerPractice playerId={player.id} practice={practice} />}
         {tab === 'Strength' && showPrivate && <div className="space-y-3"><PlayerStrength teamId={teamId} playerId={player.id} own={ownPage} /></div>}
         {tab === 'Grades' && <div style={panel}><GradesSection records={playerGrades} rank={ownPage ? mine.rank : null} /></div>}
         {tab === 'Shooting' && <div style={panel}><ShootingSection workouts={shootingWorkouts} /></div>}
