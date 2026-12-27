@@ -32,6 +32,7 @@ function playerNav(): NavItem[] {
     { to: '/strength',  label: 'Strength',   Icon: Dumbbell       },
     { to: '/body',      label: 'Body Comp',  Icon: Activity       },
     { to: '/college',   label: 'Recruiting', Icon: GraduationCap  },
+    { to: '/documents', label: 'Documents',  Icon: FolderOpen     },
     { to: '/messages',  label: 'Messages',   Icon: MessageSquare  },
     { to: '/calendar',  label: 'Calendar',   Icon: Calendar       },
     { to: '/settings',  label: 'Settings',   Icon: Settings       },

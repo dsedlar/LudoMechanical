@@ -4,6 +4,7 @@ import TrendChart from '../components/TrendChart'
 import TeamTrend from '../components/TeamTrend'
 import { Rate } from '../components/Metric'
 import StrengthTable from '../components/StrengthTable'
+import PlayerStrength from '../components/PlayerStrength'
 import { TESTS, teamCompletion, daysBefore } from '../lib/strength'
 import { useStrength, type LiftGrade } from '../hooks/useStrength'
 
@@ -53,6 +54,8 @@ function LevelChart({ grades }: { grades: LiftGrade[] }) {
 export default function StrengthPage() {
   const { currentUser } = useAuth()
   const isCoach = currentUser?.role === 'admin' || currentUser?.role === 'coach'
+  // Players see their own numbers here; the database only returns their rows
+  const ownId = currentUser?.role === 'player' ? currentUser.linkedPlayerId : undefined
   const { players, lifts, tests, inbody, grades, isLoading, error, importFile } = useStrength(currentUser?.teamId ?? '')
 
   const [group, setGroup] = useState('All')
@@ -137,7 +140,9 @@ export default function StrengthPage() {
         )}
       </div>
 
-      {isLoading ? <p style={{ fontSize: 13, color: C.sub }}>Loading…</p> : !isCoach ? (
+      {isLoading ? <p style={{ fontSize: 13, color: C.sub }}>Loading…</p> : ownId ? (
+        <PlayerStrength teamId={currentUser?.teamId ?? ''} playerId={ownId} own />
+      ) : !isCoach ? (
         <div style={{ ...card, fontSize: 13, color: C.sub }}>Individual lifting and testing numbers are visible to coaches.</div>
       ) : (
         <>
