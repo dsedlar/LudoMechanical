@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { useGameReports, toLudoStats, gamePer } from './useGameReports'
+import { useGameReports, toLudoStats, gamePer, type GameEntry } from './useGameReports'
 import { useTeamPractice } from './useTeamPractice'
 import type {
   Player, GameStat, PracticeStat, ShootingWorkout,
@@ -148,6 +148,8 @@ function rowToBaseline(row: any): BaselineTest {
 export interface DashboardData {
   player: Player | null
   gameStats: GameStat[]
+  reportGames: GameEntry[] // team lines from the Game Reports app
+  gameReportsSignedIn: boolean | null
   practiceStats: PracticeStat[]
   shootingWorkouts: ShootingWorkout[]
   inBodyTests: InBodyTest[]
@@ -278,6 +280,7 @@ export function usePlayerDashboard(playerId: string): DashboardData {
 
   return {
     player, gameStats, practiceStats,
+    reportGames: reports.games, gameReportsSignedIn: reports.signedIn,
     shootingWorkouts: shooting,
     inBodyTests: inBody, baselineTests: baseline,
     availableSeasons, selectedSeason, setSelectedSeason,

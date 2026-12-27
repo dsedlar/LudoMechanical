@@ -1,3 +1,7 @@
+import { useAuth } from '../context/AuthContext'
+import { isStaff } from '../types'
+import { usePlayerDashboard } from '../hooks/usePlayerDashboard'
+import PlayerGames from '../components/PlayerGames'
 import { useMemo, useState } from 'react'
 import { useGameReports, statsForGame, type GameEntry } from '../hooks/useGameReports'
 import { GAME_REPORTS_URL } from '../lib/gameReports'
@@ -235,6 +239,20 @@ function GameDetailModal({ game, stats, players, onClose }: {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function GamesPage() {
+  const { currentUser } = useAuth()
+  return currentUser && !isStaff(currentUser.role) ? <OwnGames playerId={currentUser.linkedPlayerId ?? ''} /> : <TeamGames />
+}
+
+function OwnGames({ playerId }: { playerId: string }) {
+  const { gameStats, reportGames, isLoading, error } = usePlayerDashboard(playerId)
+  return (
+    <div style={{ background: C.cream, minHeight: '100vh', padding: 16 }}>
+      {isLoading ? <p>Loading games…</p> : error ? <p>Could not load games: {error}</p> : <PlayerGames stats={gameStats} games={reportGames} />}
+    </div>
+  )
+}
+
+function TeamGames() {
   const { allStats, games, players, season: activeSeason, signedIn, isLoading, error, signIn, reload } = useGameReports()
   const [email, setEmail]         = useState('')
   const [password, setPassword]   = useState('')

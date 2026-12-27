@@ -9,12 +9,12 @@ import { teamCompletion, daysBefore, shortDay } from '../lib/strength'
 import type { ShootingWorkout } from '../types'
 import TrendChart from './TrendChart'
 
-const C = { card: '#FFFFFF', brand: '#B20000', border: '#E8E3D8', phaseBg: '#F3EBD3', text: '#111827', sub: '#6B7280', muted: '#9CA3AF', deep: '#3C0019', green: '#059669' } as const
-const NUM = "'Barlow Condensed', 'Oswald', sans-serif"
-const HDG = "'Oswald', sans-serif"
-const card: React.CSSProperties = { background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '16px 18px', minWidth: 0 }
-const title: React.CSSProperties = { fontFamily: HDG, fontSize: 16, fontWeight: 700, color: C.brand, textTransform: 'uppercase', letterSpacing: '0.04em' }
-const small: React.CSSProperties = { fontSize: 11, color: C.sub }
+export const C = { card: '#FFFFFF', brand: '#B20000', border: '#E8E3D8', phaseBg: '#F3EBD3', text: '#111827', sub: '#6B7280', muted: '#9CA3AF', deep: '#3C0019', green: '#059669' } as const
+export const NUM = "'Barlow Condensed', 'Oswald', sans-serif"
+export const HDG = "'Oswald', sans-serif"
+export const card: React.CSSProperties = { background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '16px 18px', minWidth: 0 }
+export const title: React.CSSProperties = { fontFamily: HDG, fontSize: 16, fontWeight: 700, color: C.brand, textTransform: 'uppercase', letterSpacing: '0.04em' }
+export const small: React.CSSProperties = { fontSize: 11, color: C.sub }
 
 // Elite starts at the program target; the lower steps are still to be confirmed
 export const RANGES = [
@@ -47,6 +47,32 @@ function zoneStyle(pct: number | null): React.CSSProperties {
   if (pct >= 45) return { background: C.brand, color: '#fff' }
   if (pct >= 38) return { background: '#D97070', color: C.text }
   return { background: '#F5EDD6', color: C.text }
+}
+
+export function RangeBars({ values }: { values: Record<(typeof RANGES)[number]['key'], number | null> }) {
+  return (
+    <>
+      {RANGES.map(r => {
+        const v = values[r.key]
+        const at = v == null ? null : place(v, r.steps)
+        return (
+          <div key={r.key} style={{ marginBottom: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
+              <strong>{r.label}</strong>
+              <span>{v == null ? 'No data' : `${r.show(v)} · ${at!.tier}`} · target {r.show(r.target)}</span>
+            </div>
+            <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2 }}>
+              {TIER_COLORS.map(c => <div key={c} style={{ height: 14, background: c }} />)}
+              {at && <div style={{ position: 'absolute', top: -3, height: 20, width: 3, background: '#000', left: `calc(${at.pct}% - 1.5px)` }} />}
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2, fontSize: 9, color: C.sub, marginTop: 3 }}>
+              {TIERS.map(t => <span key={t}>{t}</span>)}
+            </div>
+          </div>
+        )
+      })}
+    </>
+  )
 }
 
 export default function PlayerOverview({ playerId, teamId, own, showPrivate, practice, shooting, grades, days }: {
@@ -190,25 +216,7 @@ export default function PlayerOverview({ playerId, teamId, own, showPrivate, pra
 
       <div style={card}>
         <div style={{ ...title, marginBottom: 10 }}>Efficiency vs program ranges</div>
-        {RANGES.map(r => {
-          const v = values[r.key]
-          const at = v == null ? null : place(v, r.steps)
-          return (
-            <div key={r.key} style={{ marginBottom: 12 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
-                <strong>{r.label}</strong>
-                <span>{v == null ? 'No data' : `${r.show(v)} · ${at!.tier}`} · target {r.show(r.target)}</span>
-              </div>
-              <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2 }}>
-                {TIER_COLORS.map(c => <div key={c} style={{ height: 14, background: c }} />)}
-                {at && <div style={{ position: 'absolute', top: -3, height: 20, width: 3, background: '#000', left: `calc(${at.pct}% - 1.5px)` }} />}
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2, fontSize: 9, color: C.sub, marginTop: 3 }}>
-                {TIERS.map(t => <span key={t}>{t}</span>)}
-              </div>
-            </div>
-          )
-        })}
+        <RangeBars values={values} />
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 270px), 1fr))', gap: 12 }}>

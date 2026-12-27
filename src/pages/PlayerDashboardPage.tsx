@@ -2,23 +2,21 @@ import { useState } from 'react'
 import { useParams, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { usePlayerDashboard } from '../hooks/usePlayerDashboard'
-import { gamePer } from '../hooks/useGameReports'
+import PlayerGames from '../components/PlayerGames'
 import { useTeamGrades, useMyGrades, type GradeRecord } from '../hooks/useTeamGrades'
 import { nameKey } from '../lib/gradebook'
 import { usePlayerRole } from '../components/usePlayerRole'
 import PlayerStrength from '../components/PlayerStrength'
 import PlayerOverview from '../components/PlayerOverview'
 import { PlayerPracticeDetail } from './PracticeStatsPage'
-import type { SeasonAverages } from '../hooks/usePlayerDashboard'
 import { isStaff } from '../types'
-import type { GameStat, ShootingWorkout } from '../types'
+import type { ShootingWorkout } from '../types'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-function fmt1(n: number) { return n.toFixed(1) }
 function pct(n: number)  { return `${Math.round(n * 100)}%` }
 function fmtDate(s: string) {
   if (!s) return ''
-  const d = new Date(s)
+  const d = new Date(s.length === 10 ? `${s}T12:00:00` : s)
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })
 }
 
@@ -34,152 +32,6 @@ function workoutMakesAttempts(w: ShootingWorkout): { makes: number; attempts: nu
     makes:    (w.hcFg2Made ?? 0) + (w.hcFg3Made ?? 0),
     attempts: (w.hcFg2Att  ?? 0) + (w.hcFg3Att  ?? 0),
   }
-}
-
-// ─── Season Averages Card ─────────────────────────────────────────────────────
-function PlayerSeasonAveragesCard({ averages }: { averages: SeasonAverages }) {
-  const topRow = [
-    { label: 'PPG', value: fmt1(averages.ppg) },
-    { label: 'RPG', value: fmt1(averages.rpg) },
-    { label: 'APG', value: fmt1(averages.apg) },
-    { label: 'TPG', value: fmt1(averages.tpg) },
-  ]
-  const botRow = [
-    { label: 'FG%',  value: pct(averages.fg) },
-    { label: '3PT%', value: pct(averages.fg3) },
-    { label: 'FT%',  value: pct(averages.ft) },
-    { label: 'eFG%', value: pct(averages.efg) },
-    { label: 'TS%',  value: pct(averages.ts) },
-  ]
-  return (
-    <div className="rounded overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
-      {/* Header: record */}
-      <div className="flex items-center justify-between px-4 py-2 border-b" style={{ borderColor: 'var(--border)', background: 'var(--bg-raised)' }}>
-        <span className="text-xs font-semibold" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif", letterSpacing: '0.08em', textTransform: 'uppercase' }}>Season Averages</span>
-        <span className="text-xs font-black" style={{ color: 'var(--text)', fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>{averages.wins}–{averages.losses}</span>
-      </div>
-      {/* PPG / RPG / APG / TPG */}
-      <div className="flex border-b" style={{ borderColor: 'var(--border)' }}>
-        {topRow.map((item, i) => (
-          <div key={item.label} className="flex-1 flex flex-col items-center py-3 relative">
-            {i > 0 && <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: 'var(--border)' }} />}
-            <span className="text-xl font-black" style={{ color: 'var(--text)', fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>{item.value}</span>
-            <span className="text-xs font-semibold mt-0.5 tracking-wide" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>
-              {item.label}
-            </span>
-          </div>
-        ))}
-      </div>
-      {/* Shooting pcts */}
-      <div className="flex gap-1 px-2 py-2">
-        {botRow.map(item => (
-          <div key={item.label} className="flex-1 flex flex-col items-center py-1.5 rounded"
-               style={{ background: 'var(--bg-raised)' }}>
-            <span className="text-sm font-black" style={{ color: 'var(--text)', fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>{item.value}</span>
-            <span style={{ color: 'var(--text-dim)', fontSize: 9, fontFamily: "'Oswald', sans-serif" }} className="font-medium mt-0.5">{item.label}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-// ─── Game Log Row ─────────────────────────────────────────────────────────────
-function GameLogRow({ stat }: { stat: GameStat }) {
-  const per     = gamePer(stat)
-  const fg3Pct  = stat.fga3 > 0 ? Math.round(stat.fgm3 / stat.fga3 * 100) : null
-  const isWin   = stat.result === 'W'
-
-  const chips: { label: string; value: string; hi: boolean; dim?: boolean }[] = [
-    { label: 'PER', value: per.toFixed(1),   hi: per >= 15 },
-    { label: 'TO',  value: String(stat.to),  hi: false, dim: stat.to >= 3 },
-    ...(fg3Pct !== null
-      ? [{ label: '3FG%', value: `${fg3Pct}%`, hi: stat.fgm3 >= 3 }]
-      : []),
-  ]
-
-  return (
-    <div className="px-4 py-3 flex items-center gap-3">
-      {/* W/L badge */}
-      <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-xs font-black"
-           style={{ background: isWin ? '#10B98118' : '#EF444418',
-                    color:      isWin ? '#10B981'   : '#EF4444' }}>
-        {stat.result}
-      </div>
-
-      {/* Opponent + score + date */}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-bold truncate" style={{ color: 'var(--text)' }}>vs {stat.opponent}</span>
-          {(stat.teamScore > 0 || stat.oppScore > 0) && (
-            <span className="text-xs font-bold shrink-0" style={{ color: 'var(--text-muted)' }}>
-              {stat.teamScore}–{stat.oppScore}
-            </span>
-          )}
-        </div>
-        <span className="text-xs" style={{ color: 'var(--text-dim)' }}>{fmtDate(stat.date)}</span>
-      </div>
-
-      {/* Stat chips */}
-      <div className="flex gap-1.5 shrink-0">
-        {chips.map(chip => (
-          <div key={chip.label}
-               className="flex flex-col items-center px-1.5 py-1 rounded"
-               style={{ background: 'var(--bg-raised)' }}>
-            <span className="text-xs font-bold leading-tight"
-                  style={{ color: chip.hi ? '#F59E0B' : chip.dim ? '#EF4444' : 'var(--text)', fontFamily: "'Barlow Condensed', 'Oswald', sans-serif" }}>
-              {chip.value}
-            </span>
-            <span className="text-xs leading-tight font-semibold" style={{ color: 'var(--text-dim)', fontSize: 9 }}>
-              {chip.label}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-// ─── Game Stats Section ───────────────────────────────────────────────────────
-function GameStatsSection({ stats, averages }: { stats: GameStat[]; averages: SeasonAverages | null }) {
-  const [expanded, setExpanded] = useState(true)
-  const shown = expanded ? stats : stats.slice(0, 1)
-  return (
-    <div>
-      {averages && (
-        <div className="p-3">
-          <PlayerSeasonAveragesCard averages={averages} />
-        </div>
-      )}
-      {stats.length === 0 ? (
-        <p className="px-4 py-4 text-sm text-center" style={{ color: 'var(--text-dim)' }}>No game stats this season</p>
-      ) : (
-        <>
-          {/* Game log label */}
-          <div className="flex items-center justify-between px-4 py-2 border-t"
-               style={{ borderColor: 'var(--border)' }}>
-            <span className="text-xs font-bold tracking-widest" style={{ color: 'var(--text-dim)', fontFamily: "'Oswald', sans-serif" }}>GAME LOG</span>
-            {averages && (
-              <span className="text-xs font-bold" style={{ color: 'var(--text-muted)' }}>
-                {averages.wins}W – {averages.losses}L
-              </span>
-            )}
-          </div>
-          <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
-            {shown.map(s => <GameLogRow key={s.id} stat={s} />)}
-          </div>
-          {stats.length > 1 && (
-            <button onClick={() => setExpanded(v => !v)}
-                    className="w-full flex items-center gap-2 px-4 py-3 text-sm font-semibold border-t"
-                    style={{ borderColor: 'var(--border)', color: '#3B82F6' }}>
-              <span>{expanded ? 'Show Less' : `See All ${stats.length} Games`}</span>
-              <span className="ml-auto text-base">{expanded ? '▴' : '›'}</span>
-            </button>
-          )}
-        </>
-      )}
-    </div>
-  )
 }
 
 // ─── Grades Section ─────────────────────────────────────────────
@@ -316,8 +168,8 @@ export default function PlayerDashboardPage() {
 
   const {
     player, gameStats, shootingWorkouts, practice,
-    availableSeasons,
-    selectedSeason, setSelectedSeason, seasonAverages,
+    availableSeasons, reportGames, gameReportsSignedIn,
+    selectedSeason, setSelectedSeason,
     potdCount, casperCount, lockCount,
     isLoading, error,
   } = usePlayerDashboard(playerId)
@@ -466,7 +318,12 @@ export default function PlayerDashboardPage() {
                 ))}
               </div>
             )}
-            <div style={panel}><GameStatsSection stats={gameStats} averages={seasonAverages} /></div>
+            {gameReportsSignedIn === false && (
+              <div style={panel} className="p-4 text-sm">
+                {viewerIsStaff ? <>Sign in on the <a href="/games" style={{ color: '#B20000', fontWeight: 700 }}>Game Stats</a> page to load this season's games.</> : 'No games yet. They appear after a coach opens Game Stats.'}
+              </div>
+            )}
+            <PlayerGames stats={gameStats} games={reportGames} />
           </>
         )}
         {tab === 'Practice' && <PlayerPracticeDetail playerId={player.id} players={practice.players} practiceSessions={practiceSessions} />}
