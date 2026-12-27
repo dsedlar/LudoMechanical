@@ -9,28 +9,10 @@ import { usePlayerRole } from '../components/usePlayerRole'
 import PlayerStrength from '../components/PlayerStrength'
 import PlayerGrades from '../components/PlayerGrades'
 import PlayerShooting from '../components/PlayerShooting'
+import PlayerCollege from '../components/PlayerCollege'
 import PlayerOverview from '../components/PlayerOverview'
 import PlayerPractice from '../components/PlayerPractice'
 import { isStaff } from '../types'
-
-// ─── College Recruiting Section ───────────────────────────────────────────────
-function CollegeSection({ player }: { player: NonNullable<ReturnType<typeof usePlayerDashboard>['player']> }) {
-  return (
-    <div className="p-4 space-y-3">
-      {player.collegeDestination ? (
-        <div className="rounded p-4 text-center" style={{ background: 'var(--bg-raised)' }}>
-          <div className="text-2xl mb-1">🎓</div>
-          <div className="font-black text-lg" style={{ color: 'var(--text)' }}>{player.collegeDestination}</div>
-          <div className="text-xs mt-1" style={{ color: '#10B981' }}>Committed</div>
-        </div>
-      ) : (
-        <p className="text-sm text-center py-4" style={{ color: 'var(--text-dim)' }}>
-          Recruiting info will appear here
-        </p>
-      )}
-    </div>
-  )
-}
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function PlayerDashboardPage() {
@@ -107,7 +89,7 @@ export default function PlayerDashboardPage() {
   const showPrivate = isCoach || ownPage
   const teamId = currentUser?.teamId ?? ''
   const tabs = ['Overview', 'Games', 'Practice', ...(showPrivate ? ['Strength'] : []),
-    ...(viewerIsStaff || ownPage ? ['Grades'] : []), 'Shooting', ...(player.pursuingCollege ? ['College'] : [])]
+    ...(viewerIsStaff || ownPage ? ['Grades'] : []), 'Shooting', ...(viewerIsStaff || ownPage ? ['College'] : [])]
   const squad = playerGrades[playerGrades.length - 1]?.squad
   const attributes = !role ? [] : [
     ['Offensive role', role.offensive_role ?? '—'],
@@ -208,7 +190,8 @@ export default function PlayerDashboardPage() {
         {tab === 'Strength' && showPrivate && <div className="space-y-3"><PlayerStrength teamId={teamId} playerId={player.id} own={ownPage} /></div>}
         {tab === 'Grades' && <PlayerGrades records={playerGrades} rank={ownPage ? mine.rank : null} />}
         {tab === 'Shooting' && <PlayerShooting player={player} teamId={teamId} canLog={ownPage || isCoach} />}
-        {tab === 'College' && <div style={panel}><CollegeSection player={player} /></div>}
+        {tab === 'College' && <PlayerCollege player={player} teamId={teamId} canEdit={ownPage || viewerIsStaff}
+          average={playerGrades[playerGrades.length - 1]?.gradePct} gpa={playerGrades[playerGrades.length - 1]?.gpa} />}
       </main>
     </div>
   )
