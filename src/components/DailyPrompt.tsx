@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 import { promptFor, type PromptTheme } from '../lib/dailyPrompts'
 
 const HDG = "'Oswald', sans-serif"
-const COLORS: Record<PromptTheme, string> = { RED: '#EF4444', YELLOW: '#EAB308', GREEN: '#22C55E', GAME: '#fff', ANY: '#9CA3AF' }
+const COLORS: Record<PromptTheme, string> = { RED: '#FF8A8A', YELLOW: '#EAB308', GREEN: '#22C55E', GAME: '#fff', ANY: '#D1D5DB' }
 const NAMES: Record<PromptTheme, string> = { RED: 'RED DAY', YELLOW: 'YELLOW DAY', GREEN: 'GREEN DAY', GAME: 'GAME DAY', ANY: 'EVERY DAY' }
 
 /** Today's line follows the calendar's day colour. The admin can replace it for the day. */
@@ -45,9 +45,9 @@ export default function DailyPrompt() {
   const button: React.CSSProperties = { ...small, background: 'none', color: '#fff', border: '1px solid rgba(255,255,255,0.35)', borderRadius: 3, padding: '6px 10px', cursor: 'pointer' }
 
   return (
-    <div style={{ background: '#181818', borderRadius: 5, padding: '14px 20px', display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap', borderLeft: `4px solid ${COLORS[theme]}` }}>
+    <div style={{ background: '#3C0019', borderRadius: 5, padding: '14px 20px', display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap', borderLeft: `4px solid ${COLORS[theme]}` }}>
       <div style={{ flexShrink: 0 }}>
-        <div style={{ ...small, color: 'rgba(255,255,255,0.6)', marginBottom: 3 }}>
+        <div style={{ ...small, color: 'rgba(255,255,255,0.75)', marginBottom: 3 }}>
           Ludo prompt of the day · {now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
         </div>
         <div style={{ ...small, fontWeight: 700, color: COLORS[theme] }}>{NAMES[theme]}{custom && ' · set by Coach Sedlar'}</div>
