@@ -579,10 +579,14 @@ export default function ProgramDashboardPage() {
             <div style={{ background: C.brand, border: `1px solid ${C.brand}`, borderRadius: 5,
                           padding: '12px 14px', cursor: 'pointer', height: '100%',
                           boxSizing: 'border-box' }}>
-              {/* Logo: LUD●LYTICS */}
-              <div style={{ fontFamily: HDG_FONT, fontSize: 16, fontWeight: 900, letterSpacing: '0.04em', lineHeight: 1,
-                            color: '#fff', marginBottom: 6 }}>
-                LUD<span style={{ color: '#fff', fontSize: 18 }}>●</span>LYTICS
+              {/* Logo and LUDOLYTICS */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 6 }}>
+                <img src="/ludolytics-logo.png" alt="" width={30} height={30}
+                     style={{ borderRadius: '22%', boxShadow: '0 0 0 1.5px rgba(255,255,255,0.75)', flexShrink: 0 }} />
+                <span style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 900, color: '#fff',
+                               letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                  LUDOLYTICS
+                </span>
               </div>
               <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.8)', fontFamily: HDG_FONT,
                             letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 2 }}>
@@ -600,9 +604,10 @@ export default function ProgramDashboardPage() {
             <div style={{ background: C.brand, border: `1px solid ${C.brand}`, borderRadius: 5,
                           padding: '12px 14px', cursor: 'pointer', height: '100%',
                           boxSizing: 'border-box' }}>
-              {/* Logo: ■ WHITEBOARD */}
+              {/* Logo and WHITEBOARD */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 6 }}>
-                <div style={{ width: 16, height: 16, background: '#fff', borderRadius: 2, flexShrink: 0 }} />
+                <img src="/whiteboard-logo.png" alt="" width={30} height={30}
+                     style={{ borderRadius: '22%', boxShadow: '0 0 0 1.5px rgba(255,255,255,0.75)', flexShrink: 0 }} />
                 <span style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 900, color: '#fff',
                                letterSpacing: '0.08em', textTransform: 'uppercase' }}>
                   WHITEBOARD
