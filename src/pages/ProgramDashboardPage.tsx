@@ -1,4 +1,6 @@
 import { useGameReports } from '../hooks/useGameReports'
+import { useTeamPractice } from '../hooks/useTeamPractice'
+import { nameKey } from '../lib/gradebook'
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -29,7 +31,7 @@ function currentPhase(): 1 | 2 | 3 | 4 {
 interface RawPractice {
   player_id: string; date: string; session_name: string; practice_level: number | null
 }
-interface RawGrade { player_name: string; grade_pct: number; import_date: string }
+interface RawGrade { player_id: string | null; player_name: string; grade_pct: number; gpa: number; import_date: string }
 interface RawShoot { workout_type: string; baylor_makes: number | null; hc_fg2_made: number | null; hc_fg3_made: number | null; ft_makes: number | null }
 interface RawPlayer { id: string; name: string; jersey: string; position: string | null; is_active: boolean; is_alumni: boolean }
 
@@ -162,6 +164,8 @@ const C = {
 // Number font: Barlow Condensed Black for the heavy compressed look in the reference
 const NUM_FONT = "'Barlow Condensed', 'Oswald', sans-serif"
 const HDG_FONT = "'Oswald', sans-serif"
+const numCell: React.CSSProperties = { paddingRight: 7, fontFamily: NUM_FONT, fontWeight: 700, fontSize: 14, color: C.text, whiteSpace: 'nowrap' }
+const groupHead: React.CSSProperties = { textAlign: 'left', fontSize: 9, letterSpacing: '0.12em', color: C.brand, fontFamily: HDG_FONT, fontWeight: 700, padding: '0 0 4px', whiteSpace: 'nowrap' }
 
 export default function ProgramDashboardPage() {
   const navigate = useNavigate()
@@ -173,6 +177,7 @@ export default function ProgramDashboardPage() {
   const [tab, setTab] = useState<TabKey>('program')
 
   const gameReports = useGameReports()
+  const practice = useTeamPractice(currentUser?.teamId ?? '')
   const [roles, setRoles] = useState(new Map<string, RoleRow>())
 
   // Only coaches get rows back; the columns stay hidden for everyone else
@@ -197,7 +202,7 @@ export default function ProgramDashboardPage() {
       const seasonLong = season.replace(/^(\d{4})-(\d{2})$/, (_, y) => `${y}-${Number(y)+1}`)
       const [pr, gr, sh, pl, tm] = await Promise.all([
         supabase.from('practice_stats').select('player_id,date,session_name,practice_level').or(`season.eq.${season},season.eq.${seasonLong}`).order('date'),
-        supabase.from('team_grades').select('player_name,grade_pct,import_date,squad').order('import_date', { ascending: false }),
+        supabase.from('team_grades').select('player_id,player_name,grade_pct,gpa,import_date,squad').order('import_date', { ascending: false }),
         supabase.from('shooting_workouts').select('workout_type,baylor_makes,hc_fg2_made,hc_fg3_made,ft_makes'),
         supabase.from('players').select('id,name,jersey,position,is_active,is_alumni'),
         supabase.from('teams').select('state_rank').limit(1),
@@ -299,51 +304,36 @@ export default function ProgramDashboardPage() {
     }
 
     const gameMap = new Map<string, {
-      pts: number; fga: number; fta: number; ftm: number
-      ast: number; to: number; cp: number; games: number
+      pts: number; fga: number; fta: number; ftm: number; fgm: number; fgm3: number; fga3: number
+      reb: number; ast: number; to: number; cp: number; games: number
     }>()
     for (const g of gameReports.allStats) {
       const id = idFor(g.playerId)
       if (!id) continue
-      if (!gameMap.has(id)) gameMap.set(id, { pts: 0, fga: 0, fta: 0, ftm: 0, ast: 0, to: 0, cp: 0, games: 0 })
+      if (!gameMap.has(id)) gameMap.set(id, { pts: 0, fga: 0, fta: 0, ftm: 0, fgm: 0, fgm3: 0, fga3: 0, reb: 0, ast: 0, to: 0, cp: 0, games: 0 })
       const r = gameMap.get(id)!
       r.games++
       r.pts += g.pts; r.fga += g.fga; r.fta += g.fta; r.ftm += g.ftm
+      r.fgm += g.fgm; r.fgm3 += g.fgm3; r.fga3 += g.fga3; r.reb += g.oreb + g.dreb
       r.ast += g.ast; r.to += g.to; r.cp += g.cp ?? 0
     }
 
-    // Aggregate practice stats per player
-    const practiceMap = new Map<string, { sessions: Set<string>; levelSum: number; levelCount: number }>()
-    for (const p of pracs) {
-      if (!p.player_id) continue
-      if (!practiceMap.has(p.player_id)) practiceMap.set(p.player_id, { sessions: new Set(), levelSum: 0, levelCount: 0 })
-      const r = practiceMap.get(p.player_id)!
-      r.sessions.add(`${p.date}|${p.session_name}`)
-      if (p.practice_level != null) { r.levelSum += p.practice_level; r.levelCount++ }
-    }
-
-    // Grade lookup by player name (fuzzy: last name match)
-    const gradeNameMap = new Map<string, number>()
-    for (const g of grades) {
-      gradeNameMap.set(g.player_name.toLowerCase().trim(), g.grade_pct)
-    }
-    function findGrade(playerName: string): number | null {
-      const lower = playerName.toLowerCase().trim()
-      if (gradeNameMap.has(lower)) return gradeNameMap.get(lower)!
-      const lastName = lower.split(' ').pop() ?? ''
-      for (const [gname, pct] of gradeNameMap) {
-        if (lastName && (gname.includes(lastName) || lastName.includes(gname.split(' ').pop() ?? ''))) return pct
-      }
-      return null
-    }
+    // Practice numbers come from live play only
+    const practiceMap = new Map((practice.season?.players ?? []).map(p => [p.playerId, p]))
+    // Matched on the linked player, then the full name, so nobody shows another player's grade
+    const findGrade = (id: string, name: string) =>
+      grades.find(g => g.player_id === id) ?? grades.find(g => nameKey(g.player_name) === nameKey(name))
+    const share = (made: number, att: number) => ({ value: att > 0 ? made / att : null, made, att })
 
     // Build a row for EVERY active non-alumni player
     return [...pLookup.entries()].map(([id, p]) => {
       const g = gameMap.get(id)
       const pr = practiceMap.get(id)
       const gc = g?.games ?? 0
-      const tsDen = g ? 2 * (g.fga + 0.44 * g.fta) : 0
-      const gradePct = findGrade(p.name)
+      const grade = findGrade(id, p.name)
+      const t = pr?.tally
+      const liveFga = t ? t.atrA + t.nonatr2A + t.fg3A : 0
+      const liveFgm = t ? t.atrM + t.nonatr2M + t.fg3M : 0
       return {
         id,
         name: p.name,
@@ -352,14 +342,20 @@ export default function ProgramDashboardPage() {
         gc,
         ppg:         gc > 0 && g ? g.pts / gc : 0,
         pps:         g && g.fga > 0 ? g.pts / g.fga : 0,
-        ts:          tsDen > 0 && g ? g.pts / tsDen : 0,
-        ato:         g && g.to > 0 ? g.ast / g.to : (g && g.ast > 0 ? g.ast : 0),
-        ftPct:       g && g.fta > 0 ? g.ftm / g.fta : 0,
+        efg:         share((g?.fgm ?? 0) + 0.5 * (g?.fgm3 ?? 0), g?.fga ?? 0),
+        three:       share(g?.fgm3 ?? 0, g?.fga3 ?? 0),
+        ft:          share(g?.ftm ?? 0, g?.fta ?? 0),
+        rpg:         gc > 0 && g ? g.reb / gc : null,
+        apg:         gc > 0 && g ? g.ast / gc : null,
+        topg:        gc > 0 && g ? g.to / gc : null,
         casperG:     gc > 0 && g ? g.cp / gc : 0,
         casperTotal: g?.cp ?? 0,
-        pracSessions: pr?.sessions.size ?? 0,
-        pracAvgLevel: pr && pr.levelCount > 0 ? pr.levelSum / pr.levelCount : 0,
-        gradePct,
+        record:      pr ? pr.record : null,
+        pEfg:        share(liveFgm + 0.5 * (t?.fg3M ?? 0), liveFga),
+        pThree:      share(t?.fg3M ?? 0, t?.fg3A ?? 0),
+        pFt:         share(t?.ftM ?? 0, t?.ftA ?? 0),
+        gpa:         grade ? Number(grade.gpa) : null,
+        gradePct:    grade ? Number(grade.grade_pct) : null,
       }
     }).sort((a, b) => {
       if (a.gc > 0 && b.gc === 0) return -1
@@ -367,7 +363,7 @@ export default function ProgramDashboardPage() {
       if (a.gc > 0 && b.gc > 0) return b.ppg - a.ppg
       return a.name.localeCompare(b.name)
     })
-  }, [gameReports.allStats, gameReports.players, players, pracs, grades])
+  }, [gameReports.allStats, gameReports.players, players, practice.season, grades])
 
   const casperLeaders = useMemo(() =>
     [...board].filter(r => r.gc >= 2).sort((a, b) => b.casperTotal - a.casperTotal).slice(0, 3), [board])
@@ -707,28 +703,26 @@ export default function ProgramDashboardPage() {
             : (
               <table style={{ width: '100%', borderCollapse: 'collapse' as const }}>
                 <thead>
+                  <tr>
+                    <th colSpan={roles.size ? 5 : 3} />
+                    <th colSpan={10} style={groupHead}>GAMES · PER GAME</th>
+                    <th colSpan={4} style={groupHead}>PRACTICE · LIVE PLAY</th>
+                    <th colSpan={2} style={groupHead}>GRADES</th>
+                  </tr>
                   <tr style={{ borderBottom: `2px solid ${C.border}` }}>
-                    {['#','PLAYER','POS', ...(roles.size ? ['DEFENSE', 'SHOOTING'] : []), 'G','PPG','PPS','CASPER/G','PRAC LEVEL','PRAC SESS','GRADE'].map(h => (
-                      <th key={h} style={{ padding: '0 10px 6px 0', textAlign: 'left',
+                    {['#','PLAYER','POS', ...(roles.size ? ['DEF', 'SHOOT'] : []),
+                      'G','PPG','eFG%','3FG%','FT%','REB','AST','TO','PPS','CASPER',
+                      'W-L','eFG%','3FG%','FT%',
+                      'GPA','GRADE'].map((h, i) => (
+                      <th key={i} style={{ padding: '0 7px 6px 0', textAlign: 'left',
                                            fontSize: 9, letterSpacing: '0.08em', color: C.muted,
-                                           fontFamily: "'Oswald', sans-serif", textTransform: 'uppercase',
+                                           fontFamily: "'Oswald', sans-serif",
                                            fontWeight: 400, whiteSpace: 'nowrap' }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {board.map((r) => {
-                    const pracLabel = r.pracAvgLevel >= 4.5 ? 'ELITE'
-                      : r.pracAvgLevel >= 3.5 ? 'STRONG'
-                      : r.pracAvgLevel >= 2.5 ? 'AVG'
-                      : r.pracAvgLevel >= 1.5 ? 'BELOW'
-                      : r.pracAvgLevel > 0   ? 'LOW'
-                      : null
-                    const pracColor = r.pracAvgLevel >= 4.5 ? '#16A34A'
-                      : r.pracAvgLevel >= 3.5 ? '#1D4ED8'
-                      : r.pracAvgLevel >= 2.5 ? '#6B7280'
-                      : r.pracAvgLevel > 0   ? '#EF4444'
-                      : C.muted
                     const gradeLabel = r.gradePct == null ? '—'
                       : r.gradePct >= 75 ? 'START'
                       : r.gradePct >= 70 ? 'PLAY ONLY'
@@ -737,61 +731,59 @@ export default function ProgramDashboardPage() {
                       : r.gradePct >= 75 ? '#16A34A'
                       : r.gradePct >= 70 ? '#D97706'
                       : C.brand
-                    const gradeColor = r.gradePct == null ? C.muted : '#fff'
+                    const one = (v: number | null) => (v == null ? '—' : v.toFixed(1))
+                    const pct = (x: { value: number | null; made: number; att: number }, key: string) => (
+                      <td key={key} style={numCell} title={x.att ? `${x.made} of ${x.att}` : undefined}>
+                        {x.value == null ? '—' : `${Math.round(x.value * 100)}%`}
+                      </td>
+                    )
                     return (
                       <tr key={r.id}
                           onClick={() => navigate(`/player/${r.id}`)}
                           style={{ borderBottom: `1px solid ${C.border}`, cursor: 'pointer' }}
                           onMouseEnter={e => (e.currentTarget.style.background = C.phaseBg)}
                           onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
-                        <td style={{ padding: '7px 10px 7px 0', fontFamily: "'Barlow Condensed','Oswald',sans-serif",
+                        <td style={{ padding: '7px 7px 7px 0', fontFamily: "'Barlow Condensed','Oswald',sans-serif",
                                       fontWeight: 900, fontSize: 16, color: C.brand, whiteSpace: 'nowrap' }}>
                           {r.jersey !== '—' ? `#${r.jersey}` : '—'}
                         </td>
-                        <td style={{ paddingRight: 10, fontWeight: 700, fontSize: 12, color: C.text, whiteSpace: 'nowrap' }}>
+                        <td style={{ paddingRight: 7, fontWeight: 700, fontSize: 12, color: C.text, whiteSpace: 'nowrap' }}>
                           {r.name}
                         </td>
-                        <td style={{ paddingRight: 10, fontSize: 10, color: C.sub }}>{r.pos}</td>
+                        <td style={{ paddingRight: 7, fontSize: 10, color: C.sub }}>{r.pos}</td>
                         {roles.size > 0 && (
                           <>
-                            <td style={{ paddingRight: 10, fontSize: 15, whiteSpace: 'nowrap' }}>
+                            <td style={{ paddingRight: 7, fontSize: 13, whiteSpace: 'nowrap' }}>
                               {roles.get(r.id)?.defensive_roles.map(d => (
-                                <span key={d} title={d} aria-label={d} style={{ marginRight: 2 }}>{DEF_ICONS[d] ?? d}</span>
+                                <span key={d} title={d} aria-label={d}>{DEF_ICONS[d] ?? d}</span>
                               )) ?? <span style={{ color: C.muted, fontSize: 11 }}>—</span>}
                             </td>
-                            <td style={{ paddingRight: 10, fontFamily: "'Barlow Condensed','Oswald',sans-serif", fontWeight: 900, fontSize: 17, color: C.text }}>
+                            <td style={{ paddingRight: 7, fontFamily: "'Barlow Condensed','Oswald',sans-serif", fontWeight: 900, fontSize: 17, color: C.text }}>
                               {roles.get(r.id)?.shooting_grade ?? '—'}
                             </td>
                           </>
                         )}
-                        <td style={{ paddingRight: 10, fontSize: 12, color: C.sub }}>{r.gc || '—'}</td>
-                        <td style={{ paddingRight: 10, fontFamily: "'Barlow Condensed','Oswald',sans-serif",
-                                      fontWeight: 700, fontSize: 14, color: C.text }}>
-                          {r.gc > 0 ? r.ppg.toFixed(1) : '—'}
-                        </td>
-                        <td style={{ paddingRight: 10 }}>
+                        <td style={{ ...numCell, color: C.sub }}>{r.gc || '—'}</td>
+                        <td style={numCell}>{r.gc > 0 ? r.ppg.toFixed(1) : '—'}</td>
+                        {pct(r.efg, 'efg')}{pct(r.three, 'three')}{pct(r.ft, 'ft')}
+                        <td style={numCell}>{one(r.rpg)}</td>
+                        <td style={numCell}>{one(r.apg)}</td>
+                        <td style={numCell}>{one(r.topg)}</td>
+                        <td style={{ paddingRight: 7 }}>
                           {r.gc > 0 ? <EffBadge value={r.pps} type="pps" /> : <span style={{ color: C.muted, fontSize: 11 }}>—</span>}
                         </td>
-                        <td style={{ paddingRight: 10, fontFamily: "'Barlow Condensed','Oswald',sans-serif",
-                                      fontWeight: 700, fontSize: 14, color: C.text }}>
-                          {r.gc > 0 && r.casperG > 0 ? r.casperG.toFixed(1) : '—'}
+                        <td style={numCell}>{r.gc > 0 && r.casperG > 0 ? r.casperG.toFixed(1) : '—'}</td>
+                        <td style={{ ...numCell, borderLeft: `2px solid ${C.border}`, paddingLeft: 7 }}>
+                          {r.record ? `${r.record.w}-${r.record.l}` : practice.isLoading ? '…' : '—'}
                         </td>
-                        <td style={{ paddingRight: 10 }}>
-                          {pracLabel
-                            ? <span style={{ display: 'inline-block', padding: '2px 7px', borderRadius: 3,
-                                              background: pracColor, color: '#fff', fontSize: 10, fontWeight: 700,
-                                              fontFamily: "'Oswald', sans-serif", letterSpacing: '0.03em' }}>
-                                {pracLabel}
-                              </span>
-                            : <span style={{ color: C.muted, fontSize: 11 }}>—</span>}
-                        </td>
-                        <td style={{ paddingRight: 10, fontSize: 12, color: C.sub }}>
-                          {r.pracSessions > 0 ? r.pracSessions : '—'}
+                        {pct(r.pEfg, 'pEfg')}{pct(r.pThree, 'pThree')}{pct(r.pFt, 'pFt')}
+                        <td style={{ ...numCell, borderLeft: `2px solid ${C.border}`, paddingLeft: 7 }}>
+                          {r.gpa == null ? '—' : r.gpa.toFixed(2)}
                         </td>
                         <td>
                           {r.gradePct != null
-                            ? <span style={{ display: 'inline-block', padding: '2px 7px', borderRadius: 3,
-                                              background: gradeBg, color: gradeColor, fontSize: 10, fontWeight: 700,
+                            ? <span style={{ display: 'inline-block', padding: '2px 6px', borderRadius: 3,
+                                              background: gradeBg, color: '#fff', fontSize: 10, fontWeight: 700,
                                               fontFamily: "'Oswald', sans-serif", letterSpacing: '0.03em', whiteSpace: 'nowrap' }}>
                                 {gradeLabel}
                               </span>
