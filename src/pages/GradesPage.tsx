@@ -48,22 +48,9 @@ function Status({ pct }: { pct: number }) {
   return <span style={{ ...style, borderRadius: 3, padding: '2px 8px', fontSize: 10, fontFamily: HDG_FONT }}>{pct < PLAY ? 'Ineligible' : 'Play only'}</span>
 }
 
-const NEAR = 2 // points above a cutoff that still count as close
-const DROP = 3 // fall since the last check worth a look
 
-/** Why someone needs attention, worst first; empty when they do not. Managers are flagged on the same
-    lines, without the eligibility wording. */
-function concerns(r: GradeRecord, before: number | undefined) {
-  const list: { text: string; level: number }[] = []
-  if (!isPlayer(r)) {
-    if (r.gradePct < START + NEAR) list.push({ text: `Average at ${r.gradePct.toFixed(2)}`, level: r.gradePct < PLAY ? 3 : r.gradePct < START ? 2 : 1 })
-  } else if (r.gradePct < PLAY) list.push({ text: `Ineligible at ${r.gradePct.toFixed(2)}`, level: 3 })
-  else if (r.gradePct < START) list.push({ text: `Cannot start at ${r.gradePct.toFixed(2)}`, level: 2 })
-  else if (r.gradePct < START + NEAR) list.push({ text: `Close to ${START}: ${r.gradePct.toFixed(2)}`, level: 1 })
-  for (const c of r.courses.filter(c => c.grade < PLAY)) list.push({ text: `${c.course} at ${c.grade}`, level: 2 })
-  if (before !== undefined && before - r.gradePct >= DROP) list.push({ text: `Down ${(before - r.gradePct).toFixed(2)} since last check`, level: 1 })
-  return list.sort((a, b) => b.level - a.level)
-}
+/** Every class under the line, lowest first; the overall average does not matter here. */
+const lowCourses = (r: GradeRecord) => r.courses.filter(c => c.grade < START).sort((a, b) => a.grade - b.grade)
 
 type SortKey = 'name' | 'average' | 'gpa'
 
@@ -175,7 +162,7 @@ export default function GradesPage() {
       .map(h => ({ date: h.date, ...counts(h.rows) }))
 
     const courseCounts = new Map<string, number>()
-    for (const r of latest.filter(isPlayer)) {
+    for (const r of latest) { // managers' courses count too
       for (const name of new Set(r.courses.filter(c => c.grade < START).map(c => c.course))) {
         courseCounts.set(name, (courseCounts.get(name) ?? 0) + 1)
       }
@@ -187,9 +174,9 @@ export default function GradesPage() {
   }, [records])
 
   const watch = view.latest
-    .map(r => ({ r, why: concerns(r, view.previous.get(nameKey(r.playerName))) }))
-    .filter(x => x.why.length > 0)
-    .sort((a, b) => b.why[0].level - a.why[0].level || a.r.gradePct - b.r.gradePct)
+    .map(r => ({ r, low: lowCourses(r) }))
+    .filter(x => x.low.length > 0)
+    .sort((a, b) => a.low[0].grade - b.low[0].grade)
   const history = open ? records.filter(r => nameKey(r.playerName) === open) : []
 
   const total = counts(view.latest)
@@ -292,15 +279,15 @@ export default function GradesPage() {
             <div style={titleStyle}>Watch list</div>
             {watch.length === 0 && (
               <p style={{ fontSize: 12, color: C.sub, margin: 0 }}>
-                No one is below {START + NEAR}, has a course below {PLAY}, or dropped {DROP} points or more.
+                No one has a class below {START}.
               </p>
             )}
-            {watch.map(({ r, why }) => (
+            {watch.map(({ r, low }) => (
               <div key={r.id} style={{ display: 'flex', gap: 12, alignItems: 'baseline', flexWrap: 'wrap', padding: '6px 0', borderTop: `1px solid ${C.border}` }}>
                 <button onClick={() => setOpen(nameKey(r.playerName))} style={{ ...nameButton, minWidth: 160, textAlign: 'left' }}>{r.playerName}</button>
                 <span style={{ fontSize: 11, color: C.muted, minWidth: 50 }}>{r.squad}</span>
-                {why.map(w => (
-                  <span key={w.text} style={{ fontSize: 12, fontWeight: w.level > 1 ? 700 : 400, color: w.level > 1 ? C.brand : C.amber }}>{w.text}</span>
+                {low.map(c => (
+                  <span key={c.course} style={{ fontSize: 12, fontWeight: 700, color: c.grade < PLAY ? C.brand : C.amber }}>{c.course} at {c.grade}</span>
                 ))}
               </div>
             ))}
