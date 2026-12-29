@@ -367,7 +367,7 @@ export default function ProgramDashboardPage() {
   }, [gameReports.allStats, gameReports.players, players, practice.season, grades])
 
   const casperLeaders = useMemo(() =>
-    [...board].filter(r => r.gc >= 2).sort((a, b) => b.casperTotal - a.casperTotal).slice(0, 3), [board])
+    [...board].filter(r => r.gc >= 2).sort((a, b) => b.casperTotal - a.casperTotal).slice(0, 5), [board])
 
   // ── Hunt ──────────────────────────────────────────────────────────────────
   const hunt = useMemo(() => {
@@ -834,33 +834,33 @@ export default function ProgramDashboardPage() {
             : <p style={{ fontSize: 11, color: C.sub, margin: 0 }}>Your lifting and InBody results are on your player page.</p>}
         </div>
 
-        {/* Casper Points Leaders (dark card) */}
-        <div style={{ background: '#181818', borderRadius: 5, padding: '12px 14px' }}>
+        {/* Casper Points Leaders (garnet card) */}
+        <div style={{ background: C.brand, borderRadius: 5, padding: '12px 14px' }}>
           <p style={{ fontSize: 9, fontFamily: "'Oswald', sans-serif", letterSpacing: '0.15em',
-                       textTransform: 'uppercase', color: '#3D3D3D', margin: '0 0 4px' }}>
+                       textTransform: 'uppercase', color: 'rgba(255,255,255,0.8)', margin: '0 0 2px' }}>
             #BELIKEMITCH
           </p>
           <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 15, fontWeight: 700,
-                        color: '#fff', letterSpacing: '0.05em', textTransform: 'uppercase', margin: '0 0 10px' }}>
+                        color: '#fff', letterSpacing: '0.05em', textTransform: 'uppercase', margin: '0 0 6px' }}>
             CASPER POINTS LEADERS
           </h2>
-          <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 8 }}>
+          <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 2 }}>
             {casperLeaders.length === 0
-              ? <p style={{ fontSize: 12, color: '#6B7280', margin: 0 }}>No data yet</p>
+              ? <p style={{ fontSize: 12, color: '#fff', margin: 0 }}>No data yet</p>
               : casperLeaders.map((r, i) => (
                 <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <p style={{ fontSize: 13, color: '#D1D5DB', margin: 0 }}>
-                    <span style={{ color: '#3D3D3D', marginRight: 8 }}>{i + 1}.</span>
+                  <p style={{ fontSize: 13, color: '#fff', margin: 0 }}>
+                    <span style={{ color: 'rgba(255,255,255,0.75)', marginRight: 8 }}>{i + 1}.</span>
                     {r.name}
                   </p>
-                  <span style={{ fontFamily: NUM_FONT, fontSize: 30, fontWeight: 900, color: '#fff' }}>
+                  <span style={{ fontFamily: NUM_FONT, fontSize: 22, lineHeight: 1.2, fontWeight: 900, color: '#fff' }}>
                     {Math.round(r.casperTotal)}
                   </span>
                 </div>
               ))}
           </div>
-          <p style={{ fontSize: 9, color: '#333', margin: '16px 0 0', lineHeight: 1.5 }}>
-            Charges ×4 · OR ×1.5 · DR, STL, BLK, DEFL ×1 · season to date
+          <p style={{ fontSize: 9, color: 'rgba(255,255,255,0.85)', margin: '8px 0 0', lineHeight: 1.5 }}>
+            Charges ×4 · OR ×1.5 · DR, STL, BLK, DEFL ×1 · games only, season to date
           </p>
         </div>
       </div>
