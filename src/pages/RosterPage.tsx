@@ -1,9 +1,9 @@
+import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
-import AddPlayerModal from '../components/AddPlayerModal'
 import type { Player } from '../types'
 
 const TEAM_ID = 'ves-basketball'
@@ -202,7 +202,6 @@ export default function RosterPage() {
   const [isLoading, setLoading]     = useState(true)
   const [search, setSearch]         = useState('')
   const [selectedPlayer, setSelected] = useState<Player | null>(null)
-  const [showAdd, setShowAdd]       = useState(false)
   const teamId  = currentUser?.teamId ?? TEAM_ID
   const canEdit = currentUser ? isStaff(currentUser.role) : false
 
@@ -262,12 +261,12 @@ export default function RosterPage() {
             {players.length} active players
           </p>
         </div>
-        {canEdit && (
-          <button onClick={() => setShowAdd(true)}
-                  className="px-4 py-2 rounded text-sm font-semibold text-white"
-                  style={{ background: '#B20000' }}>
-            + Add Player
-          </button>
+        {currentUser?.role === 'admin' && (
+          <Link to="/settings"
+                className="px-4 py-2 rounded text-sm font-semibold text-white"
+                style={{ background: '#B20000' }}>
+            + Add Player in Settings
+          </Link>
         )}
       </div>
 
@@ -330,14 +329,6 @@ export default function RosterPage() {
         />
       )}
 
-      {/* Add player modal */}
-      {showAdd && (
-        <AddPlayerModal
-          teamId={teamId}
-          onSaved={() => { setShowAdd(false); setLoading(true); load() }}
-          onClose={() => setShowAdd(false)}
-        />
-      )}
     </div>
   )
 }

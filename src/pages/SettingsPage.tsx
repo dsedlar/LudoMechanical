@@ -8,6 +8,9 @@ import { PRACTICE_LEVEL_INFO } from '../hooks/useTeamPractice'
 import { RANGES } from '../components/PlayerOverview'
 import { CASPER_VALUES } from '../lib/ludolytics/config'
 import { START_AVERAGE, PLAY_AVERAGE } from '../lib/gradebook'
+import AccountManager from '../components/AccountManager'
+import ChangePassword from '../components/ChangePassword'
+import RosterManager from '../components/RosterManager'
 
 const C = {
   cream: '#F5F0E8', card: '#FFFFFF', brand: '#B20000', border: '#E8E3D8',
@@ -120,10 +123,14 @@ export default function SettingsPage() {
   const [activeSection, setActiveSection] = useState('season')
   const { currentUser } = useAuth()
   const isStaff = currentUser?.role === 'admin' || currentUser?.role === 'coach'
+  const isAdmin = currentUser?.role === 'admin'
   const teamId = isStaff ? currentUser?.teamId ?? '' : ''
 
   const [accounts, setAccounts] = useState<Account[]>([])
   const [season, setSeason]     = useState('')
+  // Accounts and Roster share the player list; this tells each when the other changed it
+  const [rosterVersion, setRosterVersion] = useState(0)
+  const rosterChanged = () => setRosterVersion(v => v + 1)
   const [latest, setLatest]     = useState<Record<string, string | null>>({})
   const { records: gradeRecords } = useTeamGrades(teamId)
   const { events } = useGCalendar()
@@ -169,7 +176,13 @@ export default function SettingsPage() {
       </div>
 
       {!isStaff ? (
-        <p style={{ padding: '0 20px', fontSize: 13, color: C.sub }}>Team settings are managed by coaches.</p>
+        <div style={{ padding: '0 20px 32px' }}>
+          <div style={CARD}>
+            <div style={SECTION_TITLE}>Your Password</div>
+            <ChangePassword />
+          </div>
+          <p style={{ fontSize: 13, color: C.sub }}>Team settings are managed by coaches.</p>
+        </div>
       ) : (<>
       {/* Two-column layout */}
       <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start', padding: '0 20px 32px' }}>
@@ -179,7 +192,7 @@ export default function SettingsPage() {
           background: C.card, border: `1px solid ${C.border}`, borderRadius: 5,
           padding: '8px 0', width: 180, flexShrink: 0, position: 'sticky', top: 16
         }}>
-          {NAV_SECTIONS.map(s => (
+          {[...(isAdmin ? [{ id: 'accounts', label: 'Accounts' }, { id: 'roster', label: 'Roster' }] : []), ...NAV_SECTIONS, { id: 'password', label: 'Your password' }].map(s => (
             <button
               key={s.id}
               onClick={() => scrollTo(s.id)}
@@ -199,6 +212,22 @@ export default function SettingsPage() {
 
         {/* Right content */}
         <div style={{ flex: 1, minWidth: 0 }}>
+
+          {/* ── ACCOUNTS (admin) ── */}
+          {isAdmin && (
+            <div id="accounts" style={CARD}>
+              <div style={SECTION_TITLE}>Accounts</div>
+              <AccountManager teamId={teamId} version={rosterVersion} onChange={rosterChanged} />
+            </div>
+          )}
+
+          {/* ── ROSTER (admin) ── */}
+          {isAdmin && (
+            <div id="roster" style={CARD}>
+              <div style={SECTION_TITLE}>Roster</div>
+              <RosterManager teamId={teamId} season={season} version={rosterVersion} onChange={rosterChanged} />
+            </div>
+          )}
 
           {/* ── SEASON & TEAMS ── */}
           <div id="season" style={CARD}>
@@ -264,7 +293,7 @@ export default function SettingsPage() {
             </table>
 
             <p style={{ fontSize: 11, color: C.sub, margin: '12px 0 0' }}>
-              Plus {playerAccounts} player accounts. Roles and player links are changed on the Users screen of the Practice app.
+              Plus {playerAccounts} player accounts. {isAdmin ? 'Add and change accounts under Accounts above.' : 'The admin adds and changes accounts.'}
             </p>
           </div>
 
@@ -424,6 +453,12 @@ export default function SettingsPage() {
                 <span style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, whiteSpace: 'nowrap' }}>NOT SET UP</span>
               </div>
             ))}
+          </div>
+
+          {/* ── YOUR PASSWORD ── */}
+          <div id="password" style={CARD}>
+            <div style={SECTION_TITLE}>Your Password</div>
+            <ChangePassword />
           </div>
 
           {/* Footer */}
