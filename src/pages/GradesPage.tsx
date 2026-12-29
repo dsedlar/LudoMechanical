@@ -51,10 +51,13 @@ function Status({ pct }: { pct: number }) {
 const NEAR = 2 // points above a cutoff that still count as close
 const DROP = 3 // fall since the last check worth a look
 
-/** Why a player needs attention, worst first; empty when they do not. */
+/** Why someone needs attention, worst first; empty when they do not. Managers are flagged on the same
+    lines, without the eligibility wording. */
 function concerns(r: GradeRecord, before: number | undefined) {
   const list: { text: string; level: number }[] = []
-  if (r.gradePct < PLAY) list.push({ text: `Ineligible at ${r.gradePct.toFixed(2)}`, level: 3 })
+  if (!isPlayer(r)) {
+    if (r.gradePct < START + NEAR) list.push({ text: `Average at ${r.gradePct.toFixed(2)}`, level: r.gradePct < PLAY ? 3 : r.gradePct < START ? 2 : 1 })
+  } else if (r.gradePct < PLAY) list.push({ text: `Ineligible at ${r.gradePct.toFixed(2)}`, level: 3 })
   else if (r.gradePct < START) list.push({ text: `Cannot start at ${r.gradePct.toFixed(2)}`, level: 2 })
   else if (r.gradePct < START + NEAR) list.push({ text: `Close to ${START}: ${r.gradePct.toFixed(2)}`, level: 1 })
   for (const c of r.courses.filter(c => c.grade < PLAY)) list.push({ text: `${c.course} at ${c.grade}`, level: 2 })
@@ -183,7 +186,7 @@ export default function GradesPage() {
     }
   }, [records])
 
-  const watch = view.latest.filter(isPlayer)
+  const watch = view.latest
     .map(r => ({ r, why: concerns(r, view.previous.get(nameKey(r.playerName))) }))
     .filter(x => x.why.length > 0)
     .sort((a, b) => b.why[0].level - a.why[0].level || a.r.gradePct - b.r.gradePct)
