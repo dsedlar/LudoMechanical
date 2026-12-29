@@ -666,7 +666,7 @@ export default function ProgramDashboardPage() {
         </div>
 
         {/* Eligibility Watch */}
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '12px 14px' }}>
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '12px 14px', display: 'flex', flexDirection: 'column' }}>
           <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: 15, fontWeight: 700,
                         color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: '0 0 2px' }}>
             ELIGIBILITY WATCH
@@ -702,21 +702,21 @@ export default function ProgramDashboardPage() {
               ))}
           </div>
           {isCoach && (
-            <div style={{ borderTop: `1px solid ${C.border}`, marginTop: 12, paddingTop: 10 }}>
+            <div style={{ borderTop: `1px solid ${C.border}`, marginTop: 12, paddingTop: 10, flex: 1, display: 'flex', flexDirection: 'column', containerType: 'inline-size' }}>
               <p style={{ fontSize: 11, letterSpacing: '0.12em', fontFamily: HDG_FONT, fontWeight: 700, color: C.text, margin: '0 0 6px' }}>TEAM GPA</p>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, margin: 'auto 0', textAlign: 'center' }}>
                 {teamGpa.rows.map(r => {
                   const change = r.now != null && r.before != null ? Number((r.now - r.before).toFixed(2)) : null
                   const title = change == null ? '' : `Latest ${r.now!.toFixed(2)} · check before ${r.before!.toFixed(2)}`
                   return (
                     <div key={r.label}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                        <span style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 30, lineHeight: 1.1, color: r.now == null ? C.text : r.now >= 90 ? GRADE_GREEN : r.now >= 85 ? GRADE_YELLOW : C.brand }}>{r.now == null ? '—' : r.now.toFixed(2)}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                        <span style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 'min(54px, 12.5cqw)', lineHeight: 1, color: r.now == null ? C.text : r.now >= 90 ? GRADE_GREEN : r.now >= 85 ? GRADE_YELLOW : C.brand }}>{r.now == null ? '—' : r.now.toFixed(2)}</span>
                         {change != null && (change === 0
                           ? <span role="img" aria-label={`Same. ${title}`} title={title} style={{ width: 12, height: 3, background: C.muted, borderRadius: 2 }} />
-                          : <span role="img" aria-label={`${change > 0 ? 'Improving' : 'Getting worse'}. ${title}`} title={title} style={{ fontSize: 12, color: change > 0 ? GRADE_GREEN : C.brand }}>{change > 0 ? '▲' : '▼'}</span>)}
+                          : <span role="img" aria-label={`${change > 0 ? 'Improving' : 'Getting worse'}. ${title}`} title={title} style={{ fontSize: 'min(16px, 4cqw)', color: change > 0 ? GRADE_GREEN : C.brand }}>{change > 0 ? '▲' : '▼'}</span>)}
                       </div>
-                      <p style={{ fontSize: 8, fontFamily: HDG_FONT, letterSpacing: '0.08em', color: C.muted, margin: 0 }}>{r.label}</p>
+                      <p style={{ fontSize: 11, fontFamily: HDG_FONT, letterSpacing: '0.08em', color: C.muted, margin: '4px 0 0' }}>{r.label}</p>
                     </div>
                   )
                 })}
