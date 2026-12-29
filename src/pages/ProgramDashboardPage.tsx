@@ -302,7 +302,7 @@ export default function ProgramDashboardPage() {
     const dates = [...new Set(gradeLog.filter(g => g.season === season).map(g => g.import_date))]
     const avg = (date: string | undefined, jv: boolean | null) => {
       const rows = gradeLog.filter(g => g.import_date === date && (jv === null || (g.squad === 'JV') === jv))
-      return rows.length ? rows.reduce((a, g) => a + Number(g.gpa), 0) / rows.length : null
+      return rows.length ? Number((rows.reduce((a, g) => a + Number(g.grade_pct), 0) / rows.length).toFixed(2)) : null
     }
     return {
       hasEarlier: dates.length > 1,
@@ -376,7 +376,6 @@ export default function ProgramDashboardPage() {
         pEfg:        share(liveFgm + 0.5 * (t?.fg3M ?? 0), liveFga),
         pThree:      share(t?.fg3M ?? 0, t?.fg3A ?? 0),
         pFt:         share(t?.ftM ?? 0, t?.ftA ?? 0),
-        gpa:         grade ? Number(grade.gpa) : null,
         gradePct:    grade ? Number(grade.grade_pct) : null,
       }
     }).sort((a, b) => {
@@ -717,7 +716,7 @@ export default function ProgramDashboardPage() {
                   return (
                     <div key={r.label}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                        <span style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 30, lineHeight: 1.1, color: C.text }}>{r.now == null ? '—' : r.now.toFixed(2)}</span>
+                        <span style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 30, lineHeight: 1.1, color: r.now == null ? C.text : r.now >= 90 ? GRADE_GREEN : r.now >= 85 ? GRADE_YELLOW : C.brand }}>{r.now == null ? '—' : r.now.toFixed(2)}</span>
                         {change != null && (change === 0
                           ? <span role="img" aria-label={`Same. ${title}`} title={title} style={{ width: 12, height: 3, background: C.muted, borderRadius: 2 }} />
                           : <span role="img" aria-label={`${change > 0 ? 'Improving' : 'Getting worse'}. ${title}`} title={title} style={{ fontSize: 12, color: change > 0 ? GRADE_GREEN : C.brand }}>{change > 0 ? '▲' : '▼'}</span>)}
@@ -825,7 +824,7 @@ export default function ProgramDashboardPage() {
                         </td>
                         {pct(r.pEfg, 'pEfg')}{pct(r.pThree, 'pThree')}{pct(r.pFt, 'pFt')}
                         <td style={{ ...numCell, borderLeft: `2px solid ${C.border}`, paddingLeft: 7 }}>
-                          {r.gpa == null ? '—' : r.gpa.toFixed(2)}
+                          {r.gradePct == null ? '—' : r.gradePct.toFixed(1)}
                         </td>
                         <td>
                           {r.gradePct != null
