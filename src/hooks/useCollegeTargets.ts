@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import type { CollegeTarget } from '../types'
 
+/** Fired after a save, since live database updates are not switched on for this table. */
+export const TARGETS_CHANGED = 'college-targets-changed'
+
 function rowToTarget(row: any): CollegeTarget {
   return {
     id:             row.id,
@@ -33,8 +36,9 @@ export function useCollegeTargets(teamId: string, filterPlayerId?: string) {
   useEffect(() => {
     if (!teamId) { setIsLoading(false); return }
 
-    async function load() {
-      setIsLoading(true)
+    async function load(silent = false) {
+      // a silent reload keeps the player you are looking at open
+      if (!silent) setIsLoading(true)
       let q = supabase.from('college_targets').select('*')
       if (filterPlayerId) {
         q = q.eq('player_id', filterPlayerId)
@@ -49,13 +53,15 @@ export function useCollegeTargets(teamId: string, filterPlayerId?: string) {
     }
 
     load()
+    const refresh = () => load(true)
+    window.addEventListener(TARGETS_CHANGED, refresh)
 
     const channel = supabase.channel(`college_targets:${teamId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'college_targets',
-          filter: `team_id=eq.${teamId}` }, () => load())
+          filter: `team_id=eq.${teamId}` }, () => load(true))
       .subscribe()
 
-    return () => { supabase.removeChannel(channel) }
+    return () => { window.removeEventListener(TARGETS_CHANGED, refresh); supabase.removeChannel(channel) }
   }, [teamId, filterPlayerId])
 
   return { targets, isLoading }

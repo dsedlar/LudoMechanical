@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
 import type { CollegeTarget, CollegeDivision, CollegeInterestType, Player } from '../types'
 import { DIVISION_COLOR } from '../types'
-import { useCollegeTargets } from '../hooks/useCollegeTargets'
+import { useCollegeTargets, TARGETS_CHANGED } from '../hooks/useCollegeTargets'
 import AddCollegeModal from '../components/AddCollegeModal'
 
 const TEAM_ID = 'ves-basketball'
@@ -24,7 +24,7 @@ function StatusChip({ label, active, color, onClick }: {
     <button onClick={onClick} disabled={!onClick}
             className="px-2 py-0.5 rounded-full text-xs font-bold"
             style={{
-              background: active ? color + '22' : '#0C1D34',
+              background: active ? color + '22' : 'var(--border)',
               color: active ? color : '#4B5563',
               border: `1px solid ${active ? color : 'transparent'}`,
               cursor: onClick ? 'pointer' : 'default',
@@ -50,10 +50,11 @@ function CollegeCard({ target, canEdit }: { target: CollegeTarget; canEdit: bool
     await supabase.from('college_targets')
       .update({ [FIELD_COL[field]]: !target[field] })
       .eq('id', target.id)
+    window.dispatchEvent(new Event(TARGETS_CHANGED))
   }
 
   return (
-    <div className="rounded p-4 space-y-3" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
+    <div className="rounded p-4 space-y-3" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
@@ -70,7 +71,7 @@ function CollegeCard({ target, canEdit }: { target: CollegeTarget; canEdit: bool
               {target.interestType}
             </span>
           </div>
-          <p className="text-base font-black text-white mt-1 leading-tight">{target.school}</p>
+          <p className="text-base font-black text-[color:var(--text)] mt-1 leading-tight">{target.school}</p>
           {(target.city || target.state) && (
             <p className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>
               {[target.city, target.state].filter(Boolean).join(', ')}
@@ -92,13 +93,13 @@ function CollegeCard({ target, canEdit }: { target: CollegeTarget; canEdit: bool
           )}
           {target.avgSAT != null && (
             <div>
-              <p className="text-sm font-black text-white">{Math.round(target.avgSAT)}</p>
+              <p className="text-sm font-black text-[color:var(--text)]">{Math.round(target.avgSAT)}</p>
               <p className="text-xs" style={{ color: 'var(--text-dim)' }}>Avg SAT</p>
             </div>
           )}
           {target.avgACT != null && (
             <div>
-              <p className="text-sm font-black text-white">{Math.round(target.avgACT)}</p>
+              <p className="text-sm font-black text-[color:var(--text)]">{Math.round(target.avgACT)}</p>
               <p className="text-xs" style={{ color: 'var(--text-dim)' }}>Avg ACT</p>
             </div>
           )}
@@ -153,7 +154,7 @@ function PlayerBoard({ playerName, targets, canEdit, teamId, playerId, players, 
       {/* Player header (staff view) */}
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-lg font-black text-white">{playerName}</p>
+          <p className="text-lg font-black text-[color:var(--text)]">{playerName}</p>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>
             {pursuingCount} Pursuing · {interestedCount} Interested
             {hasOffer && <span className="ml-2" style={{ color: '#F59E0B' }}>🏆 Offer</span>}
@@ -175,7 +176,7 @@ function PlayerBoard({ playerName, targets, canEdit, teamId, playerId, players, 
                   className="flex-1 py-2 rounded text-sm font-bold transition-colors"
                   style={{
                     background: tab === t ? 'var(--bg-card)' : 'transparent',
-                    color: tab === t ? '#fff' : 'var(--text-dim)',
+                    color: tab === t ? 'var(--text)' : 'var(--text-dim)',
                   }}>
             {t} ({t === 'Pursuing' ? pursuingCount : interestedCount})
           </button>
@@ -208,7 +209,7 @@ function PlayerBoard({ playerName, targets, canEdit, teamId, playerId, players, 
           teamId={teamId}
           playerId={playerId}
           players={players}
-          onSaved={() => setShowAdd(false)}
+          onSaved={() => { setShowAdd(false); window.dispatchEvent(new Event(TARGETS_CHANGED)) }}
           onClose={() => setShowAdd(false)}
         />
       )}
@@ -293,10 +294,10 @@ function TeamOverview({ targets, players, teamId }: {
             return (
               <button key={player.id} onClick={() => setSelectedPlayer(player.id)}
                       className="w-full text-left p-4 rounded"
-                      style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
+                      style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-black text-white">#{player.number} {player.name}</p>
+                    <p className="text-sm font-black text-[color:var(--text)]">#{player.number} {player.name}</p>
                     <div className="flex flex-wrap gap-1 mt-1">
                       {Object.entries(divCounts).map(([div, cnt]) => (
                         <span key={div} className="px-1.5 py-0.5 rounded text-xs font-bold"
@@ -329,8 +330,8 @@ function TeamOverview({ targets, players, teamId }: {
           <div className="flex flex-wrap gap-2">
             {noActivity.map(p => (
               <button key={p.id} onClick={() => setSelectedPlayer(p.id)}
-                      className="px-3 py-1.5 rounded text-xs font-bold text-white"
-                      style={{ background: 'var(--bg-raised)', border: '1px solid #132340' }}>
+                      className="px-3 py-1.5 rounded text-xs font-bold text-[color:var(--text)]"
+                      style={{ background: 'var(--bg-raised)', border: '1px solid var(--border)' }}>
                 #{p.number} {p.name}
               </button>
             ))}
@@ -342,7 +343,7 @@ function TeamOverview({ targets, players, teamId }: {
         <AddCollegeModal
           teamId={teamId}
           players={players.filter(p => p.isActive)}
-          onSaved={() => setShowAdd(false)}
+          onSaved={() => { setShowAdd(false); window.dispatchEvent(new Event(TARGETS_CHANGED)) }}
           onClose={() => setShowAdd(false)}
         />
       )}
@@ -352,7 +353,7 @@ function TeamOverview({ targets, players, teamId }: {
 
 function SummaryCard({ label, value, color }: { label: string; value: string; color: string }) {
   return (
-    <div className="p-3 rounded text-center" style={{ background: 'var(--bg-card)', border: '1px solid #0C1D34' }}>
+    <div className="p-3 rounded text-center" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
       <p className="text-xl font-black" style={{ color }}>{value}</p>
       <p className="text-xs mt-0.5" style={{ color: 'var(--text-dim)' }}>{label}</p>
     </div>
@@ -369,6 +370,15 @@ export default function CollegeRecruitingPage() {
   const filterPlayerId = staff ? undefined : myPlayerId
   const { targets, isLoading } = useCollegeTargets(teamId, filterPlayerId)
 
+  const [players, setPlayers] = useState<Player[]>([])
+  useEffect(() => {
+    if (!staff) return
+    supabase.from('players').select('id,name,jersey,is_active,is_alumni,pursuing_college').eq('team_id', teamId).order('name')
+      .then(({ data }) => setPlayers((data ?? []).map(p => ({
+        id: p.id, name: p.name, number: p.jersey ?? '', isActive: p.is_active && !p.is_alumni, pursuingCollege: p.pursuing_college,
+      }) as Player)))
+  }, [staff, teamId])
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[40vh]">
@@ -383,10 +393,10 @@ export default function CollegeRecruitingPage() {
     return (
       <div className="max-w-2xl mx-auto px-4 py-6 space-y-5">
         <div>
-          <h1 className="text-2xl font-black text-white">College Recruiting</h1>
+          <h1 className="text-2xl font-black text-[color:var(--text)]">College Recruiting</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-dim)' }}>Team recruiting overview</p>
         </div>
-        <TeamOverview targets={targets} players={[]} teamId={teamId} />
+        <TeamOverview targets={targets} players={players} teamId={teamId} />
       </div>
     )
   }
