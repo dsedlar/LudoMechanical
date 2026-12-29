@@ -576,19 +576,19 @@ export default function ProgramDashboardPage() {
           {/* Ludolytics — external practice stats app */}
           <a href="https://ludo-lytics-practice-stats.vercel.app" target="_blank" rel="noopener noreferrer"
              style={{ textDecoration: 'none', display: 'block' }}>
-            <div style={{ background: '#0F1923', border: `1px solid #1E2D3D`, borderRadius: 5,
+            <div style={{ background: C.brand, border: `1px solid ${C.brand}`, borderRadius: 5,
                           padding: '12px 14px', cursor: 'pointer', height: '100%',
                           boxSizing: 'border-box' }}>
               {/* Logo: LUD●LYTICS */}
               <div style={{ fontFamily: HDG_FONT, fontSize: 16, fontWeight: 900, letterSpacing: '0.04em', lineHeight: 1,
                             color: '#fff', marginBottom: 6 }}>
-                LUD<span style={{ color: C.brand, fontSize: 18 }}>●</span>LYTICS
+                LUD<span style={{ color: '#fff', fontSize: 18 }}>●</span>LYTICS
               </div>
-              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.45)', fontFamily: HDG_FONT,
+              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.8)', fontFamily: HDG_FONT,
                             letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 2 }}>
                 VES BASKETBALL
               </div>
-              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.6)', marginTop: 4 }}>
+              <div style={{ fontSize: 11, color: '#fff', marginTop: 4 }}>
                 Track Practice Data →
               </div>
             </div>
@@ -597,22 +597,22 @@ export default function ProgramDashboardPage() {
           {/* Ludo Whiteboard — external plays app */}
           <a href="https://dsedlar.github.io/ludo-whiteboard/" target="_blank" rel="noopener noreferrer"
              style={{ textDecoration: 'none', display: 'block' }}>
-            <div style={{ background: '#1A1A1A', border: `1px solid #333`, borderRadius: 5,
+            <div style={{ background: C.brand, border: `1px solid ${C.brand}`, borderRadius: 5,
                           padding: '12px 14px', cursor: 'pointer', height: '100%',
                           boxSizing: 'border-box' }}>
               {/* Logo: ■ WHITEBOARD */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 6 }}>
-                <div style={{ width: 16, height: 16, background: C.brand, borderRadius: 2, flexShrink: 0 }} />
+                <div style={{ width: 16, height: 16, background: '#fff', borderRadius: 2, flexShrink: 0 }} />
                 <span style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 900, color: '#fff',
                                letterSpacing: '0.08em', textTransform: 'uppercase' }}>
                   WHITEBOARD
                 </span>
               </div>
-              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.45)', fontFamily: HDG_FONT,
+              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.8)', fontFamily: HDG_FONT,
                             letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 2 }}>
                 VES BASKETBALL
               </div>
-              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.6)', marginTop: 4 }}>
+              <div style={{ fontSize: 11, color: '#fff', marginTop: 4 }}>
                 Draw & Present Plays →
               </div>
             </div>
