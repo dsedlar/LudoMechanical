@@ -352,6 +352,7 @@ export default function ProgramDashboardPage() {
         casperG:     gc > 0 && g ? g.cp / gc : 0,
         casperTotal: g?.cp ?? 0,
         record:      pr ? pr.record : null,
+        casperPractice: pr?.total.casper ?? 0,
         pEfg:        share(liveFgm + 0.5 * (t?.fg3M ?? 0), liveFga),
         pThree:      share(t?.fg3M ?? 0, t?.fg3A ?? 0),
         pFt:         share(t?.ftM ?? 0, t?.ftA ?? 0),
@@ -366,8 +367,11 @@ export default function ProgramDashboardPage() {
     })
   }, [gameReports.allStats, gameReports.players, players, practice.season, grades])
 
+  // Only coaches can read everyone's game lines, so others see just the players they have games for
   const casperLeaders = useMemo(() =>
-    [...board].filter(r => r.gc >= 2).sort((a, b) => b.casperTotal - a.casperTotal).slice(0, 5), [board])
+    board.map(r => ({ id: r.id, name: r.name, games: r.casperTotal, practice: r.casperPractice, total: r.casperTotal + r.casperPractice, gc: r.gc }))
+      .filter(r => r.total > 0 && (isCoach || r.gc > 0))
+      .sort((a, b) => b.total - a.total).slice(0, 5), [board, isCoach])
 
   // ── Hunt ──────────────────────────────────────────────────────────────────
   const hunt = useMemo(() => {
@@ -844,23 +848,29 @@ export default function ProgramDashboardPage() {
                         color: '#fff', letterSpacing: '0.05em', textTransform: 'uppercase', margin: '0 0 6px' }}>
             CASPER POINTS LEADERS
           </h2>
-          <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 2 }}>
-            {casperLeaders.length === 0
-              ? <p style={{ fontSize: 12, color: '#fff', margin: 0 }}>No data yet</p>
-              : casperLeaders.map((r, i) => (
-                <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <p style={{ fontSize: 13, color: '#fff', margin: 0 }}>
-                    <span style={{ color: 'rgba(255,255,255,0.75)', marginRight: 8 }}>{i + 1}.</span>
-                    {r.name}
-                  </p>
-                  <span style={{ fontFamily: NUM_FONT, fontSize: 22, lineHeight: 1.2, fontWeight: 900, color: '#fff' }}>
-                    {Math.round(r.casperTotal)}
-                  </span>
-                </div>
-              ))}
-          </div>
-          <p style={{ fontSize: 9, color: 'rgba(255,255,255,0.85)', margin: '8px 0 0', lineHeight: 1.5 }}>
-            Charges ×4 · OR ×1.5 · DR, STL, BLK, DEFL ×1 · games only, season to date
+          {casperLeaders.length === 0
+            ? <p style={{ fontSize: 12, color: '#fff', margin: 0 }}>No data yet</p>
+            : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) repeat(3, auto)', columnGap: 12, rowGap: 0, alignItems: 'baseline' }}>
+                {['', 'GAMES', 'PRACTICE', 'TOTAL'].map(h => (
+                  <span key={h} style={{ fontSize: 9, fontFamily: HDG_FONT, letterSpacing: '0.08em', color: 'rgba(255,255,255,0.8)', textAlign: 'right' }}>{h}</span>
+                ))}
+                {casperLeaders.map((r, i) => {
+                  const num: React.CSSProperties = { fontFamily: NUM_FONT, fontSize: 18, lineHeight: 1.3, fontWeight: 700, color: '#fff', textAlign: 'right' }
+                  const show = (v: number) => Number(v.toFixed(1)).toLocaleString()
+                  return [
+                    <p key={r.id} style={{ fontSize: 13, color: '#fff', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <span style={{ color: 'rgba(255,255,255,0.75)', marginRight: 6 }}>{i + 1}.</span>{r.name}
+                    </p>,
+                    <span key={r.id + 'g'} style={num}>{show(r.games)}</span>,
+                    <span key={r.id + 'p'} style={num}>{practice.isLoading ? '…' : show(r.practice)}</span>,
+                    <span key={r.id + 't'} style={{ ...num, fontSize: 22, fontWeight: 900 }}>{show(r.total)}</span>,
+                  ]
+                })}
+              </div>
+            )}
+          <p style={{ fontSize: 9, color: 'rgba(255,255,255,0.85)', margin: '4px 0 0', lineHeight: 1.5 }}>
+            Charges ×4 · OR ×1.5 · DR, STL, BLK, DEFL ×1 · practice adds dives ×2, tips ×0.5
           </p>
         </div>
       </div>
