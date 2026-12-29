@@ -43,7 +43,7 @@ interface RoleRow { player_id: string; season: string; defensive_roles: string[]
 type Point = { label: string; value: number }
 const LIFT_BLUE = '#2563EB'
 
-/** Practice grade in red and strength-training grade in faded blue, on one date axis. */
+/** Practice grade in red and strength-training grade in dotted blue, on one date axis. */
 function GradeTrendChart({ data, lift }: { data: Point[]; lift: Point[] }) {
   const W = 580, H = 175
   const PAD = { t: 10, b: 16, l: 22, r: 28 }
@@ -77,9 +77,9 @@ function GradeTrendChart({ data, lift }: { data: Point[]; lift: Point[] }) {
       ))}
       <path d={path(data)} fill="none" stroke="#B20000" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
       {data.map(d => <circle key={d.label} cx={toX(d.label)} cy={toY(d.value)} r="3" fill="#B20000"><title>{`${day(d.label)} · practice ${d.value.toFixed(1)}`}</title></circle>)}
-      {/* drawn on top and see-through, so it still shows where the two grades match */}
-      <path d={path(lift)} fill="none" stroke={LIFT_BLUE} strokeOpacity="0.4" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" />
-      {lift.map(d => <circle key={d.label} cx={toX(d.label)} cy={toY(d.value)} r="4.5" fill={LIFT_BLUE} fillOpacity="0.35"><title>{`${day(d.label)} · strength ${d.value.toFixed(1)}`}</title></circle>)}
+      {/* drawn on top and dotted, so the red still shows where the two grades match */}
+      <path d={path(lift)} fill="none" stroke={LIFT_BLUE} strokeWidth="2.5" strokeDasharray="0.1 5" strokeLinejoin="round" strokeLinecap="round" />
+      {lift.map(d => <circle key={d.label} cx={toX(d.label)} cy={toY(d.value)} r="4.5" fill="transparent" stroke={LIFT_BLUE} strokeWidth="1.5"><title>{`${day(d.label)} · strength ${d.value.toFixed(1)}`}</title></circle>)}
       {last && (
         <text x={toX(last.label) + 8} y={toY(last.value)} fontSize="9" fill="#B20000" fontWeight="700" fontFamily="'Oswald', sans-serif" dominantBaseline="middle">
           {last.value.toFixed(1)}
@@ -647,9 +647,9 @@ export default function ProgramDashboardPage() {
           </div>
           <GradeTrendChart data={pracKpis.avgs.map(a => ({ ...a, label: a.label.slice(0, 10) }))} lift={liftGrades} />
           <div style={{ display: 'flex', gap: 16, marginTop: 8, fontSize: 11, color: C.sub }}>
-            {([['Practice', '#B20000', 1, pracKpis.avgs.at(-1)?.value], ['Strength training', LIFT_BLUE, 0.4, liftGrades.at(-1)?.value]] as const).map(([name, color, opacity, value]) => (
+            {([['Practice', '#B20000', pracKpis.avgs.at(-1)?.value], ['Strength training', `repeating-linear-gradient(90deg, ${LIFT_BLUE} 0 4px, transparent 4px 7px)`, liftGrades.at(-1)?.value]] as const).map(([name, color, value]) => (
               <span key={name} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ width: 18, height: 4, borderRadius: 2, background: color, opacity }} />
+                <span style={{ width: 18, height: 4, borderRadius: 2, background: color }} />
                 {name}{value != null && ` · last ${value.toFixed(1)}`}
               </span>
             ))}
