@@ -726,7 +726,7 @@ export default function ProgramDashboardPage() {
                   <span style={{
                     fontSize: 14, fontWeight: 700, fontFamily: "'Oswald', sans-serif",
                     color: e.grade_pct < 70 ? C.brand : GRADE_YELLOW,
-                  }}>{Math.round(e.grade_pct)}</span>
+                  }}>{Number(e.grade_pct).toFixed(2)}</span>
                 </div>
               ))}
           </div>
@@ -848,7 +848,7 @@ export default function ProgramDashboardPage() {
                         </td>
                         {pct(r.pEfg, 'pEfg')}{pct(r.pThree, 'pThree')}{pct(r.pFt, 'pFt')}
                         <td style={{ ...numCell, borderLeft: `2px solid ${C.border}`, paddingLeft: 7 }}>
-                          {r.gradePct == null ? '—' : r.gradePct.toFixed(1)}
+                          {r.gradePct == null ? '—' : r.gradePct.toFixed(2)}
                         </td>
                         <td>
                           {r.gradePct != null

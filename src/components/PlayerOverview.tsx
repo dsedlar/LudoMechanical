@@ -259,7 +259,7 @@ export default function PlayerOverview({ playerId, teamId, own, showPrivate, pra
               <>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
                   <span style={{ background: status!.color, color: '#fff', fontSize: 10, fontWeight: 700, padding: '5px 9px' }}>{status!.label}</span>
-                  <span style={{ fontSize: 12 }}>Average {grade.gradePct.toFixed(1)}</span>
+                  <span style={{ fontSize: 12 }}>Average {grade.gradePct.toFixed(2)}</span>
                 </div>
                 {grade.courses.map(c => (
                   <div key={c.course} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 12, padding: '3px 0' }}>

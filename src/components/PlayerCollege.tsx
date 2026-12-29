@@ -84,7 +84,7 @@ export default function PlayerCollege({ player, teamId, canEdit, average, gpa }:
           <Tile key={key} label={key === 'official_visit' ? 'Official visits' : key === 'offer_received' ? 'Offers' : label} value={String(count(key))}
             color={count(key) ? RATING.good : C.muted} note={`of ${targets.length} school${targets.length === 1 ? '' : 's'}`} />
         ))}
-        {average != null && <Tile label="Grade average" value={average.toFixed(1)} note={gpa != null ? `GPA ${gpa.toFixed(2)}` : undefined}
+        {average != null && <Tile label="Grade average" value={average.toFixed(2)} note={gpa != null ? `GPA ${gpa.toFixed(2)}` : undefined}
           color={average >= 85 ? RATING.good : average >= 75 ? RATING.close : RATING.off} />}
       </div>
 

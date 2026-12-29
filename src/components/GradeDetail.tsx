@@ -37,7 +37,7 @@ export default function GradeDetail({ history, onClose }: { history: GradeRecord
         </div>
 
         <div style={{ display: 'flex', gap: 28, marginBottom: 14 }}>
-          {[['AVERAGE', now.gradePct.toFixed(1)], ['GPA', now.gpa.toFixed(2)]].map(([label, value]) => (
+          {[['AVERAGE', now.gradePct.toFixed(2)], ['GPA', now.gpa.toFixed(2)]].map(([label, value]) => (
             <div key={label}>
               <div style={head}>{label}</div>
               <div style={{ fontFamily: NUM, fontSize: 28, fontWeight: 900, color: '#111827', lineHeight: 1 }}>{value}</div>
@@ -65,7 +65,7 @@ export default function GradeDetail({ history, onClose }: { history: GradeRecord
         <div style={{ ...head, marginTop: 16 }}>AVERAGE BY GRADE CHECK</div>
         {history.length < 2
           ? <p style={{ fontSize: 12, color: '#6B7280' }}>A trend appears after the second grade check.</p>
-          : <TrendChart digits={1} points={history.map(r => ({ label: day(r.importDate), value: r.gradePct }))} />}
+          : <TrendChart digits={2} points={history.map(r => ({ label: day(r.importDate), value: r.gradePct }))} />}
       </div>
     </div>
   )

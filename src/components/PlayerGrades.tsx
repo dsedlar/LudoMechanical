@@ -41,9 +41,9 @@ export default function PlayerGrades({ records, rank }: { records: GradeRecord[]
       </div>
 
       <div style={tiles}>
-        <Tile label="Average" value={now.gradePct.toFixed(1)} color={rate(now.gradePct)} arrow={<Arrow now={now.gradePct} before={before?.gradePct} />} note={`Goal ${START_AVERAGE} to start`} />
+        <Tile label="Average" value={now.gradePct.toFixed(2)} color={rate(now.gradePct)} arrow={<Arrow now={now.gradePct} before={before?.gradePct} />} note={`Goal ${START_AVERAGE} to start`} />
         <Tile label="GPA" value={now.gpa.toFixed(2)} color={rate(now.gradePct)} arrow={<Arrow now={now.gpa} before={before?.gpa} />} note="4.0 scale" />
-        <Tile label="Status" value={status} color={rate(now.gradePct)} note={margin >= 0 ? `${margin.toFixed(1)} above the start line` : `${(-margin).toFixed(1)} below the start line`} />
+        <Tile label="Status" value={status} color={rate(now.gradePct)} note={margin >= 0 ? `${margin.toFixed(2)} above the start line` : `${(-margin).toFixed(2)} below the start line`} />
         {rank && <Tile label="Varsity rank" value={`${rank.rank} of ${rank.total}`} note="By grade average" />}
         {high && <Tile label="Best course" value={String(high.grade)} color={rate(high.grade)} arrow={<Arrow now={high.grade} before={gradeIn(before, high.course)} />} note={high.course} />}
         {low && <Tile label="Lowest course" value={String(low.grade)} color={rate(low.grade)} arrow={<Arrow now={low.grade} before={gradeIn(before, low.course)} />} note={low.course} />}
@@ -92,7 +92,7 @@ export default function PlayerGrades({ records, rank }: { records: GradeRecord[]
         <Table heads={['Check', 'Average', 'GPA', ...now.courses.map(c => c.course)]}
           rows={[...records].reverse().map(r => [
             shortDay(r.importDate),
-            <strong style={{ color: rate(r.gradePct) }}>{r.gradePct.toFixed(1)}</strong>,
+            <strong style={{ color: rate(r.gradePct) }}>{r.gradePct.toFixed(2)}</strong>,
             r.gpa.toFixed(2),
             ...now.courses.map(c => { const g = gradeIn(r, c.course); return g == null ? '—' : <span style={{ color: rate(g) }}>{g}</span> }),
           ])} />

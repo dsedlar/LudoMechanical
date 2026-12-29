@@ -26,6 +26,9 @@ const localISO = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() 
 
 const isPlayer = (r: GradeRecord) => r.squad !== 'Manager'
 
+// Overall averages: 90 and up green, 85 to 89.99 yellow, below 85 red (judged on the number as shown)
+const averageColor = (v: number) => (Number(v.toFixed(2)) >= 90 ? '#16A34A' : Number(v.toFixed(2)) >= 85 ? '#EAB308' : C.brand)
+
 // Eligibility applies to players only; managers still count toward averages and GPA
 function counts(all: GradeRecord[]) {
   const rows = all.filter(isPlayer)
@@ -51,11 +54,11 @@ const DROP = 3 // fall since the last check worth a look
 /** Why a player needs attention, worst first; empty when they do not. */
 function concerns(r: GradeRecord, before: number | undefined) {
   const list: { text: string; level: number }[] = []
-  if (r.gradePct < PLAY) list.push({ text: `Ineligible at ${r.gradePct.toFixed(1)}`, level: 3 })
-  else if (r.gradePct < START) list.push({ text: `Cannot start at ${r.gradePct.toFixed(1)}`, level: 2 })
-  else if (r.gradePct < START + NEAR) list.push({ text: `Close to ${START}: ${r.gradePct.toFixed(1)}`, level: 1 })
+  if (r.gradePct < PLAY) list.push({ text: `Ineligible at ${r.gradePct.toFixed(2)}`, level: 3 })
+  else if (r.gradePct < START) list.push({ text: `Cannot start at ${r.gradePct.toFixed(2)}`, level: 2 })
+  else if (r.gradePct < START + NEAR) list.push({ text: `Close to ${START}: ${r.gradePct.toFixed(2)}`, level: 1 })
   for (const c of r.courses.filter(c => c.grade < PLAY)) list.push({ text: `${c.course} at ${c.grade}`, level: 2 })
-  if (before !== undefined && before - r.gradePct >= DROP) list.push({ text: `Down ${(before - r.gradePct).toFixed(1)} since last check`, level: 1 })
+  if (before !== undefined && before - r.gradePct >= DROP) list.push({ text: `Down ${(before - r.gradePct).toFixed(2)} since last check`, level: 1 })
   return list.sort((a, b) => b.level - a.level)
 }
 
@@ -71,7 +74,7 @@ const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
 function SquadSummary({ squad, rows }: { squad: Squad | 'Manager'; rows: GradeRecord[] }) {
   const c = counts(rows)
   const figures = [
-    { label: 'AVERAGE',     value: mean(rows.map(r => r.gradePct)).toFixed(1), color: C.text },
+    { label: 'AVERAGE',     value: mean(rows.map(r => r.gradePct)).toFixed(2), color: averageColor(mean(rows.map(r => r.gradePct))) },
     { label: 'GPA',         value: mean(rows.map(r => r.gpa)).toFixed(2),      color: C.text },
     ...(squad === 'Manager' ? [] : [
       { label: 'START',       value: c.start,  color: C.green },
@@ -192,7 +195,7 @@ export default function GradesPage() {
     { label: `START-ELIGIBLE · ${START}+`,   value: total.start,  sub: `${total.players} players`, color: C.text },
     { label: `PLAY ONLY · ${PLAY} TO ${START}`, value: total.play, sub: 'Cannot start',                  color: C.amber },
     { label: `INELIGIBLE · BELOW ${PLAY}`,   value: total.inelig, sub: 'Cannot play',                   color: C.brand },
-    { label: 'PROGRAM AVERAGE', value: average === null ? '—' : average.toFixed(1), sub: 'Course average', color: C.brand },
+    { label: 'PROGRAM AVERAGE', value: average === null ? '—' : average.toFixed(2), sub: 'Course average', color: average === null ? C.text : averageColor(average) },
   ]
 
   return (
@@ -389,10 +392,10 @@ export default function GradesPage() {
                             )}
                           </td>
                           {squad !== 'Manager' && <td style={cell}><Status pct={r.gradePct} /></td>}
-                          <td style={{ ...cell, fontFamily: NUM_FONT, fontSize: 15, fontWeight: 700, color: C.text }}>{r.gradePct.toFixed(1)}</td>
-                          <td style={cell}>{r.gpa.toFixed(1)}</td>
-                          <td style={{ ...cell, fontWeight: 700, color: diff === null || Math.abs(diff) < 0.05 ? C.muted : diff > 0 ? '#059669' : C.brand }}>
-                            {diff === null ? '—' : Math.abs(diff) < 0.05 ? 'Flat' : `${diff > 0 ? '▲' : '▼'} ${Math.abs(diff).toFixed(1)}`}
+                          <td style={{ ...cell, fontFamily: NUM_FONT, fontSize: 15, fontWeight: 700, color: C.text }}>{r.gradePct.toFixed(2)}</td>
+                          <td style={cell}>{r.gpa.toFixed(2)}</td>
+                          <td style={{ ...cell, fontWeight: 700, color: diff === null || Math.abs(diff) < 0.005 ? C.muted : diff > 0 ? '#059669' : C.brand }}>
+                            {diff === null ? '—' : Math.abs(diff) < 0.005 ? 'Flat' : `${diff > 0 ? '▲' : '▼'} ${Math.abs(diff).toFixed(2)}`}
                           </td>
                           <td style={{ ...cell, color: low && low.grade < START ? C.brand : C.sub }}>
                             {low ? `${low.course} · ${low.grade}` : '—'}
