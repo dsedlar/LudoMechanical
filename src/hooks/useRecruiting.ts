@@ -42,13 +42,14 @@ export function useRecruiting(teamId: string) {
       supabase.from('recruiting_followups').select('*').order('due'),
       supabase.from('recruiting_contacts').select('*').order('contact_date', { ascending: false }),
       supabase.from('players').select('id,name,jersey,position,graduation_year,height,pursuing_college,college_destination,is_active,is_alumni').eq('team_id', teamId).order('name'),
-      supabase.from('profiles').select('id,display_name,role').in('role', ['admin', 'coach']).order('display_name'),
+      supabase.from('profiles').select('id,display_name,email,role').in('role', ['admin', 'coach']).order('display_name'),
       supabase.from('college_targets').select('player_id,contacted,responded,official_visit,offer_received'),
     ])
     const failed = all.find(r => r.error)
     if (failed?.error) setError(failed.error.message)
     const [recruits, needs, plans, followups, contacts, athletes, coaches, targets] = all.map(r => (r.data ?? []) as any[])
-    setData({ recruits, needs, plans, followups, contacts, coaches, targets, athletes: athletes.filter(p => p.is_active && !p.is_alumni) })
+    setData({ recruits, needs, plans, followups, contacts, targets,
+      coaches: coaches.map(c => ({ id: c.id, display_name: c.display_name?.trim() || c.email?.split('@')[0] || 'Unnamed coach' })), athletes: athletes.filter(p => p.is_active && !p.is_alumni) })
     setLoading(false)
   }, [teamId])
   useEffect(() => { load() }, [load])
