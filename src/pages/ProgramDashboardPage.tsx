@@ -1,5 +1,6 @@
 import { useGameReports } from '../hooks/useGameReports'
 import { useTeamPractice } from '../hooks/useTeamPractice'
+import { useLibrary } from '../hooks/useLibrary'
 import { nameKey } from '../lib/gradebook'
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -170,6 +171,10 @@ export default function ProgramDashboardPage() {
 
   const gameReports = useGameReports()
   const practice = useTeamPractice(currentUser?.teamId ?? '')
+  const library = useLibrary(currentUser?.teamId ?? '')
+  // The plan for the newest practice date (undated ones only if nothing is dated)
+  const latestPlan = library.docs.filter(d => d.category === 'Practice Plans').reverse()
+    .sort((a, b) => (b.planDate ?? '').localeCompare(a.planDate ?? ''))[0]
   const [roles, setRoles] = useState(new Map<string, RoleRow>())
 
   // Only coaches get rows back; the columns stay hidden for everyone else
@@ -589,43 +594,47 @@ export default function ProgramDashboardPage() {
             </div>
           </a>
 
-          {/* Ludo Arc — internal arc club page */}
-          <a href="/arc-club" style={{ textDecoration: 'none', display: 'block' }}>
-            <div style={{ background: C.card, border: `1px solid ${C.border}`, borderLeft: `3px solid #7C3AED`,
-                          borderRadius: 5, padding: '12px 14px', cursor: 'pointer', height: '100%',
-                          boxSizing: 'border-box' }}>
+          {/* Anova Sports — external scouting */}
+          <a href="https://app.anovasports.com/dashboard?v=1794112837371&game=16253" target="_blank" rel="noopener noreferrer"
+             style={{ textDecoration: 'none', display: 'block' }}>
+            <div style={{ background: C.card, border: `1px solid ${C.border}`, borderLeft: '3px solid #2563EB',
+                          borderRadius: 5, padding: '12px 14px', cursor: 'pointer', height: '100%', boxSizing: 'border-box' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 6 }}>
-                <span style={{ fontSize: 20 }}>🎯</span>
-                <span style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 900, color: '#7C3AED',
+                <span style={{ fontSize: 20 }} aria-hidden="true">🔎</span>
+                <span style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 900, color: C.text,
                                letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-                  LUDO ARC
+                  ANOVA SPORTS
                 </span>
               </div>
               <div style={{ fontSize: 10, color: C.muted, fontFamily: HDG_FONT,
                             letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 2 }}>
-                5,000-MAKE CLUB
+                SCOUTING
               </div>
-              <div style={{ fontSize: 11, color: C.sub, marginTop: 4 }}>Track Shots & Habit Board →</div>
+              <div style={{ fontSize: 11, color: C.sub, marginTop: 4 }}>Open Scouting →</div>
             </div>
           </a>
 
-          {/* Hail Mary Project — placeholder */}
-          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderLeft: `3px solid #374151`,
-                        borderRadius: 5, padding: '12px 14px', height: '100%',
-                        boxSizing: 'border-box', opacity: 0.7 }}>
+          {/* Practice Plan — the newest one in Documents */}
+          <button type="button" onClick={() => latestPlan && library.open(latestPlan)} disabled={!latestPlan}
+                  style={{ background: C.card, border: `1px solid ${C.border}`, borderLeft: `3px solid ${C.brand}`, borderRadius: 5,
+                           padding: '12px 14px', cursor: latestPlan ? 'pointer' : 'default', textAlign: 'left', minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 6 }}>
-              <span style={{ fontSize: 20 }}>🙏</span>
-              <span style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 900, color: C.text,
+              <span style={{ fontSize: 20 }} aria-hidden="true">📋</span>
+              <span style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 900, color: C.brand,
                              letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-                HAIL MARY
+                PRACTICE PLAN
               </span>
             </div>
             <div style={{ fontSize: 10, color: C.muted, fontFamily: HDG_FONT,
                           letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 2 }}>
-              PROJECT TEAM
+              {latestPlan?.planDate
+                ? new Date(latestPlan.planDate + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+                : 'Latest'}
             </div>
-            <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>Coming soon</div>
-          </div>
+            <div style={{ fontSize: 11, color: C.sub, marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {library.error ? library.error : latestPlan ? `${latestPlan.title} →` : 'No plan uploaded yet'}
+            </div>
+          </button>
 
         </div>
       </div>
