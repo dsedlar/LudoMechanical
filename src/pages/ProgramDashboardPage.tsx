@@ -40,64 +40,54 @@ const DEF_ICONS: Record<string, string> = { Wolf: '🐺', Hawk: '🦅', Bear: '�
 interface RoleRow { player_id: string; season: string; defensive_roles: string[]; shooting_grade: string | null }
 
 // ─── SVG Chart ───────────────────────────────────────────────────────────────
-function GradeTrendChart({ data }: { data: { label: string; value: number }[] }) {
-  const W = 580, H = 130
-  const PAD = { t: 12, b: 6, l: 22, r: 22 }
+type Point = { label: string; value: number }
+const LIFT_BLUE = '#2563EB'
+
+/** Practice grade in red and strength-training grade in faded blue, on one date axis. */
+function GradeTrendChart({ data, lift }: { data: Point[]; lift: Point[] }) {
+  const W = 580, H = 175
+  const PAD = { t: 10, b: 16, l: 22, r: 28 }
   const iW = W - PAD.l - PAD.r
   const iH = H - PAD.t - PAD.b
-  const MIN = 2, MAX = 5
+  const MIN = 1, MAX = 5
+  const dates = [...new Set([...data, ...lift].map(d => d.label))].sort()
 
-  if (data.length < 2) {
+  if (dates.length < 2) {
     return (
-      <div style={{ height: H, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    color: '#9CA3AF', fontSize: 11 }}>
-        {data.length === 0 ? 'No practice sessions yet' : 'Need 2+ sessions for a trend'}
+      <div style={{ height: 130, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9CA3AF', fontSize: 11 }}>
+        {dates.length === 0 ? 'No practice sessions yet' : 'Need 2+ sessions for a trend'}
       </div>
     )
   }
 
-  const toX = (i: number) => PAD.l + (i / (data.length - 1)) * iW
+  const toX = (date: string) => PAD.l + (dates.indexOf(date) / (dates.length - 1)) * iW
   const toY = (v: number) => PAD.t + iH - ((v - MIN) / (MAX - MIN)) * iH
-
-  const pts = data.map((d, i) => ({ x: toX(i), y: toY(d.value) }))
-  const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
-  const areaPath = linePath
-    + ` L${pts[pts.length - 1].x.toFixed(1)},${(PAD.t + iH).toFixed(1)}`
-    + ` L${pts[0].x.toFixed(1)},${(PAD.t + iH).toFixed(1)} Z`
-
-  const gridYs = [2, 3, 4, 5]
+  const day = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  const path = (rows: Point[]) => rows.map((d, i) => `${i === 0 ? 'M' : 'L'}${toX(d.label).toFixed(1)},${toY(d.value).toFixed(1)}`).join(' ')
+  const last = data.at(-1)
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', overflow: 'visible' }}>
-      <defs>
-        <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#B20000" stopOpacity="0.12" />
-          <stop offset="100%" stopColor="#B20000" stopOpacity="0.01" />
-        </linearGradient>
-      </defs>
-      {gridYs.map(g => (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', overflow: 'visible' }}
+         role="img" aria-label="Practice and strength training grades over the season">
+      {[1, 2, 3, 4, 5].map(g => (
         <g key={g}>
-          <line x1={PAD.l} x2={PAD.l + iW} y1={toY(g)} y2={toY(g)}
-                stroke="#E5E7EB" strokeWidth="1" />
-          <text x={PAD.l - 6} y={toY(g)} fontSize="9" fill="#9CA3AF"
-                textAnchor="end" dominantBaseline="middle" fontFamily="'Oswald', sans-serif">{g}</text>
+          <line x1={PAD.l} x2={PAD.l + iW} y1={toY(g)} y2={toY(g)} stroke="#E5E7EB" strokeWidth="1" />
+          <text x={PAD.l - 6} y={toY(g)} fontSize="9" fill="#9CA3AF" textAnchor="end" dominantBaseline="middle" fontFamily="'Oswald', sans-serif">{g}</text>
         </g>
       ))}
-      <path d={areaPath} fill="url(#chartGrad)" />
-      <path d={linePath} fill="none" stroke="#B20000" strokeWidth="2.5"
-            strokeLinejoin="round" strokeLinecap="round" />
-      {pts.map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r={i === pts.length - 1 ? 4.5 : 3}
-                fill="#B20000" />
-      ))}
-      {/* Last value label */}
-      {pts.length > 0 && (
-        <text x={pts[pts.length - 1].x + 6} y={pts[pts.length - 1].y}
-              fontSize="9" fill="#B20000" fontWeight="700" fontFamily="'Oswald', sans-serif"
-              dominantBaseline="middle">
-          {data[data.length - 1].value.toFixed(1)}
+      <path d={path(data)} fill="none" stroke="#B20000" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      {data.map(d => <circle key={d.label} cx={toX(d.label)} cy={toY(d.value)} r="3" fill="#B20000"><title>{`${day(d.label)} · practice ${d.value.toFixed(1)}`}</title></circle>)}
+      {/* drawn on top and see-through, so it still shows where the two grades match */}
+      <path d={path(lift)} fill="none" stroke={LIFT_BLUE} strokeOpacity="0.4" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" />
+      {lift.map(d => <circle key={d.label} cx={toX(d.label)} cy={toY(d.value)} r="4.5" fill={LIFT_BLUE} fillOpacity="0.35"><title>{`${day(d.label)} · strength ${d.value.toFixed(1)}`}</title></circle>)}
+      {last && (
+        <text x={toX(last.label) + 8} y={toY(last.value)} fontSize="9" fill="#B20000" fontWeight="700" fontFamily="'Oswald', sans-serif" dominantBaseline="middle">
+          {last.value.toFixed(1)}
         </text>
       )}
+      {[dates[0], dates[dates.length - 1]].map((d, i) => (
+        <text key={d} x={toX(d)} y={H - 2} textAnchor={i ? 'end' : 'start'} fontSize="9" fill="#9CA3AF">{day(d)}</text>
+      ))}
     </svg>
   )
 }
@@ -190,6 +180,7 @@ export default function ProgramDashboardPage() {
   const [pracs,    setPracs]    = useState<RawPractice[]>([])
   const [grades,   setGrades]   = useState<RawGrade[]>([])
   const [gradeLog, setGradeLog] = useState<RawGrade[]>([]) // every grade check, managers included
+  const [liftGrades, setLiftGrades] = useState<Point[]>([])
   const [shooting, setShooting] = useState<RawShoot[]>([])
   const [players,  setPlayers]  = useState<RawPlayer[]>([])
   const [stateRank,setStateRank] = useState<string | null>(null)
@@ -203,12 +194,15 @@ export default function ProgramDashboardPage() {
       setLoading(true)
       // season = "2026-27"; practice data may be tagged "2026-2027" (long form) — query both
       const seasonLong = season.replace(/^(\d{4})-(\d{2})$/, (_, y) => `${y}-${Number(y)+1}`)
-      const [pr, gr, sh, pl, tm] = await Promise.all([
+      const [pr, gr, sh, pl, tm, lg] = await Promise.all([
         supabase.from('practice_stats').select('player_id,date,session_name,practice_level').or(`season.eq.${season},season.eq.${seasonLong}`).order('date'),
         supabase.from('team_grades').select('player_id,player_name,grade_pct,gpa,import_date,squad,season').order('import_date', { ascending: false }),
         supabase.from('shooting_workouts').select('workout_type,baylor_makes,hc_fg2_made,hc_fg3_made,ft_makes'),
         supabase.from('players').select('id,name,jersey,position,is_active,is_alumni'),
         supabase.from('teams').select('state_rank').limit(1),
+        // The strength-training grade is entered in the Practice app
+        supabase.from('practices').select('practice_date,lift_grade').not('lift_grade', 'is', null)
+          .gte('practice_date', `${season.slice(0, 4)}-07-01`).order('practice_date'),
       ])
 
       setDisplaySeason(season)
@@ -221,6 +215,7 @@ export default function ProgramDashboardPage() {
 
       setPracs((pr.data ?? []) as RawPractice[])
       setGrades([...gradeMap.values()])
+      setLiftGrades((lg.data ?? []).map(r => ({ label: r.practice_date as string, value: Number(r.lift_grade) })))
       setGradeLog((gr.data ?? []) as RawGrade[])
       setShooting((sh.data ?? []) as RawShoot[])
       setPlayers((pl.data ?? []) as RawPlayer[])
@@ -650,22 +645,13 @@ export default function ProgramDashboardPage() {
               1 Reset · 3 Up and down · 5 Championship standard
             </p>
           </div>
-          <GradeTrendChart data={pracKpis.avgs} />
-          {/* Sub-stats */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 6,
-                         borderTop: `1px solid ${C.border}`, marginTop: 8, paddingTop: 8 }}>
-            {[
-              { label: 'LIVE PLAY',   val: '—' },
-              { label: 'SHOOTING',    val: '—' },
-              { label: 'HUNT DRILLS', val: '—' },
-              { label: 'SKILL BLOCK', val: '—' },
-            ].map(({ label, val }) => (
-              <div key={label} style={{ textAlign: 'center' }}>
-                <p style={{ fontSize: 9, fontFamily: "'Oswald', sans-serif", letterSpacing: '0.08em',
-                             textTransform: 'uppercase', color: C.muted, margin: '0 0 2px' }}>{label}</p>
-                <p style={{ fontFamily: NUM_FONT, fontSize: 28, fontWeight: 900,
-                             color: C.text, margin: 0 }}>{val}</p>
-              </div>
+          <GradeTrendChart data={pracKpis.avgs.map(a => ({ ...a, label: a.label.slice(0, 10) }))} lift={liftGrades} />
+          <div style={{ display: 'flex', gap: 16, marginTop: 8, fontSize: 11, color: C.sub }}>
+            {([['Practice', '#B20000', 1, pracKpis.avgs.at(-1)?.value], ['Strength training', LIFT_BLUE, 0.4, liftGrades.at(-1)?.value]] as const).map(([name, color, opacity, value]) => (
+              <span key={name} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ width: 18, height: 4, borderRadius: 2, background: color, opacity }} />
+                {name}{value != null && ` · last ${value.toFixed(1)}`}
+              </span>
             ))}
           </div>
         </div>
