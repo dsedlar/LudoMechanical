@@ -35,7 +35,7 @@ interface RawPractice {
   player_id: string; date: string; session_name: string; practice_level: number | null
 }
 interface RawGrade { player_id: string | null; player_name: string; grade_pct: number; gpa: number; import_date: string; squad: string | null; season: string }
-interface RawShoot { workout_type: string; baylor_makes: number | null; hc_fg2_made: number | null; hc_fg3_made: number | null; ft_makes: number | null }
+interface RawShoot { date: string; workout_type: string; baylor_makes: number | null; hc_fg2_made: number | null; hc_fg3_made: number | null; ft_makes: number | null }
 interface RawPlayer { id: string; name: string; jersey: string; position: string | null; is_active: boolean; is_alumni: boolean }
 
 const DEF_ICONS: Record<string, string> = { Wolf: '🐺', Hawk: '🦅', Bear: '🐻' }
@@ -203,7 +203,7 @@ export default function ProgramDashboardPage() {
       const [pr, gr, sh, pl, tm, lg] = await Promise.all([
         supabase.from('practice_stats').select('player_id,date,session_name,practice_level').or(`season.eq.${season},season.eq.${seasonLong}`).order('date'),
         supabase.from('team_grades').select('player_id,player_name,grade_pct,gpa,import_date,squad,season').order('import_date', { ascending: false }),
-        supabase.from('shooting_workouts').select('workout_type,baylor_makes,hc_fg2_made,hc_fg3_made,ft_makes'),
+        supabase.from('shooting_workouts').select('date,workout_type,baylor_makes,hc_fg2_made,hc_fg3_made,ft_makes'),
         supabase.from('players').select('id,name,jersey,position,is_active,is_alumni'),
         supabase.from('teams').select('state_rank').limit(1),
         // The strength-training grade is entered in the Practice app
@@ -278,13 +278,27 @@ export default function ProgramDashboardPage() {
   }, [pracs])
 
   // ── Shooting 5K ───────────────────────────────────────────────────────────
-  const shootingMakes = useMemo(() =>
-    shooting.reduce((s, w) => {
+  // This season's makes. The 5K club is 5,000 a year, about 100 per player per week.
+  const shootingClub = useMemo(() => {
+    const now = new Date()
+    const start = `${now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1}-07-01`
+    const makes = (rows: RawShoot[]) => rows.reduce((s, w) => {
       if (w.workout_type === 'Baylor') return s + (w.baylor_makes ?? 0)
       if (w.workout_type === 'Ludo Arc' || w.workout_type === 'HomeCourt+') return s + (w.hc_fg2_made ?? 0) + (w.hc_fg3_made ?? 0)
       if (w.workout_type === 'Free Throws') return s + (w.ft_makes ?? 0)
       return s
-    }, 0), [shooting])
+    }, 0)
+    const season = shooting.filter(w => w.date >= start)
+    const daysAgo = (w: RawShoot) => (now.getTime() - Date.parse(w.date.slice(0, 10) + 'T12:00:00')) / 86400000
+    const roster = players.filter(p => p.is_active && !p.is_alumni).length
+    const weeks = (now.getTime() - Date.parse(start + 'T12:00:00')) / (7 * 86400000)
+    return {
+      total: makes(season),
+      pace: Math.round(roster * 100 * weeks),
+      thisWeek: makes(season.filter(w => daysAgo(w) < 7)),
+      lastWeek: makes(season.filter(w => daysAgo(w) >= 7 && daysAgo(w) < 14)),
+    }
+  }, [shooting, players])
 
   // ── Eligibility ───────────────────────────────────────────────────────────
   const elig = useMemo(() => {
@@ -413,9 +427,6 @@ export default function ProgramDashboardPage() {
 
   const noGames   = gameKpis.gameCount === 0
   const f1   = (n: number) => isNaN(n) || !n ? '—' : n.toFixed(1)
-  const f2   = (n: number) => isNaN(n) || !n ? '—' : n.toFixed(2)
-  const fpct = (n: number) => isNaN(n) || !n ? '—' : `${Math.round(n * 100)}%`
-  const fN   = (n: number) => !n ? '—' : Math.round(n).toLocaleString()
 
   const PHASES = [
     { n: 1 as const, prefix: 'PHASE I',                    name: 'PRE-SEASON · BUILD THE BASE' },
@@ -489,30 +500,68 @@ export default function ProgramDashboardPage() {
 
       {/* ── KPI Cards ───────────────────────────────────────────────────── */}
       <div style={{ padding: '0 20px 10px', display: 'grid',
-                    gridTemplateColumns: 'repeat(6,1fr)', gap: 8 }}>
-        <KpiCard label="RECORD"
-          value={noGames ? '—' : `${gameKpis.w}-${gameKpis.l}`}
-          sub={gameReports.signedIn === false ? 'Sign in on the Games page'
-            : noGames ? 'No games yet'
-            : `${gameKpis.bw > 0 || gameKpis.bl > 0 ? `BRAC ${gameKpis.bw}-${gameKpis.bl} · ` : ''}${stateRank ? `VISAA #${stateRank}` : ''}`} />
-        <KpiCard label="AVG PRACTICE GRADE"
-          value={pracKpis.overall > 0 ? f1(pracKpis.overall) : '—'}
-          sub={pracKpis.sessionCount > 0
-            ? `Last 5: ${f1(pracKpis.last5avg)} · target 4+`
-            : 'No sessions yet'} />
-        <KpiCard label="TEAM PPS"
-          value={noGames ? '—' : f2(gameKpis.teamPPS)}
-          sub={noGames ? '' : gameKpis.teamPPS >= 1.4 ? 'At goal 1.40' : 'Goal 1.40'} />
-        <KpiCard label="TEAM TS%"
-          value={noGames ? '—' : fpct(gameKpis.teamTS)}
-          sub={noGames ? '' : gameKpis.teamTS >= 0.57 ? 'Above average' : 'Below average'} />
-        <KpiCard label="CASPER POINTS"
-          value={noGames ? '—' : fN(gameKpis.casperTotal)}
-          sub={noGames ? '' : `Season · ${f1(gameKpis.casperPerGame)}/game`} />
-        <KpiCard label="5K SHOOTING CLUB"
-          value={shootingMakes > 0 ? fpct(shootingMakes / 5000) : '—'}
-          sub={shootingMakes > 0 ? `${Math.round(shootingMakes).toLocaleString()} / 5,000 makes`
-            : 'Program makes toward goal'} />
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', gap: 8 }}>
+        {(() => {
+          const played = [...gameReports.games].sort((a, b) => a.date.localeCompare(b.date))
+          const [prevGame, lastGame] = [played.at(-2), played.at(-1)]
+          const winPct = (games: typeof played) => (games.length ? (games.filter(g => g.result === 'W').length / games.length) * 100 : null)
+          const tracked = played.filter(g => g.kills != null)
+          const withPoss = played.filter(g => g.team.possessions)
+          const ppp = (games: typeof played) => {
+            const poss = games.reduce((a, g) => a + g.team.possessions, 0)
+            return poss ? games.reduce((a, g) => a + g.team.pts, 0) / poss : null
+          }
+          const liftAvg = liftGrades.length ? liftGrades.reduce((a, g) => a + g.value, 0) / liftGrades.length : null
+          const pracAvg = pracKpis.avgs.length ? pracKpis.overall : null
+          const killsAvg = tracked.length ? tracked.reduce((a, g) => a + g.kills!, 0) / tracked.length : null
+
+          // Green: goal met. Yellow: slightly below. Red: further below. Judged on the number as shown.
+          const rate = (v: number | null, digits: number, green: (x: number) => boolean, yellow: number) => {
+            if (v == null) return undefined
+            const x = Number(v.toFixed(digits))
+            return green(x) ? GRADE_GREEN : x >= yellow ? GRADE_YELLOW : C.brand
+          }
+          const show = (v: number | null, digits: number) => (v == null ? '—' : v.toFixed(digits))
+          const record = winPct(played)
+
+          return (
+            <>
+              <KpiCard label="RECORD"
+                value={noGames ? '—' : `${gameKpis.w}-${gameKpis.l}`}
+                color={rate(record, 0, x => x > 50, 50)}
+                now={record} before={winPct(played.slice(0, -1))}
+                sub={gameReports.signedIn === false ? 'Sign in on the Games page'
+                  : record == null ? 'No games yet'
+                  : [`${Math.round(record)}% wins`, gameKpis.bw + gameKpis.bl > 0 && `BRAC ${gameKpis.bw}-${gameKpis.bl}`, stateRank && `VISAA #${stateRank}`].filter(Boolean).join(' · ')} />
+              <KpiCard label="AVG PRACTICE GRADE" value={show(pracAvg, 1)}
+                color={rate(pracAvg, 1, x => x > 4, 3)}
+                now={pracKpis.avgs.at(-1)?.value} before={pracKpis.avgs.at(-2)?.value}
+                sub={pracAvg == null ? 'No sessions yet' : 'Goal above 4.0'} />
+              <KpiCard label="AVG STRENGTH GRADE" value={show(liftAvg, 1)}
+                color={rate(liftAvg, 1, x => x > 4, 3)}
+                now={liftGrades.at(-1)?.value} before={liftGrades.at(-2)?.value}
+                sub={liftAvg == null ? 'No grades yet' : 'Goal above 4.0'} />
+              <KpiCard label="CASPER POINTS (GAMES)"
+                value={noGames ? '—' : Math.round(gameKpis.casperTotal).toLocaleString()}
+                color={noGames ? undefined : rate(gameKpis.casperPerGame, 1, x => x >= 70, 60)}
+                now={lastGame?.team.cp} before={prevGame?.team.cp}
+                sub={noGames ? '' : `${gameKpis.casperPerGame.toFixed(1)} per game · goal 70+`} />
+              <KpiCard label="5K SHOOTING CLUB"
+                value={shootingClub.total.toLocaleString()}
+                color={isCoach && shootingClub.pace > 0 ? rate(shootingClub.total, 0, x => x >= shootingClub.pace, shootingClub.pace * 0.85) : undefined}
+                now={shootingClub.thisWeek} before={shootingClub.lastWeek}
+                sub={isCoach ? `Makes · pace ${shootingClub.pace.toLocaleString()}` : 'Makes this season'} />
+              <KpiCard label="PPP (GAMES)" value={show(ppp(withPoss), 2)}
+                color={rate(ppp(withPoss), 2, x => x >= 1.1, 0.95)}
+                now={ppp(withPoss.slice(-1))} before={ppp(withPoss.slice(-2, -1))}
+                sub="Goal 1.10+" />
+              <KpiCard label="KILLS (GAMES)" value={show(killsAvg, 1)}
+                color={rate(killsAvg, 1, x => x > 6, 4.5)}
+                now={tracked.at(-1)?.kills} before={tracked.at(-2)?.kills}
+                sub="Per game · goal above 6" />
+            </>
+          )
+        })()}
       </div>
 
       {/* ── Ludo Prompt of the Day ──────────────────────────────────────── */}
@@ -901,14 +950,24 @@ export default function ProgramDashboardPage() {
 }
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
-function KpiCard({ label, value, sub }: { label: string; value: string; sub: string }) {
+function KpiCard({ label, value, sub, color, now, before }: {
+  label: string; value: string; sub: string; color?: string
+  now?: number | null; before?: number | null // the latest figure and the one before it
+}) {
+  const change = now != null && before != null ? Number((now - before).toFixed(2)) : null
+  const title = change == null ? '' : `Latest ${Number(now!.toFixed(2))} · before ${Number(before!.toFixed(2))}`
   return (
     <div style={{ background: '#FFFFFF', border: '1px solid #E8E3D8', borderRadius: 4,
-                  padding: '8px 11px' }}>
+                  padding: '8px 11px', minWidth: 0 }}>
       <p style={{ fontSize: 8, color: '#9CA3AF', fontFamily: HDG_FONT, letterSpacing: '0.12em',
                    textTransform: 'uppercase', margin: '0 0 1px', fontWeight: 400 }}>{label}</p>
-      <p style={{ fontFamily: NUM_FONT, fontSize: 'clamp(26px, 3.5vw, 46px)', fontWeight: 900,
-                   color: '#111827', lineHeight: 1, margin: '0 0 3px', letterSpacing: '-0.01em' }}>{value}</p>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '0 0 3px' }}>
+        <span style={{ fontFamily: NUM_FONT, fontSize: 'clamp(26px, 3.2vw, 44px)', fontWeight: 900,
+                       color: color ?? '#111827', lineHeight: 1, letterSpacing: '-0.01em' }}>{value}</span>
+        {change != null && (change === 0
+          ? <span role="img" aria-label={`Same. ${title}`} title={title} style={{ width: 12, height: 3, background: '#9CA3AF', borderRadius: 2, flexShrink: 0 }} />
+          : <span role="img" aria-label={`${change > 0 ? 'Up' : 'Down'}. ${title}`} title={title} style={{ fontSize: 13, color: change > 0 ? GRADE_GREEN : '#B20000' }}>{change > 0 ? '▲' : '▼'}</span>)}
+      </div>
       <p style={{ fontSize: 9, color: '#9CA3AF', margin: 0, lineHeight: 1.3 }}>{sub}</p>
     </div>
   )

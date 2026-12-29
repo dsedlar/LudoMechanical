@@ -8,6 +8,7 @@ export interface TeamLine {
   tpPct: number | null; ftPct: number | null; ato: number | null; cp: number; oreb: number
   pts: number; fga: number; fta: number; defl: number
   reb: number; ast: number; to: number
+  possessions: number
 }
 
 export interface GameEntry {
