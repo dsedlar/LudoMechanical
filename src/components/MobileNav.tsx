@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
 import {
   LayoutDashboard, Users, Trophy, MessageSquare, Settings,
-  Home, Target, GraduationCap, Calendar,
+  Home, Target, GraduationCap, Calendar, UserSearch,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -20,6 +20,7 @@ export default function MobileNav() {
         { to: '/coach',    label: 'Home',     Icon: LayoutDashboard },
         { to: '/roster',   label: 'Roster',   Icon: Users           },
         { to: '/games',    label: 'Games',    Icon: Trophy          },
+        ...(role === 'admin' || role === 'coach' ? [{ to: '/recruiting', label: 'Recruit', Icon: UserSearch }] : []),
         { to: '/messages', label: 'Messages', Icon: MessageSquare   },
         { to: '/settings', label: 'Settings', Icon: Settings        },
       ]

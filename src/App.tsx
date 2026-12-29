@@ -18,6 +18,7 @@ import MessagesPage from './pages/MessagesPage'
 import ProgramDashboardPage from './pages/ProgramDashboardPage'
 import GradesPage from './pages/GradesPage'
 import ArcClubPage from './pages/ArcClubPage'
+import RecruitingPortalPage from './pages/RecruitingPortalPage'
 
 function Router() {
   const { currentUser, isLoading } = useAuth()
@@ -45,6 +46,7 @@ function Router() {
         <Route path="/practice"  element={<PracticeStatsPage />} />
         <Route path="/grades"    element={<GradesPage />} />
         <Route path="/arc-club"  element={<ArcClubPage />} />
+        <Route path="/recruiting" element={<RecruitingPortalPage />} />
         <Route path="/reports"   element={<ReportsPage />} />
         <Route path="/documents" element={<DocumentsPage />} />
         <Route path="/settings"  element={<SettingsPage />} />

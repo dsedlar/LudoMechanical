@@ -4,7 +4,7 @@ import { isStaff } from '../types'
 import {
   LayoutDashboard, Trophy, ClipboardList,
   MessageSquare, Calendar, FolderOpen, Settings,
-  Target, Dumbbell, Activity, GraduationCap, Home, Flame,
+  Target, Dumbbell, Activity, GraduationCap, Home, Flame, UserSearch,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -53,7 +53,9 @@ export default function Sidebar() {
   if (!currentUser) return null
 
   const role  = currentUser.role
-  const items = isStaff(role) ? staffNav()
+  // Recruiting is for coaches only: managers don't get it
+  const items = isStaff(role) ? staffNav().flatMap(item => item.to === '/grades' && (role === 'admin' || role === 'coach')
+                  ? [item, { to: '/recruiting', label: 'Recruiting', Icon: UserSearch }] : [item])
               : role === 'player' || role === 'alumni' ? playerNav()
               : parentNav()
 
