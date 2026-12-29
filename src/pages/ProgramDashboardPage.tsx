@@ -808,7 +808,7 @@ export default function ProgramDashboardPage() {
             HUNT MENTALITY
           </h2>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 4 }}>
-            <span style={{ fontFamily: NUM_FONT, fontSize: 'clamp(44px, 5vw, 60px)', fontWeight: 900,
+            <span style={{ fontFamily: NUM_FONT, fontSize: 'clamp(34px, 3.2vw, 40px)', fontWeight: 900,
                             color: C.text, lineHeight: 1 }}>
               {noGames ? '—' : f1(hunt.killsG)}
             </span>
