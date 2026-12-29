@@ -32,7 +32,7 @@ function currentPhase(): 1 | 2 | 3 | 4 {
 interface RawPractice {
   player_id: string; date: string; session_name: string; practice_level: number | null
 }
-interface RawGrade { player_id: string | null; player_name: string; grade_pct: number; gpa: number; import_date: string }
+interface RawGrade { player_id: string | null; player_name: string; grade_pct: number; gpa: number; import_date: string; squad: string | null; season: string }
 interface RawShoot { workout_type: string; baylor_makes: number | null; hc_fg2_made: number | null; hc_fg3_made: number | null; ft_makes: number | null }
 interface RawPlayer { id: string; name: string; jersey: string; position: string | null; is_active: boolean; is_alumni: boolean }
 
@@ -165,6 +165,7 @@ const C = {
 // Number font: Barlow Condensed Black for the heavy compressed look in the reference
 const NUM_FONT = "'Barlow Condensed', 'Oswald', sans-serif"
 const HDG_FONT = "'Oswald', sans-serif"
+const GRADE_GREEN = '#16A34A', GRADE_YELLOW = '#EAB308'
 const numCell: React.CSSProperties = { paddingRight: 7, fontFamily: NUM_FONT, fontWeight: 700, fontSize: 14, color: C.text, whiteSpace: 'nowrap' }
 const groupHead: React.CSSProperties = { textAlign: 'left', fontSize: 9, letterSpacing: '0.12em', color: C.brand, fontFamily: HDG_FONT, fontWeight: 700, padding: '0 0 4px', whiteSpace: 'nowrap' }
 
@@ -188,6 +189,7 @@ export default function ProgramDashboardPage() {
   }, [])
   const [pracs,    setPracs]    = useState<RawPractice[]>([])
   const [grades,   setGrades]   = useState<RawGrade[]>([])
+  const [gradeLog, setGradeLog] = useState<RawGrade[]>([]) // every grade check, managers included
   const [shooting, setShooting] = useState<RawShoot[]>([])
   const [players,  setPlayers]  = useState<RawPlayer[]>([])
   const [stateRank,setStateRank] = useState<string | null>(null)
@@ -203,7 +205,7 @@ export default function ProgramDashboardPage() {
       const seasonLong = season.replace(/^(\d{4})-(\d{2})$/, (_, y) => `${y}-${Number(y)+1}`)
       const [pr, gr, sh, pl, tm] = await Promise.all([
         supabase.from('practice_stats').select('player_id,date,session_name,practice_level').or(`season.eq.${season},season.eq.${seasonLong}`).order('date'),
-        supabase.from('team_grades').select('player_id,player_name,grade_pct,gpa,import_date,squad').order('import_date', { ascending: false }),
+        supabase.from('team_grades').select('player_id,player_name,grade_pct,gpa,import_date,squad,season').order('import_date', { ascending: false }),
         supabase.from('shooting_workouts').select('workout_type,baylor_makes,hc_fg2_made,hc_fg3_made,ft_makes'),
         supabase.from('players').select('id,name,jersey,position,is_active,is_alumni'),
         supabase.from('teams').select('state_rank').limit(1),
@@ -219,6 +221,7 @@ export default function ProgramDashboardPage() {
 
       setPracs((pr.data ?? []) as RawPractice[])
       setGrades([...gradeMap.values()])
+      setGradeLog((gr.data ?? []) as RawGrade[])
       setShooting((sh.data ?? []) as RawShoot[])
       setPlayers((pl.data ?? []) as RawPlayer[])
       setStateRank(tm.data?.[0]?.state_rank ?? null)
@@ -290,6 +293,23 @@ export default function ProgramDashboardPage() {
     const watchList = [...inelig, ...playOnly].sort((a, b) => a.grade_pct - b.grade_pct).slice(0, 5)
     return { start: start.length, playOnly: playOnly.length, inelig: inelig.length, watchList, total: grades.length }
   }, [grades])
+
+  // ── Team GPA ─────────────────────────────────────────────────────────────
+  // Latest grade check against the one before it, same season only.
+  // Managers count toward Varsity and Overall, as on the Grades page.
+  const teamGpa = useMemo(() => {
+    const season = gradeLog[0]?.season // rows arrive newest first
+    const dates = [...new Set(gradeLog.filter(g => g.season === season).map(g => g.import_date))]
+    const avg = (date: string | undefined, jv: boolean | null) => {
+      const rows = gradeLog.filter(g => g.import_date === date && (jv === null || (g.squad === 'JV') === jv))
+      return rows.length ? rows.reduce((a, g) => a + Number(g.gpa), 0) / rows.length : null
+    }
+    return {
+      hasEarlier: dates.length > 1,
+      rows: ([['VARSITY', false], ['JV', true], ['PROGRAM', null]] as const)
+        .map(([label, jv]) => ({ label, now: avg(dates[0], jv), before: avg(dates[1], jv) })),
+    }
+  }, [gradeLog])
 
   // ── Efficiency Board ──────────────────────────────────────────────────────
   const board = useMemo(() => {
@@ -664,29 +684,52 @@ export default function ProgramDashboardPage() {
           <div style={{ height: 7, borderRadius: 4, overflow: 'hidden', background: C.border,
                          display: 'flex', marginBottom: 10 }}>
             {elig.total > 0 && <>
-              <div style={{ flex: elig.start,   background: C.brand }} />
-              <div style={{ flex: elig.playOnly, background: '#F59E0B' }} />
-              <div style={{ flex: elig.inelig,   background: '#374151' }} />
+              <div style={{ flex: elig.start,   background: GRADE_GREEN }} />
+              <div style={{ flex: elig.playOnly, background: GRADE_YELLOW }} />
+              <div style={{ flex: elig.inelig,   background: C.brand }} />
             </>}
           </div>
           <div style={{ display: 'flex', gap: 16, marginBottom: 10 }}>
-            <EligStat value={elig.start}    label="START-ELIGIBLE" color={C.brand} />
-            <EligStat value={elig.playOnly} label="PLAY ONLY"       color="#F59E0B" />
-            <EligStat value={elig.inelig}   label="INELIGIBLE"      color="#374151" />
+            <EligStat value={elig.start}    label="START-ELIGIBLE" color={GRADE_GREEN} />
+            <EligStat value={elig.playOnly} label="PLAY ONLY"       color={GRADE_YELLOW} />
+            <EligStat value={elig.inelig}   label="INELIGIBLE"      color={C.brand} />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {elig.watchList.length === 0
-              ? <p style={{ fontSize: 11, color: C.muted }}>No grade data loaded yet</p>
+              ? <p style={{ fontSize: 11, color: C.muted }}>{elig.total ? 'Everyone is start-eligible' : 'No grade data loaded yet'}</p>
               : elig.watchList.map((e, i) => (
                 <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <p style={{ fontSize: 11, color: '#374151', margin: 0 }}>{e.player_name}</p>
                   <span style={{
                     fontSize: 14, fontWeight: 700, fontFamily: "'Oswald', sans-serif",
-                    color: e.grade_pct < 70 ? '#374151' : '#F59E0B',
+                    color: e.grade_pct < 70 ? C.brand : GRADE_YELLOW,
                   }}>{Math.round(e.grade_pct)}</span>
                 </div>
               ))}
           </div>
+          {isCoach && (
+            <div style={{ borderTop: `1px solid ${C.border}`, marginTop: 12, paddingTop: 10 }}>
+              <p style={{ fontSize: 11, letterSpacing: '0.12em', fontFamily: HDG_FONT, fontWeight: 700, color: C.text, margin: '0 0 6px' }}>TEAM GPA</p>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+                {teamGpa.rows.map(r => {
+                  const change = r.now != null && r.before != null ? Number((r.now - r.before).toFixed(2)) : null
+                  const title = change == null ? '' : `Latest ${r.now!.toFixed(2)} · check before ${r.before!.toFixed(2)}`
+                  return (
+                    <div key={r.label}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                        <span style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 30, lineHeight: 1.1, color: C.text }}>{r.now == null ? '—' : r.now.toFixed(2)}</span>
+                        {change != null && (change === 0
+                          ? <span role="img" aria-label={`Same. ${title}`} title={title} style={{ width: 12, height: 3, background: C.muted, borderRadius: 2 }} />
+                          : <span role="img" aria-label={`${change > 0 ? 'Improving' : 'Getting worse'}. ${title}`} title={title} style={{ fontSize: 12, color: change > 0 ? GRADE_GREEN : C.brand }}>{change > 0 ? '▲' : '▼'}</span>)}
+                      </div>
+                      <p style={{ fontSize: 8, fontFamily: HDG_FONT, letterSpacing: '0.08em', color: C.muted, margin: 0 }}>{r.label}</p>
+                    </div>
+                  )
+                })}
+              </div>
+              {!teamGpa.hasEarlier && <p style={{ fontSize: 10, color: C.muted, margin: '6px 0 0' }}>Trend arrows start after the next grade upload.</p>}
+            </div>
+          )}
         </div>
       </div>
 
