@@ -5,6 +5,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import BrodySummary from '../components/BrodySummary'
+import DefensiveFactors from '../components/DefensiveFactors'
 import { supabase } from '../lib/supabase'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -373,8 +374,7 @@ export default function ProgramDashboardPage() {
     const games = gameReports.games
     const tracked = games.filter(g => g.kills != null)
     const killsG = tracked.length ? tracked.reduce((a, g) => a + g.kills!, 0) / tracked.length : 0
-    const deflG  = games.length ? games.reduce((a, g) => a + g.team.defl, 0) / games.length : 0
-    return { killsG, deflG, oppPPG: gameKpis.oppPPG }
+    return { killsG, oppPPG: gameKpis.oppPPG }
   }, [gameReports.games, gameKpis])
 
   if (loading || gameReports.isLoading) return (
@@ -818,8 +818,9 @@ export default function ProgramDashboardPage() {
             <SegmentBar value={noGames ? 0 : hunt.killsG} goal={7} segments={10} />
           </div>
           <p style={{ fontSize: 10, color: C.muted, margin: 0, lineHeight: 1.5 }}>
-            1 Kill = 3 stops in a row · Opp {noGames ? '—' : f1(hunt.oppPPG)} PPG · Defl/G {noGames ? '—' : f1(hunt.deflG)}
+            1 Kill = 3 stops in a row · Opp {noGames ? '—' : f1(hunt.oppPPG)} PPG
           </p>
+          <DefensiveFactors games={gameReports.games} />
         </div>
 
         {/* Brody Performance Center */}

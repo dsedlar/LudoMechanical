@@ -14,6 +14,8 @@ export interface GameEntry {
   id: string; date: string; opponent: string; result: 'W' | 'L'
   teamScore: number; oppScore: number; gameType: string; season: string
   team: TeamLine; kills: number | null
+  /** Defensive factors; percentages are 0-100. Missing on copies saved before they were added. */
+  def?: { oppEfg: number; forcedTo: number; drebPct: number; defl: number } | null
 }
 
 export function statsForGame(all: GameStat[], game: GameEntry): GameStat[] {
@@ -26,6 +28,9 @@ function build(rows: any[], roster: Map<string, string>) {
     teamScore: g.us_score, oppScore: g.opp_score,
     gameType: g.is_conference ? 'BRAC Conference' : 'Non-Conference', season: g.season,
     team: g.data.team.us,
+    def: g.data.team.them
+      ? { oppEfg: g.data.team.them.efgPct, forcedTo: g.data.team.them.to, drebPct: g.data.team.us.drebPct, defl: g.data.team.us.defl }
+      : null,
     kills: g.data.kills ? (g.data.kills as number[]).reduce((a, k) => a + k, 0) : null,
   }))
   const names = new Map<string, string>(roster)
