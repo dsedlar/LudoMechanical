@@ -6,6 +6,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import BrodySummary from '../components/BrodySummary'
+import DailyPrompt from '../components/DailyPrompt'
 import DefensiveFactors from '../components/DefensiveFactors'
 import { supabase } from '../lib/supabase'
 
@@ -516,33 +517,7 @@ export default function ProgramDashboardPage() {
 
       {/* ── Ludo Prompt of the Day ──────────────────────────────────────── */}
       <div style={{ padding: '0 20px 10px' }}>
-        <div style={{
-          background: '#181818', borderRadius: 5, padding: '14px 20px',
-          display: 'flex', alignItems: 'center', gap: 20,
-        }}>
-          <div style={{ flexShrink: 0 }}>
-            <div style={{ fontFamily: HDG_FONT, fontSize: 8, letterSpacing: '0.15em', color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', marginBottom: 3 }}>
-              LUDO PROMPT OF THE DAY · NOV 29
-            </div>
-            <div style={{ fontFamily: HDG_FONT, fontSize: 9, fontWeight: 700, color: C.brand, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-              SET BY COACH SEDLAR · 6:12 AM
-            </div>
-          </div>
-          <div style={{ width: 1, height: 36, background: 'rgba(255,255,255,0.12)', flexShrink: 0 }} />
-          <div style={{ flex: 1 }}>
-            <p style={{ fontFamily: NUM_FONT, fontSize: 20, fontWeight: 700, color: '#fff', margin: 0, lineHeight: 1.3 }}>
-              "Every rep is a vote for the player you're becoming. Cast the right vote today."
-            </p>
-          </div>
-          <div style={{ flexShrink: 0, textAlign: 'right' }}>
-            <div style={{ fontFamily: HDG_FONT, fontSize: 9, color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-              PHASE II · DAY 29
-            </div>
-            <div style={{ fontFamily: HDG_FONT, fontSize: 9, color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', letterSpacing: '0.1em', marginTop: 2 }}>
-              PRACTICE #18 TODAY
-            </div>
-          </div>
-        </div>
+        <DailyPrompt />
       </div>
 
       {/* ── Ludo Tools ──────────────────────────────────────────────────── */}
