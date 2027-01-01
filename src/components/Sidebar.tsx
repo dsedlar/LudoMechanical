@@ -5,8 +5,7 @@ import {
   LayoutDashboard, Trophy, ClipboardList,
   MessageSquare, Calendar, FolderOpen, Settings,
   Target, Dumbbell, Activity, GraduationCap, Home, Flame, UserSearch,
-  type LucideIcon,
-} from 'lucide-react'
+  type LucideIcon, Users } from 'lucide-react'
 
 interface NavItem { to: string; label: string; Icon: LucideIcon }
 
@@ -14,6 +13,7 @@ function staffNav(): NavItem[] {
   return [
     { to: '/coach',     label: 'Dashboard', Icon: LayoutDashboard },
     { to: '/practice',  label: 'Practice',  Icon: ClipboardList   },
+    { to: '/jv',        label: 'JV',        Icon: Users           },
     { to: '/games',     label: 'Games',     Icon: Trophy          },
     { to: '/grades',    label: 'Grades',    Icon: GraduationCap   },
     { to: '/arc-club',  label: 'Arc Club',  Icon: Flame           },

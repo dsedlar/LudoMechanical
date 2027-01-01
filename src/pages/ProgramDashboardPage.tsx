@@ -10,6 +10,11 @@ import { useAuth } from '../context/AuthContext'
 import BrodySummary from '../components/BrodySummary'
 import DailyPrompt from '../components/DailyPrompt'
 import DefensiveFactors from '../components/DefensiveFactors'
+import GradeTrendChart, { type Point } from '../components/GradeTrendChart'
+import JvPlayers from '../components/JvPlayers'
+import { useJv } from '../hooks/useJv'
+import { useStrength } from '../hooks/useStrength'
+import { teamCompletion, daysBefore } from '../lib/strength'
 import { supabase } from '../lib/supabase'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -45,57 +50,6 @@ const DEF_ICONS: Record<string, string> = { Wolf: '🐺', Hawk: '🦅', Bear: '�
 interface RoleRow { player_id: string; season: string; defensive_roles: string[]; shooting_grade: string | null }
 
 // ─── SVG Chart ───────────────────────────────────────────────────────────────
-type Point = { label: string; value: number }
-const LIFT_BLUE = '#2563EB'
-
-/** Practice grade in red and strength-training grade in dotted blue, on one date axis. */
-function GradeTrendChart({ data, lift }: { data: Point[]; lift: Point[] }) {
-  const W = 580, H = 175
-  const PAD = { t: 10, b: 16, l: 22, r: 28 }
-  const iW = W - PAD.l - PAD.r
-  const iH = H - PAD.t - PAD.b
-  const MIN = 1, MAX = 5
-  const dates = [...new Set([...data, ...lift].map(d => d.label))].sort()
-
-  if (dates.length < 2) {
-    return (
-      <div style={{ height: 130, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9CA3AF', fontSize: 11 }}>
-        {dates.length === 0 ? 'No practice sessions yet' : 'Need 2+ sessions for a trend'}
-      </div>
-    )
-  }
-
-  const toX = (date: string) => PAD.l + (dates.indexOf(date) / (dates.length - 1)) * iW
-  const toY = (v: number) => PAD.t + iH - ((v - MIN) / (MAX - MIN)) * iH
-  const day = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-  const path = (rows: Point[]) => rows.map((d, i) => `${i === 0 ? 'M' : 'L'}${toX(d.label).toFixed(1)},${toY(d.value).toFixed(1)}`).join(' ')
-  const last = data.at(-1)
-
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', overflow: 'visible' }}
-         role="img" aria-label="Practice and strength training grades over the season">
-      {[1, 2, 3, 4, 5].map(g => (
-        <g key={g}>
-          <line x1={PAD.l} x2={PAD.l + iW} y1={toY(g)} y2={toY(g)} stroke="#E5E7EB" strokeWidth="1" />
-          <text x={PAD.l - 6} y={toY(g)} fontSize="9" fill="#9CA3AF" textAnchor="end" dominantBaseline="middle" fontFamily="'Oswald', sans-serif">{g}</text>
-        </g>
-      ))}
-      <path d={path(data)} fill="none" stroke="#B20000" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-      {data.map(d => <circle key={d.label} cx={toX(d.label)} cy={toY(d.value)} r="3" fill="#B20000"><title>{`${day(d.label)} · practice ${d.value.toFixed(1)}`}</title></circle>)}
-      {/* drawn on top and dotted, so the red still shows where the two grades match */}
-      <path d={path(lift)} fill="none" stroke={LIFT_BLUE} strokeWidth="2.5" strokeDasharray="0.1 5" strokeLinejoin="round" strokeLinecap="round" />
-      {lift.map(d => <circle key={d.label} cx={toX(d.label)} cy={toY(d.value)} r="4.5" fill="transparent" stroke={LIFT_BLUE} strokeWidth="1.5"><title>{`${day(d.label)} · strength ${d.value.toFixed(1)}`}</title></circle>)}
-      {last && (
-        <text x={toX(last.label) + 8} y={toY(last.value)} fontSize="9" fill="#B20000" fontWeight="700" fontFamily="'Oswald', sans-serif" dominantBaseline="middle">
-          {last.value.toFixed(1)}
-        </text>
-      )}
-      {[dates[0], dates[dates.length - 1]].map((d, i) => (
-        <text key={d} x={toX(d)} y={H - 2} textAnchor={i ? 'end' : 'start'} fontSize="9" fill="#9CA3AF">{day(d)}</text>
-      ))}
-    </svg>
-  )
-}
 
 // ─── Segmented Progress Bar (Hunt Mentality) ──────────────────────────────────
 function SegmentBar({ value, goal, segments = 10 }: { value: number; goal: number; segments?: number }) {
@@ -172,6 +126,9 @@ export default function ProgramDashboardPage() {
   const phase   = currentPhase()
   const week    = seasonWeek()
   const [tab, setTab] = useState<TabKey>('program')
+  const staff = isCoach || currentUser?.role === 'manager'
+  const jv = useJv()
+  const strength = useStrength(currentUser?.teamId ?? '')
   // Everyone opens on the entire team; mentors can switch to their own group
   const mentors = useMentors()
   const [picked, setPicked] = useState('')
@@ -216,7 +173,7 @@ export default function ProgramDashboardPage() {
       const [pr, gr, sh, pl, tm, lg] = await Promise.all([
         supabase.from('practice_stats').select('player_id,date,session_name,practice_level').or(`season.eq.${season},season.eq.${seasonLong}`).order('date'),
         supabase.from('team_grades').select('player_id,player_name,grade_pct,gpa,import_date,squad,season').order('import_date', { ascending: false }),
-        supabase.from('shooting_workouts').select('date,workout_type,baylor_makes,hc_fg2_made,hc_fg3_made,ft_makes'),
+        supabase.from('shooting_workouts').select('player_id,date,workout_type,baylor_makes,hc_fg2_made,hc_fg3_made,ft_makes'),
         supabase.from('players').select('id,name,jersey,position,is_active,is_alumni'),
         supabase.from('teams').select('state_rank').limit(1),
         // The strength-training grade is entered in the Practice app
@@ -244,9 +201,21 @@ export default function ProgramDashboardPage() {
     load()
   }, [season])
 
+  // ── View filter ────────────────────────────────────────────────────────────
+  // Varsity is everyone outside JV, plus JV players who practice with Varsity. Both count.
+  const practiced = new Set((practice.season?.players ?? []).map(p => p.playerId))
+  const isVarsity = (id: string) => !jv.jvIds.has(id) || practiced.has(id)
+  const inView = (id: string) => (tab === 'jv' ? jv.jvIds.has(id) : tab === 'varsity' ? isVarsity(id) : true)
+  const since = tab === 'last7' ? daysBefore(new Date().toLocaleDateString('en-CA'), 6) : ''
+  const recent = <T,>(rows: T[], date: (row: T) => string) => (since ? rows.filter(r => date(r).slice(0, 10) >= since) : rows)
+  // Games are Varsity; JV games are entered on the JV page
+  const viewGames = tab === 'jv' ? [] : recent(gameReports.games, g => g.date)
+  const viewStats = tab === 'jv' ? [] : recent(gameReports.allStats, g => String(g.date))
+  const jvPoints = (kind: 'practice' | 'lift') => recent(jv.sessions.filter(x => x.kind === kind), x => x.session_date).map(x => ({ label: x.session_date, value: x.grade }))
+
   // ── Game KPIs ──────────────────────────────────────────────────────────────
   const gameKpis = useMemo(() => {
-    const games = gameReports.games
+    const games = viewGames
     const brac  = games.filter(g => g.gameType === 'BRAC Conference')
     const total = (fn: (g: typeof games[number]) => number) => games.reduce((a, g) => a + fn(g), 0)
     const gc    = games.length
@@ -266,12 +235,12 @@ export default function ProgramDashboardPage() {
       oppPPG: gc ? total(g => g.oppScore) / gc : 0,
       gameCount: gc,
     }
-  }, [gameReports.games])
+  }, [gameReports.games, tab])
 
   // ── Practice KPIs ──────────────────────────────────────────────────────────
   const pracKpis = useMemo(() => {
     const sessionMap = new Map<string, number[]>()
-    for (const p of pracs) {
+    for (const p of recent(pracs, x => x.date)) {
       const k = `${p.date}|${p.session_name}`
       if (!sessionMap.has(k)) sessionMap.set(k, [])
       if (p.practice_level != null) sessionMap.get(k)!.push(p.practice_level)
@@ -288,7 +257,7 @@ export default function ProgramDashboardPage() {
     const last5 = avgs.slice(-5)
     const last5avg = last5.length ? last5.reduce((s, a) => s + a.value, 0) / last5.length : 0
     return { avgs, overall, last5avg, sessionCount: avgs.length }
-  }, [pracs])
+  }, [pracs, tab])
 
   // ── Shooting 5K ───────────────────────────────────────────────────────────
   // This season's makes. The 5K club is 5,000 a year, about 100 per player per week.
@@ -301,9 +270,9 @@ export default function ProgramDashboardPage() {
       if (w.workout_type === 'Free Throws') return s + (w.ft_makes ?? 0)
       return s
     }, 0)
-    const season = shooting.filter(w => w.date >= start)
+    const season = shooting.filter(w => w.date >= start && inView((w as RawShoot & { player_id: string }).player_id))
     const daysAgo = (w: RawShoot) => (now.getTime() - Date.parse(w.date.slice(0, 10) + 'T12:00:00')) / 86400000
-    const roster = players.filter(p => p.is_active && !p.is_alumni).length
+    const roster = players.filter(p => p.is_active && !p.is_alumni && inView(p.id)).length
     const weeks = (now.getTime() - Date.parse(start + 'T12:00:00')) / (7 * 86400000)
     return {
       total: makes(season),
@@ -311,16 +280,17 @@ export default function ProgramDashboardPage() {
       thisWeek: makes(season.filter(w => daysAgo(w) < 7)),
       lastWeek: makes(season.filter(w => daysAgo(w) >= 7 && daysAgo(w) < 14)),
     }
-  }, [shooting, players])
+  }, [shooting, players, tab, jv.jvIds, practice.season])
 
   // ── Eligibility ───────────────────────────────────────────────────────────
   const elig = useMemo(() => {
-    const start    = grades.filter(g => g.grade_pct >= 75)
-    const playOnly = grades.filter(g => g.grade_pct >= 70 && g.grade_pct < 75)
-    const inelig   = grades.filter(g => g.grade_pct < 70)
+    const shown    = grades.filter(g => (tab === 'jv' ? g.squad === 'JV' : tab === 'varsity' ? g.squad !== 'JV' : true))
+    const start    = shown.filter(g => g.grade_pct >= 75)
+    const playOnly = shown.filter(g => g.grade_pct >= 70 && g.grade_pct < 75)
+    const inelig   = shown.filter(g => g.grade_pct < 70)
     const watchList = [...inelig, ...playOnly].sort((a, b) => a.grade_pct - b.grade_pct).slice(0, 5)
-    return { start: start.length, playOnly: playOnly.length, inelig: inelig.length, watchList, total: grades.length }
-  }, [grades])
+    return { start: start.length, playOnly: playOnly.length, inelig: inelig.length, watchList, total: shown.length }
+  }, [grades, tab])
 
   // ── Team GPA ─────────────────────────────────────────────────────────────
   // Latest grade check against the one before it, same season only.
@@ -341,7 +311,7 @@ export default function ProgramDashboardPage() {
 
   // ── Efficiency Board ──────────────────────────────────────────────────────
   const board = useMemo(() => {
-    const pLookup = new Map(players.filter(p => p.is_active && !p.is_alumni).map(p => [p.id, p]))
+    const pLookup = new Map(players.filter(p => p.is_active && !p.is_alumni && isVarsity(p.id)).map(p => [p.id, p]))
 
     // Game reports identify players by jersey; match by name first, then jersey
     const norm = (n: string) => n.toLowerCase().replace(/[^a-z]/g, '')
@@ -356,7 +326,7 @@ export default function ProgramDashboardPage() {
       pts: number; fga: number; fta: number; ftm: number; fgm: number; fgm3: number; fga3: number
       reb: number; ast: number; to: number; cp: number; games: number
     }>()
-    for (const g of gameReports.allStats) {
+    for (const g of viewStats) {
       const id = idFor(g.playerId)
       if (!id) continue
       if (!gameMap.has(id)) gameMap.set(id, { pts: 0, fga: 0, fta: 0, ftm: 0, fgm: 0, fgm3: 0, fga3: 0, reb: 0, ast: 0, to: 0, cp: 0, games: 0 })
@@ -368,7 +338,16 @@ export default function ProgramDashboardPage() {
     }
 
     // Practice numbers come from live play only
-    const practiceMap = new Map((practice.season?.players ?? []).map(p => [p.playerId, p]))
+    const practiceMap = new Map((practice.season?.players ?? []).map(p => {
+      if (!since) return [p.playerId, p] as const
+      const days = p.history.filter(h => h.date.slice(0, 10) >= since)
+      const tally = { ...p.tally }
+      for (const key of Object.keys(tally) as (keyof typeof tally)[]) tally[key] = days.reduce((a, h) => a + h.tally[key], 0)
+      return [p.playerId, {
+        ...p, tally, total: { ...p.total, casper: days.reduce((a, h) => a + h.cp, 0) },
+        record: { ...p.record, w: days.filter(h => h.won === true).length, l: days.filter(h => h.won === false).length },
+      }] as const
+    }))
     // Matched on the linked player, then the full name, so nobody shows another player's grade
     const findGrade = (id: string, name: string) =>
       grades.find(g => g.player_id === id) ?? grades.find(g => nameKey(g.player_name) === nameKey(name))
@@ -412,7 +391,7 @@ export default function ProgramDashboardPage() {
       if (a.gc > 0 && b.gc > 0) return b.ppg - a.ppg
       return a.name.localeCompare(b.name)
     })
-  }, [gameReports.allStats, gameReports.players, players, practice.season, grades])
+  }, [gameReports.allStats, gameReports.players, players, practice.season, grades, tab, jv.jvIds])
 
   // Only coaches can read everyone's game lines, so others see just the players they have games for
   const casperLeaders = useMemo(() =>
@@ -422,11 +401,11 @@ export default function ProgramDashboardPage() {
 
   // ── Hunt ──────────────────────────────────────────────────────────────────
   const hunt = useMemo(() => {
-    const games = gameReports.games
+    const games = viewGames
     const tracked = games.filter(g => g.kills != null)
     const killsG = tracked.length ? tracked.reduce((a, g) => a + g.kills!, 0) / tracked.length : 0
     return { killsG, oppPPG: gameKpis.oppPPG }
-  }, [gameReports.games, gameKpis])
+  }, [gameReports.games, gameKpis, tab])
 
   if (loading || gameReports.isLoading) return (
     <div style={{ minHeight: '100vh', background: C.cream, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -478,7 +457,7 @@ export default function ProgramDashboardPage() {
                     letterSpacing: '0.15em', textTransform: 'uppercase' }}>
           LUDOLYTICS · PROGRAM DASHBOARD · {displaySeason}
         </p>
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div style={{ display: staff ? 'flex' : 'none', gap: 4, flexWrap: 'wrap' }}>
           {(['program','varsity','jv','last7'] as TabKey[]).map(t => (
             <button key={t} onClick={() => setTab(t)} style={{
               padding: '5px 12px', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em',
@@ -537,7 +516,7 @@ export default function ProgramDashboardPage() {
       <div style={{ padding: '0 20px 10px', display: 'grid',
                     gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', gap: 8 }}>
         {(() => {
-          const played = [...gameReports.games].sort((a, b) => a.date.localeCompare(b.date))
+          const played = [...viewGames].sort((a, b) => a.date.localeCompare(b.date))
           const [prevGame, lastGame] = [played.at(-2), played.at(-1)]
           const winPct = (games: typeof played) => (games.length ? (games.filter(g => g.result === 'W').length / games.length) * 100 : null)
           const tracked = played.filter(g => g.kills != null)
@@ -546,8 +525,17 @@ export default function ProgramDashboardPage() {
             const poss = games.reduce((a, g) => a + g.team.possessions, 0)
             return poss ? games.reduce((a, g) => a + g.team.pts, 0) / poss : null
           }
-          const liftAvg = liftGrades.length ? liftGrades.reduce((a, g) => a + g.value, 0) / liftGrades.length : null
-          const pracAvg = pracKpis.avgs.length ? pracKpis.overall : null
+          const mean = (rows: Point[]) => (rows.length ? rows.reduce((a, g) => a + g.value, 0) / rows.length : null)
+          const liftRows = tab === 'jv' ? jvPoints('lift') : recent(liftGrades, g => g.label)
+          const pracRows = tab === 'jv' ? jvPoints('practice') : pracKpis.avgs
+          const liftAvg = mean(liftRows)
+          const pracAvg = mean(pracRows)
+          const jvGames = recent(jv.games, g => g.game_date)
+          const jvWins = jvGames.filter(g => g.our_score > g.opp_score).length
+          const jvLosses = jvGames.filter(g => g.our_score < g.opp_score).length
+          const completion = teamCompletion(strength.lifts, since ? 7 : 0)
+          const rates = players.filter(p => p.is_active && !p.is_alumni && jv.jvIds.has(p.id)).flatMap(p => { const r = completion.rateFor(p.id); return r ? [r.pct] : [] })
+          const jvLift = rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : null
           const killsAvg = tracked.length ? tracked.reduce((a, g) => a + g.kills!, 0) / tracked.length : null
 
           // Green: goal met. Yellow: slightly below. Red: further below. Judged on the number as shown.
@@ -561,39 +549,45 @@ export default function ProgramDashboardPage() {
 
           return (
             <>
-              <KpiCard label="RECORD"
+              {tab === 'jv' ? (
+                <KpiCard label="JV RECORD" value={jvGames.length ? `${jvWins}-${jvLosses}` : '—'}
+                  color={jvGames.length ? rate(jvWins - jvLosses, 0, x => x > 0, 0) : undefined}
+                  sub={jvGames.length ? `${jvGames.length} games` : 'No games entered'} />
+              ) : <KpiCard label="RECORD"
                 value={noGames ? '—' : `${gameKpis.w}-${gameKpis.l}`}
                 color={rate(record, 0, x => x > 50, 50)}
                 now={record} before={winPct(played.slice(0, -1))}
                 sub={gameReports.signedIn === false ? 'Sign in on the Games page'
                   : record == null ? 'No games yet'
-                  : [`${Math.round(record)}% wins`, gameKpis.bw + gameKpis.bl > 0 && `BRAC ${gameKpis.bw}-${gameKpis.bl}`, stateRank && `VISAA #${stateRank}`].filter(Boolean).join(' · ')} />
+                  : [`${Math.round(record)}% wins`, gameKpis.bw + gameKpis.bl > 0 && `BRAC ${gameKpis.bw}-${gameKpis.bl}`, stateRank && `VISAA #${stateRank}`].filter(Boolean).join(' · ')} />}
               <KpiCard label="AVG PRACTICE GRADE" value={show(pracAvg, 1)}
                 color={rate(pracAvg, 1, x => x > 4, 3)}
-                now={pracKpis.avgs.at(-1)?.value} before={pracKpis.avgs.at(-2)?.value}
+                now={pracRows.at(-1)?.value} before={pracRows.at(-2)?.value}
                 sub={pracAvg == null ? 'No sessions yet' : 'Goal above 4.0'} />
               <KpiCard label="AVG STRENGTH GRADE" value={show(liftAvg, 1)}
                 color={rate(liftAvg, 1, x => x > 4, 3)}
-                now={liftGrades.at(-1)?.value} before={liftGrades.at(-2)?.value}
+                now={liftRows.at(-1)?.value} before={liftRows.at(-2)?.value}
                 sub={liftAvg == null ? 'No grades yet' : 'Goal above 4.0'} />
-              <KpiCard label="CASPER POINTS (GAMES)"
+              {tab !== 'jv' && <KpiCard label="CASPER POINTS (GAMES)"
                 value={noGames ? '—' : Math.round(gameKpis.casperTotal).toLocaleString()}
                 color={noGames ? undefined : rate(gameKpis.casperPerGame, 1, x => x >= 70, 60)}
                 now={lastGame?.team.cp} before={prevGame?.team.cp}
-                sub={noGames ? '' : `${gameKpis.casperPerGame.toFixed(1)} per game · goal 70+`} />
+                sub={noGames ? '' : `${gameKpis.casperPerGame.toFixed(1)} per game · goal 70+`} />}
               <KpiCard label="5K SHOOTING CLUB"
                 value={shootingClub.total.toLocaleString()}
                 color={isCoach && shootingClub.pace > 0 ? rate(shootingClub.total, 0, x => x >= shootingClub.pace, shootingClub.pace * 0.85) : undefined}
                 now={shootingClub.thisWeek} before={shootingClub.lastWeek}
                 sub={isCoach ? `Makes · pace ${shootingClub.pace.toLocaleString()}` : 'Makes this season'} />
-              <KpiCard label="PPP (GAMES)" value={show(ppp(withPoss), 2)}
+              {tab === 'jv' && <KpiCard label="LIFT COMPLETION" value={jvLift == null ? '—' : `${Math.round(jvLift)}%`}
+                color={rate(jvLift, 0, x => x >= 80, 60)} sub={jvLift == null ? 'No lifts logged' : 'JV average · goal 80%'} />}
+              {tab !== 'jv' && <><KpiCard label="PPP (GAMES)" value={show(ppp(withPoss), 2)}
                 color={rate(ppp(withPoss), 2, x => x >= 1.1, 0.95)}
                 now={ppp(withPoss.slice(-1))} before={ppp(withPoss.slice(-2, -1))}
                 sub="Goal 1.10+" />
               <KpiCard label="KILLS (GAMES)" value={show(killsAvg, 1)}
                 color={rate(killsAvg, 1, x => x > 6, 4.5)}
                 now={tracked.at(-1)?.kills} before={tracked.at(-2)?.kills}
-                sub="Per game · goal above 6" />
+                sub="Per game · goal above 6" /></>}
             </>
           )
         })()}
@@ -718,15 +712,16 @@ export default function ProgramDashboardPage() {
               1 Reset · 3 Up and down · 5 Championship standard
             </p>
           </div>
-          <GradeTrendChart data={pracKpis.avgs.map(a => ({ ...a, label: a.label.slice(0, 10) }))} lift={liftGrades} />
-          <div style={{ display: 'flex', gap: 16, marginTop: 8, fontSize: 11, color: C.sub }}>
-            {([['Practice', '#B20000', pracKpis.avgs.at(-1)?.value], ['Strength training', `repeating-linear-gradient(90deg, ${LIFT_BLUE} 0 4px, transparent 4px 7px)`, liftGrades.at(-1)?.value]] as const).map(([name, color, value]) => (
-              <span key={name} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ width: 18, height: 4, borderRadius: 2, background: color }} />
-                {name}{value != null && ` · last ${value.toFixed(1)}`}
-              </span>
-            ))}
-          </div>
+          <GradeTrendChart series={[
+            ...(tab === 'jv' ? [] : [
+              { name: 'Practice', color: '#B20000', points: pracKpis.avgs.map(a => ({ ...a, label: a.label.slice(0, 10) })) },
+              { name: 'Strength training', color: '#2563EB', dotted: true, points: recent(liftGrades, g => g.label) },
+            ]),
+            ...(tab === 'varsity' || !staff ? [] : [
+              { name: 'JV practice', color: '#15803D', points: jvPoints('practice') },
+              { name: 'JV strength', color: '#D97706', dotted: true, points: jvPoints('lift') },
+            ]),
+          ]} />
         </div>
 
         {/* Eligibility Watch */}
@@ -791,6 +786,19 @@ export default function ProgramDashboardPage() {
         </div>
       </div>
 
+      {tab === 'jv' && (
+        <div style={{ padding: '0 20px 20px' }}>
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '12px 14px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <h2 style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 700, color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0 }}>JV PLAYERS</h2>
+              <button type="button" onClick={() => navigate('/jv')} style={{ fontFamily: HDG_FONT, fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.brand, background: 'none', border: 'none', cursor: 'pointer' }}>Open JV page ›</button>
+            </div>
+            <JvPlayers players={strength.players.filter(p => jv.jvIds.has(p.id))} lifts={strength.lifts} sessions={jv.sessions} since={since} />
+          </div>
+        </div>
+      )}
+
+      {tab !== 'jv' && <>
       {/* ── Varsity Efficiency Board ─────────────────────────────────────── */}
       <div style={{ padding: '0 20px 10px' }}>
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '12px 14px', overflowX: 'auto' }}>
@@ -975,6 +983,8 @@ export default function ProgramDashboardPage() {
           </p>
         </div>
       </div>
+
+      </>}
 
       {/* ── Footer ──────────────────────────────────────────────────────── */}
       <div style={{ padding: '0 20px 14px', textAlign: 'center' }}>
