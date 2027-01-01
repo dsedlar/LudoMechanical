@@ -2,7 +2,8 @@ import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
 import { usePlayerDashboard } from '../hooks/usePlayerDashboard'
 import PlayerGames from '../components/PlayerGames'
-import { useGCalendar, type GCalEvent } from '../hooks/useGCalendar'
+import { useGCalendar } from '../hooks/useGCalendar'
+import { gamesFor, opponentOf, isAway, tipOff } from '../lib/schedule'
 import GameBreakdown, { TeamComparison } from '../components/GameBreakdown'
 import { useMemo, useState } from 'react'
 import { useGameReports, statsForGame, type GameEntry } from '../hooks/useGameReports'
@@ -32,15 +33,6 @@ function longDate(s: string) {
   if (!s) return ''
   const d = new Date(s + 'T12:00:00')
   return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
-}
-
-// Calendar titles read "Home Game vs Name (Varsity)" or "Away Game at Name (Varsity)"
-const opponentOf = (e: GCalEvent) => e.summary.replace(/\s*\([^)]*\)\s*$/, '').replace(/^.*?\b(?:vs\.?|at|@)\s+/i, '')
-const isAway = (e: GCalEvent) => /away/i.test(e.site) || /^away/i.test(e.summary)
-const tipOff = (time: string | null) => {
-  if (!time) return 'Time TBD'
-  const [h, m] = time.split(':').map(Number)
-  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
 }
 
 // ─── Hunt Kills SVG Bar Chart ─────────────────────────────────────────────────
@@ -280,9 +272,7 @@ function TeamGames() {
   const calendar = useGCalendar()
   const today = new Date().toLocaleDateString('en-CA')
   const played = new Set(games.map(g => g.date))
-  const upcoming = calendar.events
-    .filter(e => e.type === 'Game' && /varsity/i.test(e.team) && e.date >= today && !played.has(e.date))
-    .sort((a, b) => `${a.date}${a.time ?? ''}`.localeCompare(`${b.date}${b.time ?? ''}`))
+  const upcoming = gamesFor(calendar.events, 'Varsity').filter(e => e.date >= today && !played.has(e.date))
   const next = upcoming[0]
   const calendarNote = calendar.isLoading ? 'Loading the schedule…' : calendar.error ? 'Could not load the calendar' : 'No upcoming Varsity games on the calendar'
   const seasonGames = games

@@ -5,6 +5,8 @@ import { useAuth } from '../context/AuthContext'
 import { useStrength } from '../hooks/useStrength'
 import { useJv, type JvSession } from '../hooks/useJv'
 import { teamCompletion, shortDay } from '../lib/strength'
+import { useGCalendar } from '../hooks/useGCalendar'
+import { gamesFor, opponentOf, isAway, tipOff } from '../lib/schedule'
 import { isStaff } from '../types'
 import GradeTrendChart from '../components/GradeTrendChart'
 import JvPlayers, { rateColor } from '../components/JvPlayers'
@@ -88,6 +90,7 @@ export default function JvPage() {
   const { currentUser } = useAuth()
   const jv = useJv()
   const strength = useStrength(currentUser?.teamId ?? '')
+  const calendar = useGCalendar()
   const [can, setCan] = useState({ practice: false, lift: false })
   const [date, setDate] = useState(localToday())
   const [game, setGame] = useState({ date: localToday(), opponent: '', us: '', them: '' })
@@ -136,6 +139,25 @@ export default function JvPage() {
   }
 
   const log = [...jv.sessions].reverse()
+
+  // Calendar games that don't have a score yet
+  const now = new Date()
+  const seasonStart = `${now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1}-07-01`
+  const scored = new Set(jv.games.map(g => g.game_date))
+  const unscored = gamesFor(calendar.events, 'JV').filter(e => e.date >= seasonStart && !scored.has(e.date))
+  const waiting = unscored.filter(e => e.date <= localToday()).reverse()
+  const upcoming = unscored.filter(e => e.date > localToday())
+  const schedule = (list: typeof unscored, enter: boolean) => list.map(e => (
+    <div key={e.id + e.date} style={{ display: 'flex', gap: 12, alignItems: 'baseline', padding: '7px 0', borderBottom: `1px solid ${BORDER}`, fontSize: 13, flexWrap: 'wrap' }}>
+      <span style={{ width: 60, fontWeight: 700 }}>{shortDay(e.date)}</span>
+      <span style={{ flex: 1, minWidth: 140 }}>{isAway(e) ? 'at' : 'vs'} {opponentOf(e)}</span>
+      <span style={{ color: SUB, fontSize: 12 }}>{tipOff(e.time)}</span>
+      {enter && can.practice && (
+        <button type="button" style={link} onClick={() => { setGame({ date: e.date, opponent: opponentOf(e), us: '', them: '' }); document.getElementById('jv-score')?.focus() }}>Enter score</button>
+      )}
+    </div>
+  ))
+  const subhead: React.CSSProperties = { fontFamily: HDG, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: MUTED, margin: '14px 0 2px' }
 
   return (
     <div style={{ background: '#F5F0E8', minHeight: '100vh', padding: '16px 20px 32px', fontFamily: "'Instrument Sans', sans-serif", display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -202,12 +224,12 @@ export default function JvPage() {
           <form onSubmit={addGame} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
             <input type="date" required style={input} value={game.date} onChange={e => setGame({ ...game, date: e.target.value })} aria-label="Game date" />
             <input required style={{ ...input, flex: 1, minWidth: 140 }} placeholder="Opponent" value={game.opponent} onChange={e => setGame({ ...game, opponent: e.target.value })} />
-            <input required type="number" min={0} style={{ ...input, width: 80 }} placeholder="Us" value={game.us} onChange={e => setGame({ ...game, us: e.target.value })} />
+            <input id="jv-score" required type="number" min={0} style={{ ...input, width: 80 }} placeholder="Us" value={game.us} onChange={e => setGame({ ...game, us: e.target.value })} />
             <input required type="number" min={0} style={{ ...input, width: 80 }} placeholder="Them" value={game.them} onChange={e => setGame({ ...game, them: e.target.value })} />
             <button type="submit" style={button}>Add game</button>
           </form>
         )}
-        {!jv.games.length ? <p style={{ fontSize: 12, color: MUTED }}>No games entered yet.</p> : [...jv.games].reverse().map(g => (
+        {!jv.games.length ? <p style={{ fontSize: 12, color: MUTED }}>No scores entered yet.</p> : [...jv.games].reverse().map(g => (
           <div key={g.id} style={{ display: 'flex', gap: 12, alignItems: 'baseline', padding: '7px 0', borderBottom: `1px solid ${BORDER}`, fontSize: 13 }}>
             <span style={{ width: 60, fontWeight: 700 }}>{shortDay(g.game_date)}</span>
             <span style={{ flex: 1 }}>{g.opponent}</span>
@@ -217,6 +239,9 @@ export default function JvPage() {
             {can.practice && <button type="button" style={link} onClick={() => window.confirm(`Remove the ${g.opponent} game?`) && change(supabase.from('jv_games').delete().eq('id', g.id))}>Remove</button>}
           </div>
         ))}
+        {waiting.length > 0 && <><div style={subhead}>Needs a score</div>{schedule(waiting, true)}</>}
+        <div style={subhead}>Upcoming</div>
+        {upcoming.length ? schedule(upcoming, false) : <p style={{ fontSize: 12, color: MUTED }}>{calendar.isLoading ? 'Loading the schedule…' : calendar.error ? 'Could not load the calendar.' : 'No upcoming JV games on the calendar.'}</p>}
       </div>
     </div>
   )
