@@ -2,6 +2,7 @@ import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
 import { usePlayerDashboard } from '../hooks/usePlayerDashboard'
 import PlayerGames from '../components/PlayerGames'
+import { useGCalendar, type GCalEvent } from '../hooks/useGCalendar'
 import GameBreakdown, { TeamComparison } from '../components/GameBreakdown'
 import { useMemo, useState } from 'react'
 import { useGameReports, statsForGame, type GameEntry } from '../hooks/useGameReports'
@@ -31,6 +32,15 @@ function longDate(s: string) {
   if (!s) return ''
   const d = new Date(s + 'T12:00:00')
   return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+// Calendar titles read "Home Game vs Name (Varsity)" or "Away Game at Name (Varsity)"
+const opponentOf = (e: GCalEvent) => e.summary.replace(/\s*\([^)]*\)\s*$/, '').replace(/^.*?\b(?:vs\.?|at|@)\s+/i, '')
+const isAway = (e: GCalEvent) => /away/i.test(e.site) || /^away/i.test(e.summary)
+const tipOff = (time: string | null) => {
+  if (!time) return 'Time TBD'
+  const [h, m] = time.split(':').map(Number)
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
 }
 
 // ─── Hunt Kills SVG Bar Chart ─────────────────────────────────────────────────
@@ -266,6 +276,15 @@ function TeamGames() {
   const [selectedGame, setSelectedGame] = useState<GameEntry | null>(null)
 
   // ── All derived data (before early returns) ──────────────────────────────────
+  // Future games come from the team's Google Calendar; results come from Game Reports
+  const calendar = useGCalendar()
+  const today = new Date().toLocaleDateString('en-CA')
+  const played = new Set(games.map(g => g.date))
+  const upcoming = calendar.events
+    .filter(e => e.type === 'Game' && /varsity/i.test(e.team) && e.date >= today && !played.has(e.date))
+    .sort((a, b) => `${a.date}${a.time ?? ''}`.localeCompare(`${b.date}${b.time ?? ''}`))
+  const next = upcoming[0]
+  const calendarNote = calendar.isLoading ? 'Loading the schedule…' : calendar.error ? 'Could not load the calendar' : 'No upcoming Varsity games on the calendar'
   const seasonGames = games
   const seasonStats = allStats
   const wins   = seasonGames.filter(g => g.result === 'W').length
@@ -524,9 +543,34 @@ function TeamGames() {
 
           {/* Table */}
           {scheduleTab === 'upcoming' ? (
-            <div style={{ padding: '24px 14px', textAlign: 'center', borderTop: `1px solid ${C.border}` }}>
-              <span style={{ fontFamily: HDG_FONT, fontSize: 13, color: C.muted }}>No upcoming schedule loaded yet</span>
-            </div>
+            upcoming.length === 0 ? (
+              <div style={{ padding: '24px 14px', textAlign: 'center', borderTop: `1px solid ${C.border}` }}>
+                <span style={{ fontFamily: HDG_FONT, fontSize: 13, color: C.muted }}>{calendarNote}</span>
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto', borderTop: `1px solid ${C.border}` }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 440 }}>
+                  <thead>
+                    <tr>
+                      {['DATE', 'OPPONENT', 'TIP-OFF', 'SITE'].map(h => (
+                        <th key={h} style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.08em', color: C.muted, fontWeight: 400,
+                          padding: '6px 12px 6px 0', paddingLeft: h === 'DATE' ? 14 : 0, textAlign: 'left', borderBottom: `2px solid ${C.border}` }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {upcoming.map(e => (
+                      <tr key={e.id + e.date} style={{ borderBottom: `1px solid ${C.border}` }}>
+                        <td style={{ padding: '10px 12px 10px 14px', fontFamily: HDG_FONT, fontSize: 11, color: C.sub, whiteSpace: 'nowrap' }}>{shortDate(e.date)}</td>
+                        <td style={{ padding: '10px 12px 10px 0', fontSize: 12, color: C.text, fontWeight: 600 }}>{opponentOf(e)}</td>
+                        <td style={{ padding: '10px 12px 10px 0', fontFamily: NUM_FONT, fontWeight: 700, fontSize: 13, color: C.text, whiteSpace: 'nowrap' }}>{tipOff(e.time)}</td>
+                        <td style={{ padding: '10px 12px 10px 0', fontFamily: HDG_FONT, fontSize: 11, color: isAway(e) ? C.sub : C.brand }}>{isAway(e) ? 'AWAY' : 'HOME'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )
           ) : filteredRows.length === 0 ? (
             <div style={{ padding: '24px 14px', textAlign: 'center', borderTop: `1px solid ${C.border}` }}>
               <span style={{ fontFamily: HDG_FONT, fontSize: 13, color: C.muted }}>No games to display</span>
@@ -620,10 +664,10 @@ function TeamGames() {
           <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 5, padding: '12px 14px' }}>
             <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.muted, marginBottom: 6 }}>NEXT GAME</div>
             <div style={{ fontFamily: HDG_FONT, fontWeight: 700, fontSize: 18, color: C.text, marginBottom: 4 }}>
-              Schedule TBD
+              {next ? `${isAway(next) ? 'at' : 'vs'} ${opponentOf(next)}` : 'Schedule TBD'}
             </div>
-            <div style={{ fontSize: 11, color: C.muted, marginBottom: 6 }}>
-              Upcoming schedule not yet loaded
+            <div style={{ fontSize: 11, color: next ? C.sub : C.muted, marginBottom: 6 }}>
+              {next ? [longDate(next.date), tipOff(next.time), next.location].filter(Boolean).join(' · ') : calendarNote}
             </div>
             <div style={{ fontFamily: HDG_FONT, fontSize: 11, color: C.brand }}>Scout pending</div>
           </div>
