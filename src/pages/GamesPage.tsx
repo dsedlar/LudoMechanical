@@ -467,8 +467,8 @@ function TeamGames() {
             </button>
           </div>
 
-          {/* Right: 6 stat tiles */}
-          <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
+          {/* Right: two rows of stat tiles */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(76px, 1fr))', gap: '18px 20px', flex: '0 1 556px', minWidth: 0 }}>
             {[
               { label: 'PPS',        value: fmt2(lastPPS),               sub: 'Team' },
               { label: 'TS%',        value: pct(lastTS),                  sub: 'Team' },
@@ -476,8 +476,14 @@ function TeamGames() {
               { label: 'HUNT KILLS', value: String(lastKills),            sub: 'Goal 7' },
               { label: 'CASPER PTS', value: fmt1(lastCasper),             sub: 'Team' },
               { label: 'OFF REB',    value: String(lastOreb),             sub: 'Team' },
+              { label: 'EFG%',       value: lastGame.team.efgPct == null ? '—' : `${Math.round(lastGame.team.efgPct)}%`, sub: 'Goal 50%' },
+              { label: 'TURNOVERS',  value: String(lastGame.team.to ?? '—'), sub: 'Goal ≤ 15' },
+              { label: 'TO FORCED',  value: String(lastGame.def?.forcedTo ?? '—'), sub: 'Goal 17' },
+              { label: 'OPP EFG%',   value: lastGame.def ? `${Math.round(lastGame.def.oppEfg)}%` : '—', sub: 'Goal ≤ 42%' },
+              { label: 'DEF REB%',   value: lastGame.def ? `${Math.round(lastGame.def.drebPct)}%` : '—', sub: 'Goal 70%' },
+              { label: 'DEFLECTIONS', value: String(lastGame.def?.defl ?? '—'), sub: 'Goal 14' },
             ].map(tile => (
-              <div key={tile.label} style={{ textAlign: 'center', minWidth: 56 }}>
+              <div key={tile.label} style={{ textAlign: 'center', minWidth: 0 }}>
                 <div style={{ fontFamily: HDG_FONT, fontSize: 8, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.muted, marginBottom: 4 }}>{tile.label}</div>
                 <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 28, color: '#fff', lineHeight: 1 }}>{tile.value}</div>
                 <div style={{ fontSize: 10, color: C.sub, marginTop: 2 }}>{tile.sub}</div>
