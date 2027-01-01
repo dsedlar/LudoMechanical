@@ -1,4 +1,6 @@
 import { useGameReports } from '../hooks/useGameReports'
+import MyGroup from '../components/MyGroup'
+import { useMentors } from '../hooks/useMentors'
 import { useTeamPractice } from '../hooks/useTeamPractice'
 import { useLibrary } from '../hooks/useLibrary'
 import { nameKey } from '../lib/gradebook'
@@ -170,6 +172,16 @@ export default function ProgramDashboardPage() {
   const phase   = currentPhase()
   const week    = seasonWeek()
   const [tab, setTab] = useState<TabKey>('program')
+  // Mentors open on their own group; `picked` is '' until they choose otherwise
+  const mentors = useMentors()
+  const [picked, setPicked] = useState('')
+  const mine = mentors.some(m => m.coach_id === currentUser?.id)
+  const group = !isCoach ? 'all' : picked || (mine ? currentUser!.id : 'all')
+  const groupOptions: [string, string][] = !isCoach || !mentors.length ? []
+    : mine ? [[currentUser!.id, 'My Group'], ['all', 'Entire Team']]
+    : currentUser?.role === 'admin'
+      ? [['all', 'Entire Team'], ...[...new Map(mentors.map(m => [m.coach_id, m.coach_name]))].sort((a, b) => a[1].localeCompare(b[1]))]
+      : []
 
   const gameReports = useGameReports()
   const practice = useTeamPractice(currentUser?.teamId ?? '')
@@ -427,6 +439,26 @@ export default function ProgramDashboardPage() {
   )
 
   const noGames   = gameKpis.gameCount === 0
+
+  const switcher = groupOptions.length > 0 && (
+    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', padding: '6px 20px 10px' }}>
+      {groupOptions.map(([id, label]) => (
+        <button key={id} onClick={() => setPicked(id)} aria-pressed={group === id} style={{
+          padding: '6px 14px', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', fontFamily: HDG_FONT, textTransform: 'uppercase', cursor: 'pointer',
+          borderRadius: 2, background: group === id ? '#3C0019' : '#fff', color: group === id ? '#fff' : C.text, border: `1px solid ${group === id ? '#3C0019' : C.border}`,
+        }}>{label}</button>
+      ))}
+    </div>
+  )
+  if (group !== 'all') return (
+    <div style={{ minHeight: '100vh', background: C.cream, fontFamily: '"Instrument Sans", sans-serif' }}>
+      <h1 style={{ fontFamily: NUM_FONT, fontSize: 'clamp(36px, 5.5vw, 64px)', fontWeight: 900, color: C.brand, lineHeight: 0.95, textTransform: 'uppercase', margin: 0, padding: '16px 20px 4px' }}>
+        {group === currentUser?.id ? 'My Group' : `${mentors.find(m => m.coach_id === group)?.coach_name}'s Group`}
+      </h1>
+      {switcher}
+      <MyGroup teamId={currentUser?.teamId ?? ''} playerIds={mentors.filter(m => m.coach_id === group).map(m => m.player_id)} />
+    </div>
+  )
   const f1   = (n: number) => isNaN(n) || !n ? '—' : n.toFixed(1)
 
   const PHASES = [
@@ -473,6 +505,8 @@ export default function ProgramDashboardPage() {
           Measure the work. Relentless growth.
         </p>
       </div>
+
+      {switcher}
 
       {/* ── Phase tracker ───────────────────────────────────────────────── */}
       <div style={{ padding: '0 20px 10px', display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 3 }}>

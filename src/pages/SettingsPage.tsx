@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { useMentors } from '../hooks/useMentors'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -51,13 +52,13 @@ const NAV_SECTIONS = [
 
 // Titles are not stored with accounts, so they are matched to staff by last name
 const STAFF = [
-  { last: 'sedlar',    name: 'Coach Sedlar',    title: 'Head Coach',                              hailMary: '' },
-  { last: 'llewellyn', name: 'Coach Llewellyn', title: 'Associate Head Coach · Offense',          hailMary: '3 players' },
-  { last: 'landis',    name: 'Coach Landis',    title: 'Assistant Coach · Defensive Coordinator', hailMary: '3 players' },
-  { last: 'darnell',   name: 'Coach Darnell',   title: 'Director of Analytics',                   hailMary: '' },
-  { last: 'harris',    name: 'Coach Harris',    title: 'Player Development Coach',                hailMary: '3 players' },
-  { last: 'holleran',  name: 'Coach Holleran',  title: 'Strength & Conditioning',                 hailMary: '' },
-  { last: 'crockett',  name: 'Coach Crockett',  title: 'JV Head Coach',                           hailMary: '' },
+  { last: 'sedlar',    name: 'Coach Sedlar',    title: 'Head Coach' },
+  { last: 'llewellyn', name: 'Coach Llewellyn', title: 'Associate Head Coach · Offense' },
+  { last: 'landis',    name: 'Coach Landis',    title: 'Assistant Coach · Defensive Coordinator' },
+  { last: 'darnell',   name: 'Coach Darnell',   title: 'Director of Analytics' },
+  { last: 'harris',    name: 'Coach Harris',    title: 'Player Development Coach' },
+  { last: 'holleran',  name: 'Coach Holleran',  title: 'Strength & Conditioning' },
+  { last: 'crockett',  name: 'Coach Crockett',  title: 'JV Head Coach' },
 ]
 
 interface Account { id: string; email: string | null; display_name: string | null; role: string }
@@ -121,6 +122,7 @@ function StatusBadge({ on }: { on: boolean }) {
 
 export default function SettingsPage() {
   const [activeSection, setActiveSection] = useState('season')
+  const mentors = useMentors()
   const { currentUser } = useAuth()
   const isStaff = currentUser?.role === 'admin' || currentUser?.role === 'coach'
   const isAdmin = currentUser?.role === 'admin'
@@ -286,7 +288,7 @@ export default function SettingsPage() {
                         padding: '2px 7px', borderRadius: 2
                       }}>{s.role}</span>
                     </td>
-                    <td style={{ padding: '10px 8px', fontSize: 11, color: C.muted }}>{s.staff?.hailMary || '—'}</td>
+                    <td style={{ padding: '10px 8px', fontSize: 11, color: C.muted }}>{(n => (n ? `${n} player${n === 1 ? '' : 's'}` : '—'))(mentors.filter(m => m.coach_id === s.id).length)}</td>
                   </tr>
                 ))}
               </tbody>

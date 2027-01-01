@@ -6,6 +6,7 @@ import PlayerGames from '../components/PlayerGames'
 import { useTeamGrades, useMyGrades } from '../hooks/useTeamGrades'
 import { nameKey } from '../lib/gradebook'
 import { usePlayerRole } from '../components/usePlayerRole'
+import { useMentors } from '../hooks/useMentors'
 import PlayerStrength from '../components/PlayerStrength'
 import PlayerGrades from '../components/PlayerGrades'
 import PlayerShooting from '../components/PlayerShooting'
@@ -44,6 +45,7 @@ export default function PlayerDashboardPage() {
 
   const role = usePlayerRole(viewerIsStaff || ownPage ? player?.id ?? '' : '', ownPage)
   const [tab, setTab] = useState('Overview')
+  const mentors = useMentors()
   const [days, setDays] = useState(0)
 
   // Players may only open their own page
@@ -121,6 +123,13 @@ export default function PlayerDashboardPage() {
             </div>
           </div>
         </div>
+
+        {(viewerIsStaff || ownPage) && mentors.filter(m => m.player_id === player.id).map(m => (
+          <div key={m.coach_id} className="mb-4 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.2)' }}>
+            <div style={{ fontSize: 9, letterSpacing: '0.12em', textTransform: 'uppercase', opacity: 0.7 }}>Mentor</div>
+            <div style={{ ...heading, fontSize: 17 }}>{m.coach_name}</div>
+          </div>
+        ))}
 
         {attributes.length > 0 && (
           <div className="grid grid-cols-2 gap-x-3 gap-y-4 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.2)' }}>
