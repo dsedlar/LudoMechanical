@@ -2,6 +2,7 @@ import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
 import { usePlayerDashboard } from '../hooks/usePlayerDashboard'
 import PlayerGames from '../components/PlayerGames'
+import GameBreakdown, { TeamComparison } from '../components/GameBreakdown'
 import { useMemo, useState } from 'react'
 import { useGameReports, statsForGame, type GameEntry } from '../hooks/useGameReports'
 import { GAME_REPORTS_URL } from '../lib/gameReports'
@@ -165,6 +166,8 @@ function GameDetailModal({ game, stats, players, onClose }: {
               ))}
             </div>
           </div>
+
+          <TeamComparison game={game} />
 
           {/* Player Box Score */}
           <div className="rounded overflow-hidden" style={{ background: C.card, border: `1px solid ${C.border}` }}>
@@ -483,6 +486,8 @@ function TeamGames() {
           </div>
         </div>
       )}
+
+      <GameBreakdown games={seasonGames} allStats={seasonStats} reportPlayers={players} />
 
       {/* ── SECTION 3: Two-column ─────────────────────────────────────────────── */}
       <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', marginBottom: 14 }}>

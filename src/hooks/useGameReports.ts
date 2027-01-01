@@ -9,12 +9,16 @@ export interface TeamLine {
   pts: number; fga: number; fta: number; defl: number
   reb: number; ast: number; to: number
   possessions: number
+  toPct?: number | null; orebPct?: number | null; drebPct?: number | null; ftRate?: number | null
+  ptsInPaint?: number | null; transitionPts?: number | null; secondChancePts?: number | null
 }
 
 export interface GameEntry {
   id: string; date: string; opponent: string; result: 'W' | 'L'
   teamScore: number; oppScore: number; gameType: string; season: string
   team: TeamLine; kills: number | null
+  /** The opponent's line. Missing on copies saved before it was added. */
+  opp?: TeamLine | null
   /** Defensive factors; percentages are 0-100. Missing on copies saved before they were added. */
   def?: { oppEfg: number; forcedTo: number; drebPct: number; defl: number } | null
 }
@@ -29,6 +33,7 @@ function build(rows: any[], roster: Map<string, string>) {
     teamScore: g.us_score, oppScore: g.opp_score,
     gameType: g.is_conference ? 'BRAC Conference' : 'Non-Conference', season: g.season,
     team: g.data.team.us,
+    opp: g.data.team.them ?? null,
     def: g.data.team.them
       ? { oppEfg: g.data.team.them.efgPct, forcedTo: g.data.team.them.to, drebPct: g.data.team.us.drebPct, defl: g.data.team.us.defl }
       : null,
