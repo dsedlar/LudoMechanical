@@ -9,8 +9,13 @@ const cell: React.CSSProperties = { fontSize: 13, color: '#111827', padding: '8p
 
 export const rateColor = (pct: number) => (pct >= 80 ? '#16A34A' : pct >= 60 ? '#EAB308' : '#DC2626')
 
-/** Each JV player's lifting and attendance. `since` limits it to recent days. */
-export default function JvPlayers({ players, lifts, sessions, since = '' }: { players: RosterPlayer[]; lifts: LiftRow[]; sessions: JvSession[]; since?: string }) {
+// Above 75 to start, above 70 to play, as on Eligibility Watch
+const status = (v: number) => (v >= 75 ? { label: 'CAN START', color: '#16A34A', text: '#fff' }
+  : v >= 70 ? { label: 'PLAY ONLY', color: '#EAB308', text: '#111827' }
+  : { label: 'CAN’T PLAY', color: '#DC2626', text: '#fff' })
+
+/** Each JV player's grades, lifting and attendance. `since` limits it to recent days. */
+export default function JvPlayers({ players, grades, lifts, sessions, since = '' }: { players: RosterPlayer[]; grades: Map<string, number>; lifts: LiftRow[]; sessions: JvSession[]; since?: string }) {
   const navigate = useNavigate()
   const today = new Date().toISOString().slice(0, 10)
   const season = teamCompletion(lifts)
@@ -31,22 +36,29 @@ export default function JvPlayers({ players, lifts, sessions, since = '' }: { pl
         <thead>
           <tr>
             <th style={{ ...head, textAlign: 'left', paddingLeft: 0 }}>PLAYER</th>
+            <th style={head}>GPA</th><th style={head}>STATUS</th>
             <th style={head}>{since ? 'LIFTS · PAST WEEK' : 'LIFT COMPLETION'}</th>
             <th style={head}>LAST 4 WEEKS</th><th style={head}>DAYS LIFTED</th>
             <th style={head}>PRACTICES ATTENDED</th><th style={head}>LIFT SESSIONS ATTENDED</th>
           </tr>
         </thead>
         <tbody>
-          {[...players].sort((a, b) => a.name.localeCompare(b.name)).map(p => (
+          {[...players].sort((a, b) => a.name.localeCompare(b.name)).map(p => {
+            const grade = grades.get(p.id)
+            const s = grade == null ? null : status(grade)
+            return (
             <tr key={p.id} onClick={() => navigate(`/player/${p.id}`)} style={{ cursor: 'pointer' }}>
               <td style={{ ...cell, textAlign: 'left', paddingLeft: 0, fontWeight: 700 }}>{p.name}</td>
+              <td style={{ ...cell, fontFamily: NUM, fontSize: 18, fontWeight: 900, color: grade == null ? '#9CA3AF' : grade >= 90 ? '#16A34A' : grade >= 85 ? '#EAB308' : '#DC2626' }}>{grade?.toFixed(2) ?? '—'}</td>
+              <td style={cell}>{s ? <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: 3, background: s.color, color: s.text, fontFamily: HDG, fontSize: 10, fontWeight: 700, letterSpacing: '0.04em' }}>{s.label}</span> : '—'}</td>
               <td style={cell}>{rate(completed.rateFor(p.id))}</td>
               <td style={cell}>{rate(recent.rateFor(p.id))}</td>
               <td style={cell}>{lifts.filter(l => l.player_id === p.id && l.date >= (since || daysBefore(today, 365))).length || '—'}</td>
               <td style={cell}>{attended(p.id, 'practice')}</td>
               <td style={cell}>{attended(p.id, 'lift')}</td>
             </tr>
-          ))}
+            )
+          })}
         </tbody>
       </table>
     </div>

@@ -173,7 +173,7 @@ export default function JvPage() {
 
       <div style={card}>
         <div style={title}>Players</div>
-        <JvPlayers players={players} lifts={strength.lifts} sessions={jv.sessions} />
+        <JvPlayers players={players} grades={jv.grades} lifts={strength.lifts} sessions={jv.sessions} />
       </div>
 
       <div style={card}>

@@ -793,7 +793,7 @@ export default function ProgramDashboardPage() {
               <h2 style={{ fontFamily: HDG_FONT, fontSize: 15, fontWeight: 700, color: C.brand, letterSpacing: '0.05em', textTransform: 'uppercase', margin: 0 }}>JV PLAYERS</h2>
               <button type="button" onClick={() => navigate('/jv')} style={{ fontFamily: HDG_FONT, fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.brand, background: 'none', border: 'none', cursor: 'pointer' }}>Open JV page ›</button>
             </div>
-            <JvPlayers players={strength.players.filter(p => jv.jvIds.has(p.id))} lifts={strength.lifts} sessions={jv.sessions} since={since} />
+            <JvPlayers players={strength.players.filter(p => jv.jvIds.has(p.id))} grades={jv.grades} lifts={strength.lifts} sessions={jv.sessions} since={since} />
           </div>
         </div>
       )}
