@@ -1,7 +1,7 @@
 import HexShotChart from '../components/ludolytics/HexShotChart'
 import { ZONE_BENCHMARK, type PlayerZone } from '../lib/ludolytics/court'
 import type { SeasonResult, Shot } from '../lib/ludolytics/seasonData'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
@@ -10,6 +10,8 @@ import { useTeamPractice, PRACTICE_LEVEL_INFO } from '../hooks/useTeamPractice'
 import AddPracticeSessionModal from '../components/AddPracticeSessionModal'
 import CoachStats from '../components/CoachStats'
 import Shootarounds from '../components/Shootarounds'
+import { useGCalendar } from '../hooks/useGCalendar'
+import { supabase } from '../lib/supabase'
 import type { PracticeSession, PracticeStat, Player } from '../types'
 import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis,
@@ -724,6 +726,15 @@ export default function PracticeStatsPage() {
   const { sessions, season, input, players, isLoading, error, reload } = useTeamPractice(teamId)
   const isCoach = currentUser?.role === 'admin' || currentUser?.role === 'coach'
   const navigate = useNavigate()
+  // Each day's RED / YELLOW / GREEN comes from the team calendar
+  const calendar = useGCalendar()
+  const [shootarounds, setShootarounds] = useState<string[]>([])
+  useEffect(() => {
+    const now = new Date()
+    const start = `${now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1}-07-01`
+    supabase.from('practices').select('practice_date').eq('session_type', 'shootaround').gte('practice_date', start)
+      .then(({ data }) => setShootarounds((data ?? []).map(r => r.practice_date as string)))
+  }, [])
   // Each drill card opens that drill's own page
   const openDrill = (key: string) => ({
     role: 'link', tabIndex: 0,
@@ -744,11 +755,13 @@ export default function PracticeStatsPage() {
   const activeSeason = allSeasons[0] ?? ''
 
   // Filter to current season's practices (unconditional — returns empty array while loading)
+  const dayColors = new Map(calendar.events.filter(e => e.type === 'RPE Day').map(e => [e.date,
+    /yellow/i.test(e.summary) ? 'Some Contact' : /green/i.test(e.summary) ? 'Non-Contact' : /red/i.test(e.summary) ? 'Full Contact' : null]))
   const practiceSessions = sessions.filter(s => {
     const season = s.rawStats[0]?.season ?? ''
     if (season !== activeSeason) return false
     return ['Full Contact', 'Some Contact', 'Non-Contact'].includes(s.practiceType)
-  })
+  }).map(s => ({ ...s, practiceType: (dayColors.get(s.date.slice(0, 10)) ?? s.practiceType) as typeof s.practiceType }))
 
   // Most recent first; for calendar we want chronological
   const chronoPractices = [...practiceSessions].sort((a, b) => a.date.localeCompare(b.date))
@@ -990,11 +1003,16 @@ export default function PracticeStatsPage() {
     red:    chronoPractices.filter(s => s.practiceType === 'Full Contact').length,
     yellow: chronoPractices.filter(s => s.practiceType === 'Some Contact').length,
     green:  chronoPractices.filter(s => s.practiceType === 'Non-Contact').length,
-    dark:   chronoPractices.filter(s => !['Full Contact','Some Contact','Non-Contact'].includes(s.practiceType)).length,
+    dark:   shootarounds.length,
   }
+  // The season bar shows practices and shootarounds in date order; stats above stay practice-only
+  const calendarBar = [
+    ...chronoPractices.map(s => ({ date: s.date.slice(0, 10), color: typeColor(s.practiceType), name: s.sessionName })),
+    ...shootarounds.map(date => ({ date, color: typeColor('Shootaround'), name: 'Shootaround' })),
+  ].sort((a, b) => a.date.localeCompare(b.date))
 
-  const firstDate = chronoPractices[0]?.date
-  const sinceLabel = firstDate ? new Date(firstDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'
+  const firstDate = calendarBar[0]?.date
+  const sinceLabel = firstDate ? new Date(firstDate + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'
 
   const ppsLabel = ppsAvg >= 1.2 ? 'Above avg' : ppsAvg >= 1.0 ? 'Average range' : ppsAvg > 0 ? 'Below avg' : '—'
 
@@ -1171,13 +1189,13 @@ export default function PracticeStatsPage() {
                     Season Calendar · Since {sinceLabel}
                   </span>
                   <span style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 16, color: C.brand }}>
-                    {count} practices so far
+                    {count} practices{shootarounds.length > 0 && ` · ${shootarounds.length} shootarounds`} so far
                   </span>
                 </div>
                 {/* Color bar */}
                 <div style={{ display: 'flex', height: 10, borderRadius: 3, overflow: 'hidden', gap: 1 }}>
-                  {chronoPractices.map((s, i) => (
-                    <div key={i} style={{ flex: 1, background: typeColor(s.practiceType) }} title={s.sessionName} />
+                  {calendarBar.map((s, i) => (
+                    <div key={i} style={{ flex: 1, background: s.color }} title={`${s.date} · ${s.name}`} />
                   ))}
                 </div>
                 {/* Legend */}
@@ -1186,7 +1204,7 @@ export default function PracticeStatsPage() {
                     { color: '#DC2626', label: 'High intensity', n: calendarCounts.red,    tag: 'RED' },
                     { color: '#D97706', label: 'Moderate',       n: calendarCounts.yellow, tag: 'YELLOW' },
                     { color: '#16A34A', label: 'Off days',       n: calendarCounts.green,  tag: 'GREEN' },
-                    { color: '#374151', label: 'Game days',      n: calendarCounts.dark,   tag: 'SHOOTAROUND' },
+                    { color: '#374151', label: 'Game prep',      n: calendarCounts.dark,   tag: 'SHOOTAROUND' },
                   ].map(({ color, label, n, tag }) => n > 0 ? (
                     <div key={tag} style={{ display: 'flex', alignItems: 'flex-start', gap: 5 }}>
                       <div style={{ width: 10, height: 10, background: color, borderRadius: 2, marginTop: 1, flexShrink: 0 }} />
