@@ -2,6 +2,7 @@ import HexShotChart from '../components/ludolytics/HexShotChart'
 import { ZONE_BENCHMARK, type PlayerZone } from '../lib/ludolytics/court'
 import type { SeasonResult, Shot } from '../lib/ludolytics/seasonData'
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { isStaff } from '../types'
 import { useLibrary } from '../hooks/useLibrary'
@@ -722,6 +723,13 @@ export default function PracticeStatsPage() {
 
   const { sessions, season, input, players, isLoading, error, reload } = useTeamPractice(teamId)
   const isCoach = currentUser?.role === 'admin' || currentUser?.role === 'coach'
+  const navigate = useNavigate()
+  // Each drill card opens that drill's own page
+  const openDrill = (key: string) => ({
+    role: 'link', tabIndex: 0,
+    onClick: () => navigate(`/practice/drill/${key}`),
+    onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter') navigate(`/practice/drill/${key}`) },
+  })
   const [selected, setSelected]       = useState<PracticeSession | null>(null)
   const [selectedPlayer, setSelectedPlayer] = useState<string | null>(null)
   const [showAdd, setShowAdd]         = useState(false)
@@ -1289,8 +1297,8 @@ export default function PracticeStatsPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
 
                   {/* Transition Shooting — t3fgm/t3fga fields */}
-                  <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
-                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Transition Shooting</div>
+                  <div {...openDrill('transition')} style={{ cursor: 'pointer',  background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
+                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Transition Shooting <span style={{ color: C.brand }}>›</span></div>
                     {t3Rows.length > 0 ? (
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
                         <DrillStat label="3FGM" value={String(t3SumMakes)}  trend="same" />
@@ -1304,8 +1312,8 @@ export default function PracticeStatsPage() {
                   </div>
 
                   {/* Thespian threes; attempts vary, so no fixed target */}
-                  <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
-                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Thespian</div>
+                  <div {...openDrill('thespian')} style={{ cursor: 'pointer',  background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
+                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Thespian <span style={{ color: C.brand }}>›</span></div>
                     {thesRows.length > 0 ? (
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
                         <DrillStat label="3FGM" value={String(thesSumMakes)} trend="same" />
@@ -1334,8 +1342,8 @@ export default function PracticeStatsPage() {
                   </div>
 
                   {/* Baylor — bay field, target 75 */}
-                  <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
-                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Baylor</div>
+                  <div {...openDrill('baylor')} style={{ cursor: 'pointer',  background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
+                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Baylor <span style={{ color: C.brand }}>›</span></div>
                     {bayRows.length > 0 ? (
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
                         <DrillStat label="Avg Makes" value={fmt(bayAvg, 1)}          trend={bayTrend}  good={bayAvg >= 75} />
@@ -1349,8 +1357,8 @@ export default function PracticeStatsPage() {
                   </div>
 
                   {/* 90-Second — ninetyS field, target 20 */}
-                  <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
-                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>90-Second Drill</div>
+                  <div {...openDrill('ninetys')} style={{ cursor: 'pointer',  background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
+                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>90-Second Drill <span style={{ color: C.brand }}>›</span></div>
                     {ninetyRows.length > 0 ? (
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
                         <DrillStat label="Avg Makes" value={fmt(nsAvg, 1)}           trend={nsTrend}   good={nsAvg >= 20} />
@@ -1364,8 +1372,8 @@ export default function PracticeStatsPage() {
                   </div>
 
                   {/* Free throw drill — nftm field, target 20 */}
-                  <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
-                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Free Throw Drill</div>
+                  <div {...openDrill('ft')} style={{ cursor: 'pointer',  background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
+                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Free Throw Drill <span style={{ color: C.brand }}>›</span></div>
                     {nftmRows.length > 0 ? (
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
                         <DrillStat label="Avg Makes" value={fmt(nftmAvg, 1)}         trend={nftmTrend} good={nftmAvg >= 16} />

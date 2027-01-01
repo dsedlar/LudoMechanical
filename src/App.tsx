@@ -7,6 +7,7 @@ import PlayerDashboardPage from './pages/PlayerDashboardPage'
 import GamesPage from './pages/GamesPage'
 import SettingsPage from './pages/SettingsPage'
 import PracticeStatsPage from './pages/PracticeStatsPage'
+import DrillPage from './pages/DrillPage'
 import ShootingStatsPage from './pages/ShootingStatsPage'
 import StrengthPage from './pages/StrengthPage'
 import PlayerStrengthPage from './pages/PlayerStrengthPage'
@@ -45,6 +46,7 @@ function Router() {
         <Route path="/roster"    element={<RosterPage />} />
         <Route path="/games"     element={<GamesPage />} />
         <Route path="/practice"  element={<PracticeStatsPage />} />
+        <Route path="/practice/drill/:key" element={<DrillPage />} />
         <Route path="/grades"    element={<GradesPage />} />
         <Route path="/arc-club"  element={<ArcClubPage />} />
         <Route path="/recruiting" element={<RecruitingPortalPage />} />
