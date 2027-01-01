@@ -7,6 +7,7 @@ import { isStaff } from '../types'
 import { useLibrary } from '../hooks/useLibrary'
 import { useTeamPractice, PRACTICE_LEVEL_INFO } from '../hooks/useTeamPractice'
 import AddPracticeSessionModal from '../components/AddPracticeSessionModal'
+import CoachStats from '../components/CoachStats'
 import type { PracticeSession, PracticeStat, Player } from '../types'
 import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis,
@@ -718,7 +719,8 @@ export default function PracticeStatsPage() {
   const teamId  = currentUser?.teamId ?? TEAM_ID
   const canEdit = currentUser ? isStaff(currentUser.role) : false
 
-  const { sessions, season, players, isLoading, error, reload } = useTeamPractice(teamId)
+  const { sessions, season, input, players, isLoading, error, reload } = useTeamPractice(teamId)
+  const isCoach = currentUser?.role === 'admin' || currentUser?.role === 'coach'
   const [selected, setSelected]       = useState<PracticeSession | null>(null)
   const [selectedPlayer, setSelectedPlayer] = useState<string | null>(null)
   const [showAdd, setShowAdd]         = useState(false)
@@ -1384,6 +1386,7 @@ export default function PracticeStatsPage() {
               <TeamShotChart shots={season?.shots ?? []} />
               <PracticePlanToday />
               {season && <ShootingBreakdown season={season} />}
+              {isCoach && season && input && <CoachStats input={input} teams={season.teams} />}
             </div>
           </div>
 

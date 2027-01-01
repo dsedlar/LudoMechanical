@@ -5,7 +5,7 @@ import type { SeasonInput } from './seasonData'
 const PAGE_SIZE = 1000
 
 // Supabase caps a read at 1000 rows, so page through every table.
-async function selectAll<T>(table: string, columns: string): Promise<T[]> {
+export async function selectAll<T>(table: string, columns: string): Promise<T[]> {
   const out: T[] = []
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await supabase
