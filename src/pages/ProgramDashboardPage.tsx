@@ -172,13 +172,13 @@ export default function ProgramDashboardPage() {
   const phase   = currentPhase()
   const week    = seasonWeek()
   const [tab, setTab] = useState<TabKey>('program')
-  // Mentors open on their own group; `picked` is '' until they choose otherwise
+  // Everyone opens on the entire team; mentors can switch to their own group
   const mentors = useMentors()
   const [picked, setPicked] = useState('')
   const mine = mentors.some(m => m.coach_id === currentUser?.id)
-  const group = !isCoach ? 'all' : picked || (mine ? currentUser!.id : 'all')
+  const group = !isCoach ? 'all' : picked || 'all'
   const groupOptions: [string, string][] = !isCoach || !mentors.length ? []
-    : mine ? [[currentUser!.id, 'My Group'], ['all', 'Entire Team']]
+    : mine ? [['all', 'Entire Team'], [currentUser!.id, 'My Group']]
     : currentUser?.role === 'admin'
       ? [['all', 'Entire Team'], ...[...new Map(mentors.map(m => [m.coach_id, m.coach_name]))].sort((a, b) => a[1].localeCompare(b[1]))]
       : []
