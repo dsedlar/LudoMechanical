@@ -8,6 +8,7 @@ import { useLibrary } from '../hooks/useLibrary'
 import { useTeamPractice, PRACTICE_LEVEL_INFO } from '../hooks/useTeamPractice'
 import AddPracticeSessionModal from '../components/AddPracticeSessionModal'
 import CoachStats from '../components/CoachStats'
+import Shootarounds from '../components/Shootarounds'
 import type { PracticeSession, PracticeStat, Player } from '../types'
 import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis,
@@ -1388,6 +1389,10 @@ export default function PracticeStatsPage() {
               {season && <ShootingBreakdown season={season} />}
               {isCoach && season && input && <CoachStats input={input} teams={season.teams} />}
             </div>
+          </div>
+
+          <div style={{ ...CARD, padding: '14px 16px' }}>
+            <Shootarounds />
           </div>
 
           {/* ── Season Player Stats Table ── */}

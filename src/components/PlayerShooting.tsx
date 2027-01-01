@@ -8,6 +8,7 @@ import { C, HDG, card, title, small } from './PlayerOverview'
 import { Tile, Table, tiles, pill } from './PlayerStrength'
 import TrendChart from './TrendChart'
 import LogShootingModal from './LogShootingModal'
+import Shootarounds from './Shootarounds'
 
 interface Week { week_start: string; attempts: number; makes: number; minutes: number; workouts: number; days: number; fg2: number | null; fg3: number | null; streak: number }
 interface Cam { workout_date: string; drill: string | null; makes: number; attempts: number }
@@ -187,6 +188,10 @@ export default function PlayerShooting({ player, teamId, canLog }: { player: Pla
             })} />
           </div>
         )}
+      </div>
+
+      <div style={card}>
+        <Shootarounds playerId={player.id} />
       </div>
 
       {hc.length > 0 && (

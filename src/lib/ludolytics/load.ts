@@ -17,8 +17,9 @@ export async function selectAll<T>(table: string, columns: string): Promise<T[]>
   }
 }
 
-/** Mirrors getSeasonData() in ludolytics_practice_stats: shootarounds are excluded. */
-export async function getSeasonData(): Promise<SeasonInput> {
+/** Mirrors getSeasonData() in ludolytics_practice_stats: shootarounds are excluded,
+ *  unless they are what is asked for. The two are never mixed. */
+export async function getSeasonData(kind: 'practice' | 'shootaround' = 'practice'): Promise<SeasonInput> {
   type Practice = SeasonInput['practices'][number] & { session_type?: string }
   type Roster = Omit<SeasonInput['roster'][number], 'name' | 'jersey'> & { jersey: string | null; players: { name: string } | null }
   const [practices, roster, squads, events, drills] = await Promise.all([
@@ -28,10 +29,11 @@ export async function getSeasonData(): Promise<SeasonInput> {
     selectAll<EventRow>('events', 'id, practice_id, squad_id, player_id, segment, type, made, shot_x, shot_y'),
     selectAll<SeasonInput['drills'][number]>('drill_results', 'id, practice_id, player_id, drill, makes, attempts'),
   ])
-  const shootIds = new Set(practices.filter(p => p.session_type === 'shootaround').map(p => p.id))
-  const keep = <T extends { practice_id: string }>(rows: T[]) => rows.filter(r => !shootIds.has(r.practice_id))
+  const wanted = practices.filter(p => (p.session_type === 'shootaround') === (kind === 'shootaround'))
+  const ids = new Set(wanted.map(p => p.id))
+  const keep = <T extends { practice_id: string }>(rows: T[]) => rows.filter(r => ids.has(r.practice_id))
   return {
-    practices: practices.filter(p => !shootIds.has(p.id)).sort((a, b) => a.practice_date.localeCompare(b.practice_date)),
+    practices: wanted.sort((a, b) => a.practice_date.localeCompare(b.practice_date)),
     roster: keep(roster).map(r => ({
       practice_id: r.practice_id, player_id: r.player_id, squad_id: r.squad_id, present: r.present,
       name: r.players?.name ?? '—', jersey: r.jersey ?? '',
