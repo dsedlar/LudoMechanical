@@ -81,6 +81,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function signOut() {
     await supabase.auth.signOut()
+    // The next person to sign in on this device starts on their own landing page
+    window.history.replaceState(null, '', '/')
     setCurrentUser(null)
   }
 

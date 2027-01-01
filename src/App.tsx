@@ -23,6 +23,9 @@ import GradesPage from './pages/GradesPage'
 import ArcClubPage from './pages/ArcClubPage'
 import RecruitingPortalPage from './pages/RecruitingPortalPage'
 
+// Coaches whose day starts on the JV page (profile ids): Jace Crockett
+const STARTS_ON_JV = ['8bf26469-98fd-4d05-8bf8-2594e2f9938c']
+
 function Router() {
   const { currentUser, isLoading } = useAuth()
 
@@ -31,7 +34,9 @@ function Router() {
   if (!currentUser) return <LoginPage />
 
   const role = currentUser.role
-  const defaultRoute = role === 'admin' || role === 'coach' || role === 'manager'
+  const defaultRoute = STARTS_ON_JV.includes(currentUser.id)
+    ? '/jv'
+    : role === 'admin' || role === 'coach' || role === 'manager'
     ? '/coach'
     : role === 'player' || role === 'alumni'
     ? '/dashboard'
