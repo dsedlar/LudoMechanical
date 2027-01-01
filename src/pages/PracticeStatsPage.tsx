@@ -549,10 +549,13 @@ export function PlayerPracticeDetail({ playerId, players, practiceSessions, onCl
           const nftmAvgP = nftmN > 0 ? playerSessions.filter(({stat:s})=>(s.nftm??0)>0).reduce((a,{stat:s})=>a+(s.nftm??0),0)/nftmN : -1
           const t3FGM = playerSessions.reduce((a,{stat:s})=>a+(s.t3fgm??0),0)
           const t3FGA = playerSessions.reduce((a,{stat:s})=>a+(s.t3fga??0),0)
+          const thesM = playerSessions.reduce((a,{stat:s})=>a+(s.thesm??0),0)
+          const thesA = playerSessions.reduce((a,{stat:s})=>a+(s.thesa??0),0)
           const tiles = [
             { label: 'Baylor Avg',   value: bayAvgP  >= 0 ? fmt(bayAvgP,  1) : '—', sub: bayAvgP  >= 0 ? `${pct(bayAvgP/75)} of 75` : '' },
             { label: '90-Sec Avg',   value: nsAvgP   >= 0 ? fmt(nsAvgP,   1) : '—', sub: nsAvgP   >= 0 ? `${pct(nsAvgP/20)} of 20`  : '' },
-            { label: 'Thespian Avg', value: nftmAvgP >= 0 ? fmt(nftmAvgP, 1) : '—', sub: nftmAvgP >= 0 ? `${pct(nftmAvgP/20)} of 20` : '' },
+            { label: 'FT Drill Avg', value: nftmAvgP >= 0 ? fmt(nftmAvgP, 1) : '—', sub: nftmAvgP >= 0 ? `${pct(nftmAvgP/20)} of 20` : '' },
+            { label: 'Thespian 3s', value: thesA > 0 ? `${thesM}/${thesA}` : '—', sub: thesA > 0 ? pct(thesM/thesA) : '' },
             { label: 'Transition 3s', value: t3N > 0 ? `${t3FGM}/${t3FGA}` : '—', sub: t3FGA > 0 ? pct(t3FGM/t3FGA) : '' },
             { label: 'Charges',      value: String(totals.charges), sub: '' },
             { label: 'STL Total',    value: String(totals.stl), sub: '' },
@@ -578,9 +581,9 @@ export function PlayerPracticeDetail({ playerId, players, practiceSessions, onCl
             date: sess.date.slice(5),   // MM-DD
             Bay:    (s.bay     ?? 0) > 0 ? (s.bay     ?? 0) : null,
             '90s':  (s.ninetyS ?? 0) > 0 ? (s.ninetyS ?? 0) : null,
-            Thes:   (s.nftm    ?? 0) > 0 ? (s.nftm    ?? 0) : null,
+            FT:     (s.nftm    ?? 0) > 0 ? (s.nftm    ?? 0) : null,
           }))
-          const hasAny = chartData.some(d => d.Bay != null || d['90s'] != null || d.Thes != null)
+          const hasAny = chartData.some(d => d.Bay != null || d['90s'] != null || d.FT != null)
           if (!hasAny) return null
           return (
             <div style={{ padding: '12px 16px 4px', borderBottom: `1px solid ${C.border}` }}>
@@ -601,7 +604,7 @@ export function PlayerPracticeDetail({ playerId, players, practiceSessions, onCl
                   <ReferenceLine y={20} stroke="#2563EB" strokeDasharray="4 2" strokeOpacity={0.3} label={{ value: '20', position: 'right', fontSize: 8, fill: '#2563EB' }} />
                   <Line type="monotone" dataKey="Bay"  stroke="#B20000" strokeWidth={2} dot={{ r: 3 }} connectNulls activeDot={{ r: 5 }} />
                   <Line type="monotone" dataKey="90s"  stroke="#2563EB" strokeWidth={2} dot={{ r: 3 }} connectNulls activeDot={{ r: 5 }} />
-                  <Line type="monotone" dataKey="Thes" stroke="#16A34A" strokeWidth={2} dot={{ r: 3 }} connectNulls activeDot={{ r: 5 }} />
+                  <Line type="monotone" dataKey="FT" stroke="#16A34A" strokeWidth={2} dot={{ r: 3 }} connectNulls activeDot={{ r: 5 }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -619,7 +622,7 @@ export function PlayerPracticeDetail({ playerId, players, practiceSessions, onCl
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 1060 }}>
                 <thead>
                   <tr style={{ background: C.phaseBg, borderBottom: `1px solid ${C.border}` }}>
-                    {['DATE','SESSION','TYPE','W-L','PTS','REB','AST','STL','TO','FG','FT','3PT','BAY','90S','THES','T3','PER','EFT'].map(h => (
+                    {['DATE','SESSION','TYPE','W-L','PTS','REB','AST','STL','TO','FG','FT','3PT','BAY','90S','FT DRILL','THES','T3','PER','EFT'].map(h => (
                       <th key={h} style={{
                         fontSize: 9, fontFamily: HDG_FONT, letterSpacing: '0.08em', color: C.muted,
                         textTransform: 'uppercase', padding: '8px 10px', textAlign: h === 'DATE' || h === 'SESSION' || h === 'TYPE' ? 'left' : 'center',
@@ -680,6 +683,9 @@ export function PlayerPracticeDetail({ playerId, players, practiceSessions, onCl
                         </td>
                         <td style={{ ...tdS, color: (s.nftm ?? 0) > 0 ? C.text : C.muted }}>
                           {(s.nftm ?? 0) > 0 ? s.nftm : '—'}
+                        </td>
+                        <td style={{ ...tdS, fontSize: 11 }}>
+                          {(s.thesa ?? 0) > 0 ? <>{s.thesm}/{s.thesa}<br/><span style={{ color: C.muted, fontSize: 10 }}>{pct((s.thesm??0)/(s.thesa??1))}</span></> : '—'}
                         </td>
                         <td style={{ ...tdS, fontSize: 11 }}>
                           {(s.t3fga ?? 0) > 0 ? <>{s.t3fgm}/{s.t3fga}<br/><span style={{ color: C.muted, fontSize: 10 }}>{pct((s.t3fgm??0)/(s.t3fga??1))}</span></> : '—'}
@@ -782,15 +788,17 @@ export default function PracticeStatsPage() {
 
   // ── Four Factors (Offensive — from practice scrimmage data) ──────────────
   const offEfg     = efgSeason
-  const offTovPct  = (sumFGA + 0.44 * sumFTA + sumTO) > 0
-    ? sumTO / (sumFGA + 0.44 * sumFTA + sumTO) : 0
+  const liveTO     = allStats.reduce((a, s) => a + (s.toLive ?? s.to ?? 0), 0)
+  const l5LiveTO   = l5Stats.reduce((a, s) => a + (s.toLive ?? s.to ?? 0), 0)
+  const offTovPct  = (sumFGA + 0.44 * sumFTA + liveTO) > 0
+    ? liveTO / (sumFGA + 0.44 * sumFTA + liveTO) : 0
   const offOrebPct = (sumOreb + sumDreb) > 0 ? sumOreb / (sumOreb + sumDreb) : 0
   const offFtRate  = sumFGA > 0 ? sumFTA / sumFGA : 0
 
   const l5Oreb     = l5Stats.reduce((a, s) => a + (s.oreb ?? 0), 0)
   const l5Dreb     = l5Stats.reduce((a, s) => a + (s.dreb ?? 0), 0)
-  const l5TovPct   = (l5FGA + 0.44 * l5FTA + l5TO) > 0
-    ? l5TO / (l5FGA + 0.44 * l5FTA + l5TO) : 0
+  const l5TovPct   = (l5FGA + 0.44 * l5FTA + l5LiveTO) > 0
+    ? l5LiveTO / (l5FGA + 0.44 * l5FTA + l5LiveTO) : 0
   const l5OrebPct  = (l5Oreb + l5Dreb) > 0 ? l5Oreb / (l5Oreb + l5Dreb) : 0
   const l5FtRate   = l5FGA > 0 ? l5FTA / l5FGA : 0
 
@@ -823,6 +831,11 @@ export default function PracticeStatsPage() {
   const t3AvgMakes = t3Rows.length > 0 ? t3SumMakes / t3Rows.length : 0
   const t3AvgAtt   = t3Rows.length > 0 ? t3SumAtt   / t3Rows.length : 0
   const t3Pct      = t3SumAtt > 0 ? t3SumMakes / t3SumAtt : 0
+  const thesRows     = allStats.filter(s => (s.thesa ?? 0) > 0)
+  const thesSumMakes = thesRows.reduce((a, r) => a + (r.thesm ?? 0), 0)
+  const thesSumAtt   = thesRows.reduce((a, r) => a + (r.thesa ?? 0), 0)
+  const thesPct      = thesSumAtt > 0 ? thesSumMakes / thesSumAtt : 0
+
   const toPerRow   = allStats.length > 0 ? sumTO / allStats.length : 0
 
   // ── Last-session drill avgs (for trend arrows) ────────────────────────────
@@ -861,6 +874,9 @@ export default function PracticeStatsPage() {
   const nftmTrend = drillTrend(lastNftmAvg, nftmAvg,  0.3)
   const ftTrend   = drillTrend(lastFtPct,   teamFtPct, 0.02)
   const t3Trend   = drillTrend(lastT3Pct,   t3Pct,    0.02)
+  const lastThesRows = practiceSessions.find(s => s.rawStats.some(r => (r.thesa ?? 0) > 0))?.rawStats.filter(r => (r.thesa ?? 0) > 0) ?? []
+  const lastThesAtt  = lastThesRows.reduce((a, r) => a + (r.thesa ?? 0), 0)
+  const thesTrend    = drillTrend(lastThesAtt > 0 ? lastThesRows.reduce((a, r) => a + (r.thesm ?? 0), 0) / lastThesAtt : null, thesPct, 0.02)
 
   // Casper Points per session
   const cpPerSession = practiceSessions.map(s =>
@@ -1175,10 +1191,9 @@ export default function PracticeStatsPage() {
                   Four Factors
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  {/* OFF — computed from practice scrimmage data */}
-                  <div style={{ background: C.phaseBg, borderRadius: 4, padding: '10px 12px' }}>
-                    <div style={{ fontFamily: HDG_FONT, fontSize: 9, fontWeight: 700, color: C.brand, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>OFF</div>
-                    {([
+                  {/* Both sides of a practice scrimmage are us, so defense is the same possessions seen from the other end */}
+                  {([
+                    { side: 'OFF', factors: [
                       {
                         label: 'eFG%',    note: 'target 55%',
                         val: sumFGA > 0 ? pct(offEfg) : '—',
@@ -1203,7 +1218,37 @@ export default function PracticeStatsPage() {
                         good: offFtRate >= 0.35,
                         trendVal: l5FtRate - offFtRate, hiGood: true,
                       },
-                    ] as { label: string; note: string; val: string; good: boolean; trendVal: number; hiGood: boolean }[]).map(f => {
+                    ] },
+                    { side: 'DEF', factors: [
+                      {
+                        label: 'Opp eFG%', note: 'target <46%',
+                        val: sumFGA > 0 ? pct(offEfg) : '—',
+                        good: offEfg < 0.46,
+                        trendVal: efgSeason - efgLast5, hiGood: true,
+                      },
+                      {
+                        label: 'Opp TOV%', note: 'target >18%',
+                        val: sumFGA > 0 ? pct(offTovPct) : '—',
+                        good: offTovPct > 0.18,
+                        trendVal: l5TovPct - offTovPct, hiGood: true,
+                      },
+                      {
+                        label: 'DREB%', note: 'target 70%',
+                        val: (sumOreb + sumDreb) > 0 ? pct(1 - offOrebPct) : '—',
+                        good: 1 - offOrebPct >= 0.70,
+                        trendVal: offOrebPct - l5OrebPct, hiGood: true,
+                      },
+                      {
+                        label: 'Opp FT Rate', note: 'FTA/FGA',
+                        val: sumFGA > 0 ? offFtRate.toFixed(2) : '—',
+                        good: offFtRate < 0.35,
+                        trendVal: offFtRate - l5FtRate, hiGood: true,
+                      },
+                    ] },
+                  ] as { side: string; factors: { label: string; note: string; val: string; good: boolean; trendVal: number; hiGood: boolean }[] }[]).map(({ side, factors }) => (
+                  <div key={side} style={{ background: C.phaseBg, borderRadius: 4, padding: '10px 12px' }}>
+                    <div style={{ fontFamily: HDG_FONT, fontSize: 9, fontWeight: 700, color: C.brand, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>{side}</div>
+                    {factors.map(f => {
                       const threshold = 0.005
                       const trend = f.trendVal > threshold ? 'up' : f.trendVal < -threshold ? 'down' : 'same'
                       const arrowGood = trend === 'up' ? f.hiGood : !f.hiGood
@@ -1225,22 +1270,7 @@ export default function PracticeStatsPage() {
                       )
                     })}
                   </div>
-                  {/* DEF — requires opponent game data */}
-                  <div style={{ background: C.phaseBg, borderRadius: 4, padding: '10px 12px' }}>
-                    <div style={{ fontFamily: HDG_FONT, fontSize: 9, fontWeight: 700, color: C.brand, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 8 }}>DEF</div>
-                    {['Opp eFG%', 'Opp TOV%', 'DREB%', 'Opp FT Rate'].map((label, i) => (
-                      <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderBottom: `1px solid ${C.border}`, padding: '5px 0' }}>
-                        <div>
-                          <span style={{ fontFamily: HDG_FONT, fontSize: 11, fontWeight: 700, color: C.text }}>{label}</span>
-                          <span style={{ fontSize: 9, color: C.muted, marginLeft: 6 }}>{['target <46%','target >18%','target 70%','Opp FTA/FGA'][i]}</span>
-                        </div>
-                        <span style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 18, color: C.muted }}>—</span>
-                      </div>
-                    ))}
-                    <div style={{ marginTop: 8, fontSize: 9, fontFamily: HDG_FONT, color: C.muted, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                      LOG GAME STATS TO UNLOCK
-                    </div>
-                  </div>
+                  ))}
                 </div>
               </div>
 
@@ -1296,9 +1326,9 @@ export default function PracticeStatsPage() {
                     )}
                   </div>
 
-                  {/* Thespian — nftm field (non-live FT, target 20) */}
+                  {/* Free throw drill — nftm field, target 20 */}
                   <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
-                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Thespian</div>
+                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Free Throw Drill</div>
                     {nftmRows.length > 0 ? (
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
                         <DrillStat label="Avg Makes" value={fmt(nftmAvg, 1)}         trend={nftmTrend} good={nftmAvg >= 16} />
@@ -1307,7 +1337,21 @@ export default function PracticeStatsPage() {
                         <DrillStat label="Best"      value={String(nftmBest)}         trend="same" />
                       </div>
                     ) : (
-                      <div style={{ fontSize: 11, color: C.muted, fontFamily: HDG_FONT, letterSpacing: '0.06em' }}>NO DATA YET · LOG NFTM COLUMN</div>
+                      <div style={{ fontSize: 11, color: C.muted, fontFamily: HDG_FONT, letterSpacing: '0.06em' }}>NO DATA YET · LOG FREE THROW DRILL</div>
+                    )}
+                  </div>
+
+                  {/* Thespian — 5-on-0 threes; attempts vary, so no fixed target */}
+                  <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
+                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Thespian · 5-on-0</div>
+                    {thesRows.length > 0 ? (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+                        <DrillStat label="3FGM" value={String(thesSumMakes)} trend="same" />
+                        <DrillStat label="3FGA" value={String(thesSumAtt)}   trend="same" />
+                        <DrillStat label="3FG%" value={pct(thesPct)}         trend={thesTrend} good={thesPct >= 0.33} />
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 11, color: C.muted, fontFamily: HDG_FONT, letterSpacing: '0.06em' }}>NO THESPIAN SHOTS YET</div>
                     )}
                   </div>
 

@@ -253,7 +253,7 @@ export default function AddPracticeSessionModal({ teamId, players, onSaved, onCl
                           <p className="text-xs font-bold tracking-wider mb-2" style={{ color: 'var(--text-dim)' }}>SKILL DEVELOPMENT</p>
                           <div className="grid grid-cols-3 gap-2">
                             <StatInput label="BAYLOR/75" value={row.bay} onChange={v => updateRow(row.playerId, 'bay', v)} />
-                            <StatInput label="NFTM/20" value={row.nftm} onChange={v => updateRow(row.playerId, 'nftm', v)} />
+                            <StatInput label="FT DRILL/20" value={row.nftm} onChange={v => updateRow(row.playerId, 'nftm', v)} />
                             <StatInput label="90-SEC/20" value={row.ninetyS} onChange={v => updateRow(row.playerId, 'ninetyS', v)} />
                           </div>
                         </div>

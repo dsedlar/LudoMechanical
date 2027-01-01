@@ -39,6 +39,7 @@ const HUSTLE: [keyof typeof CASPER_VALUES & keyof RawTally, string][] = [
 ]
 
 const transPct = (h: HistoryPoint) => div(h.trans.m, h.trans.a)
+const thesPct = (h: HistoryPoint) => div(h.thes.m, h.thes.a)
 const TRENDS: { label: string; digits: number; value: (h: HistoryPoint) => number | null }[] = [
   { label: 'Casper', digits: 1, value: h => h.cp },
   { label: 'PER', digits: 1, value: h => h.per },
@@ -47,7 +48,8 @@ const TRENDS: { label: string; digits: number; value: (h: HistoryPoint) => numbe
   { label: 'Turnovers', digits: 0, value: h => h.toCount },
   { label: 'Baylor', digits: 0, value: h => h.drills.baylor },
   { label: '90-sec', digits: 0, value: h => h.drills.ninety },
-  { label: 'Thespian', digits: 0, value: h => h.drills.ft },
+  { label: 'FT drill', digits: 0, value: h => h.drills.ft },
+  { label: 'Thespian %', digits: 0, value: h => (thesPct(h) == null ? null : thesPct(h)! * 100) },
   { label: 'Transition %', digits: 0, value: h => (transPct(h) == null ? null : transPct(h)! * 100) },
 ]
 
@@ -82,7 +84,8 @@ const COLUMNS: Column[] = [
   count('DIVE', h => h.tally.dive), count('TIP', h => h.tally.tip), count('SCR', h => h.tally.gs), count('FOUL', h => h.tally.foul),
   count('CASPER', h => h.cp),
   { label: 'PER', of: h => h.per.toFixed(1), over: hs => num(mean(hs.map(h => h.per))) },
-  drill('BAYLOR', h => h.drills.baylor), drill('90-SEC', h => h.drills.ninety), drill('THESP', h => h.drills.ft),
+  drill('BAYLOR', h => h.drills.baylor), drill('90-SEC', h => h.drills.ninety), drill('FT DRILL', h => h.drills.ft),
+  made('THESP 3', h => h.thes.m, h => h.thes.a),
   made('TRANS', h => h.trans.m, h => h.trans.a),
 ]
 
@@ -125,7 +128,9 @@ const TILES: Tile[] = [
   { label: 'Casper', value: perPractice(h => h.cp), show: one, sub: totalSub(h => h.cp) },
   { label: 'Baylor', value: recorded(h => h.drills.baylor), show: one, goal: 75, has: h => h.drills.baylor != null },
   { label: '90-second', value: recorded(h => h.drills.ninety), show: one, goal: 20, has: h => h.drills.ninety != null },
-  { label: 'Thespian', value: recorded(h => h.drills.ft), show: one, goal: 16, has: h => h.drills.ft != null },
+  { label: 'FT drill', value: recorded(h => h.drills.ft), show: one, goal: 16, has: h => h.drills.ft != null },
+  { label: 'Thespian 3s', value: hs => div(hs.reduce((a, h) => a + h.thes.m, 0), hs.reduce((a, h) => a + h.thes.a, 0)), show: pct, goal: 0.33, has: h => h.thes.a > 0,
+    sub: hs => `${hs.reduce((a, h) => a + h.thes.m, 0)}-${hs.reduce((a, h) => a + h.thes.a, 0)}` },
   { label: 'Transition 3s', value: hs => div(hs.reduce((a, h) => a + h.trans.m, 0), hs.reduce((a, h) => a + h.trans.a, 0)), show: pct, goal: 0.33, has: h => h.trans.a > 0,
     sub: hs => `${hs.reduce((a, h) => a + h.trans.m, 0)}-${hs.reduce((a, h) => a + h.trans.a, 0)}` },
   { label: 'Charges', value: perPractice(h => h.tally.chg), show: two, sub: totalSub(h => h.tally.chg) },
@@ -235,7 +240,7 @@ export default function PlayerPractice({ playerId, practice }: { playerId: strin
   )
 
   const drills = ([
-    ['Baylor', (h: HistoryPoint) => h.drills.baylor, 75], ['90-second', (h: HistoryPoint) => h.drills.ninety, 20], ['Thespian', (h: HistoryPoint) => h.drills.ft, 20],
+    ['Baylor', (h: HistoryPoint) => h.drills.baylor, 75], ['90-second', (h: HistoryPoint) => h.drills.ninety, 20], ['Free throws', (h: HistoryPoint) => h.drills.ft, 20],
   ] as const).map(([label, f, of]) => {
     const values = newest.flatMap(h => (f(h) == null ? [] : [f(h)!]))
     return { label, of, avg: mean(values), best: values.length ? Math.max(...values) : null, last: values[0] ?? null, times: values.length }
@@ -339,6 +344,10 @@ export default function PlayerPractice({ playerId, practice }: { playerId: strin
               <div style={{ height: 7, background: C.border }}><div style={{ height: '100%', width: `${Math.min(100, (d.avg ?? 0) / d.of * 100)}%`, background: C.brand }} /></div>
             </div>
           ))}
+          <div style={{ fontSize: 12, marginBottom: 4 }}>Thespian 3s (5-on-0): {history.some(h => h.thes.a) ? (() => {
+            const m = history.reduce((a, h) => a + h.thes.m, 0), a = history.reduce((s, h) => s + h.thes.a, 0)
+            return `${m}-${a} · ${pc(m / a)}`
+          })() : 'none'}</div>
           <div style={{ fontSize: 12 }}>Transition 3s: {me.drills.transA ? `${me.drills.transM}-${me.drills.transA} · ${pc(me.drills.transPct)}` : 'none'}</div>
         </div>
       </div>

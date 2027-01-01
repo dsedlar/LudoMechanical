@@ -70,6 +70,7 @@ export interface HistoryPoint {
   tally: RawTally;
   toCount: number; // live TO + transition/thespian drill turnovers
   trans: { m: number; a: number };
+  thes: { m: number; a: number }; // Thespian 5-on-0 threes
   drills: { baylor: number | null; ninety: number | null; ft: number | null };
   won: boolean | null; // did the player's squad win the practice (via tiebreaker)? null = undecided
 }
@@ -165,7 +166,15 @@ export function buildSeason(input: SeasonInput): SeasonResult {
   const drillTOByPP = new Map<string, number>(); // `player|practice` -> count
   const drillTOByPlayer = new Map<string, number>();
   const drillTOByPractice = new Map<string, number>();
+  const thesAt = new Map<string, { m: number; a: number }>();
   input.events.forEach((e) => {
+    if (e.segment === "thespian" && e.type === "fg3") {
+      const k = `${e.player_id}|${e.practice_id}`;
+      const cur = thesAt.get(k) ?? { m: 0, a: 0 };
+      cur.a += 1;
+      if (e.made) cur.m += 1;
+      thesAt.set(k, cur);
+    }
     if (e.segment === "transition" && e.type === "fg3") {
       const k = `${e.player_id}|${e.practice_id}`;
       const cur = transAt.get(k) ?? { m: 0, a: 0 };
@@ -203,6 +212,7 @@ export function buildSeason(input: SeasonInput): SeasonResult {
           pts: c.pts, ts: c.ts, efg: c.efg, per: c.per, cp: c.casper, tally: t,
           toCount: t.to + (drillTOByPP.get(`${playerId}|${pid}`) ?? 0),
           trans: transAt.get(`${playerId}|${pid}`) ?? { m: 0, a: 0 },
+          thes: thesAt.get(`${playerId}|${pid}`) ?? { m: 0, a: 0 },
           drills: { baylor: drillVal(playerId, pid, "baylor"), ninety: drillVal(playerId, pid, "ninetys"), ft: drillVal(playerId, pid, "ft") },
           won,
         };
