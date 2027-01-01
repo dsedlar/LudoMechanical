@@ -828,15 +828,19 @@ export default function PracticeStatsPage() {
 
   const t3SumMakes = t3Rows.reduce((a, r) => a + (r.t3fgm ?? 0), 0)
   const t3SumAtt   = t3Rows.reduce((a, r) => a + (r.t3fga ?? 0), 0)
-  const t3AvgMakes = t3Rows.length > 0 ? t3SumMakes / t3Rows.length : 0
-  const t3AvgAtt   = t3Rows.length > 0 ? t3SumAtt   / t3Rows.length : 0
   const t3Pct      = t3SumAtt > 0 ? t3SumMakes / t3SumAtt : 0
   const thesRows     = allStats.filter(s => (s.thesa ?? 0) > 0)
   const thesSumMakes = thesRows.reduce((a, r) => a + (r.thesm ?? 0), 0)
   const thesSumAtt   = thesRows.reduce((a, r) => a + (r.thesa ?? 0), 0)
   const thesPct      = thesSumAtt > 0 ? thesSumMakes / thesSumAtt : 0
 
-  const toPerRow   = allStats.length > 0 ? sumTO / allStats.length : 0
+  // Drill turnovers per player per practice, counting players who took part in that drill
+  const perPlayer = (to: (s: typeof allStats[number]) => number, shots: (s: typeof allStats[number]) => number) => {
+    const rows = allStats.filter(s => shots(s) > 0 || to(s) > 0)
+    return rows.length ? rows.reduce((a, s) => a + to(s), 0) / rows.length : 0
+  }
+  const transToPer = perPlayer(s => s.transTO ?? 0, s => s.t3fga ?? 0)
+  const thesToPer  = perPlayer(s => s.thesTO ?? 0, s => s.thesa ?? 0)
 
   // ── Last-session drill avgs (for trend arrows) ────────────────────────────
   // practiceSessions is newest-first; find the most recent session with each drill
@@ -1281,6 +1285,51 @@ export default function PracticeStatsPage() {
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
 
+                  {/* Transition Shooting — t3fgm/t3fga fields */}
+                  <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
+                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Transition Shooting</div>
+                    {t3Rows.length > 0 ? (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+                        <DrillStat label="3FGM" value={String(t3SumMakes)}  trend="same" />
+                        <DrillStat label="3FGA" value={String(t3SumAtt)}    trend="same" />
+                        <DrillStat label="3FG%"      value={pct(t3Pct)}          trend={t3Trend}   good={t3Pct >= 0.33} />
+                        <DrillStat label="TO/Player" value={fmt(transToPer, 2)}     trend="same" />
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 11, color: C.muted, fontFamily: HDG_FONT, letterSpacing: '0.06em' }}>NO DATA YET · LOG T3FGM/T3FGA</div>
+                    )}
+                  </div>
+
+                  {/* Thespian threes; attempts vary, so no fixed target */}
+                  <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
+                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Thespian</div>
+                    {thesRows.length > 0 ? (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+                        <DrillStat label="3FGM" value={String(thesSumMakes)} trend="same" />
+                        <DrillStat label="3FGA" value={String(thesSumAtt)}   trend="same" />
+                        <DrillStat label="3FG%" value={pct(thesPct)}         trend={thesTrend} good={thesPct >= 0.33} />
+                        <DrillStat label="TO/Player" value={fmt(thesToPer, 2)} trend="same" />
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 11, color: C.muted, fontFamily: HDG_FONT, letterSpacing: '0.06em' }}>NO THESPIAN SHOTS YET</div>
+                    )}
+                  </div>
+
+                  {/* Live free throws — ftm/fta fields */}
+                  <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
+                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Live FT</div>
+                    {ftRows.length > 0 ? (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+                        <DrillStat label="Team FT%"  value={pct(teamFtPct)}           trend={ftTrend}   good={teamFtPct >= 0.70} />
+                        <DrillStat label="Avg Makes" value={fmt(ftAvgMakes, 1)}       trend="same" />
+                        <DrillStat label="Avg Att"   value={fmt(ftAvgAtt, 1)}         trend="same" />
+                        <DrillStat label="Clutch FT" value={vftAtt > 0 ? pct(vftPct) : '—'} trend="same" good={vftAtt > 0 ? vftPct >= 0.70 : undefined} />
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 11, color: C.muted, fontFamily: HDG_FONT, letterSpacing: '0.06em' }}>NO DATA YET · LOG FTM/FTA</div>
+                    )}
+                  </div>
+
                   {/* Baylor — bay field, target 75 */}
                   <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
                     <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Baylor</div>
@@ -1311,21 +1360,6 @@ export default function PracticeStatsPage() {
                     )}
                   </div>
 
-                  {/* Live free throws — ftm/fta fields */}
-                  <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
-                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Live FT</div>
-                    {ftRows.length > 0 ? (
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
-                        <DrillStat label="Team FT%"  value={pct(teamFtPct)}           trend={ftTrend}   good={teamFtPct >= 0.70} />
-                        <DrillStat label="Avg Makes" value={fmt(ftAvgMakes, 1)}       trend="same" />
-                        <DrillStat label="Avg Att"   value={fmt(ftAvgAtt, 1)}         trend="same" />
-                        <DrillStat label="Clutch FT" value={vftAtt > 0 ? pct(vftPct) : '—'} trend="same" good={vftAtt > 0 ? vftPct >= 0.70 : undefined} />
-                      </div>
-                    ) : (
-                      <div style={{ fontSize: 11, color: C.muted, fontFamily: HDG_FONT, letterSpacing: '0.06em' }}>NO DATA YET · LOG FTM/FTA</div>
-                    )}
-                  </div>
-
                   {/* Free throw drill — nftm field, target 20 */}
                   <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
                     <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Free Throw Drill</div>
@@ -1340,36 +1374,6 @@ export default function PracticeStatsPage() {
                       <div style={{ fontSize: 11, color: C.muted, fontFamily: HDG_FONT, letterSpacing: '0.06em' }}>NO DATA YET · LOG FREE THROW DRILL</div>
                     )}
                   </div>
-
-                  {/* Thespian — 5-on-0 threes; attempts vary, so no fixed target */}
-                  <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
-                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Thespian · 5-on-0</div>
-                    {thesRows.length > 0 ? (
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
-                        <DrillStat label="3FGM" value={String(thesSumMakes)} trend="same" />
-                        <DrillStat label="3FGA" value={String(thesSumAtt)}   trend="same" />
-                        <DrillStat label="3FG%" value={pct(thesPct)}         trend={thesTrend} good={thesPct >= 0.33} />
-                      </div>
-                    ) : (
-                      <div style={{ fontSize: 11, color: C.muted, fontFamily: HDG_FONT, letterSpacing: '0.06em' }}>NO THESPIAN SHOTS YET</div>
-                    )}
-                  </div>
-
-                  {/* Transition Shooting — t3fgm/t3fga fields */}
-                  <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px' }}>
-                    <div style={{ fontFamily: HDG_FONT, fontSize: 10, fontWeight: 700, color: C.sub, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 }}>Transition Shooting</div>
-                    {t3Rows.length > 0 ? (
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
-                        <DrillStat label="Avg 3FGM"  value={fmt(t3AvgMakes, 1)}  trend="same" />
-                        <DrillStat label="Avg 3FGA"  value={fmt(t3AvgAtt, 1)}    trend="same" />
-                        <DrillStat label="3FG%"      value={pct(t3Pct)}          trend={t3Trend}   good={t3Pct >= 0.33} />
-                        <DrillStat label="TO/Player" value={fmt(toPerRow, 1)}     trend="same" />
-                      </div>
-                    ) : (
-                      <div style={{ fontSize: 11, color: C.muted, fontFamily: HDG_FONT, letterSpacing: '0.06em' }}>NO DATA YET · LOG T3FGM/T3FGA</div>
-                    )}
-                  </div>
-
                 </div>
               </div>
 

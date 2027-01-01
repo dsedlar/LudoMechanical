@@ -119,6 +119,8 @@ export interface PracticeStat {
   toLive?: number     // live-play turnovers only (no drill turnovers)
   thesm?: number      // Thespian (5-on-0) threes made
   thesa?: number      // Thespian threes attempted
+  transTO?: number    // turnovers in the Transition drill
+  thesTO?: number     // turnovers in the Thespian drill
   ninetyS: number     // 90-second drill makes / 20
   vftm: number        // Clutch FT makes (virtual FT events)
   vfta: number        // Clutch FT attempts (virtual FT events)

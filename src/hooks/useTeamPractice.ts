@@ -49,6 +49,7 @@ function toPracticeStats(input: SeasonInput, season: SeasonResult, label: string
       t3fgm: h.trans.m, t3fga: h.trans.a,
       toLive: t.to,
       thesm: h.thes.m, thesa: h.thes.a,
+      transTO: h.transTO, thesTO: h.thesTO,
       pts: h.pts, oreb: t.or, dreb: t.dr, ast: t.ast, stl: t.stl, blk: t.blk,
       to: h.toCount, charges: t.chg,
       w: h.won === true ? 1 : 0,

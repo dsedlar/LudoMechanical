@@ -344,7 +344,7 @@ export default function PlayerPractice({ playerId, practice }: { playerId: strin
               <div style={{ height: 7, background: C.border }}><div style={{ height: '100%', width: `${Math.min(100, (d.avg ?? 0) / d.of * 100)}%`, background: C.brand }} /></div>
             </div>
           ))}
-          <div style={{ fontSize: 12, marginBottom: 4 }}>Thespian 3s (5-on-0): {history.some(h => h.thes.a) ? (() => {
+          <div style={{ fontSize: 12, marginBottom: 4 }}>Thespian 3s: {history.some(h => h.thes.a) ? (() => {
             const m = history.reduce((a, h) => a + h.thes.m, 0), a = history.reduce((s, h) => s + h.thes.a, 0)
             return `${m}-${a} · ${pc(m / a)}`
           })() : 'none'}</div>
