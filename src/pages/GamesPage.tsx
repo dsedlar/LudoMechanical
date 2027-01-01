@@ -549,7 +549,7 @@ function TeamGames() {
                 </thead>
                 <tbody>
                   {filteredRows.map(({ game, kills, pps }) => {
-                    const isBrac = game.gameType?.toUpperCase().includes('BRAC') || game.gameType?.toUpperCase().includes('CONF')
+                    const isBrac = game.gameType === 'BRAC Conference'
                     const isW    = game.result === 'W'
                     return (
                       <tr key={game.id} style={{ borderBottom: `1px solid ${C.border}` }}>
