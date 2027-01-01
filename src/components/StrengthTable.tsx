@@ -57,7 +57,7 @@ export default function StrengthTable({ players, lifts, tests, inbody, range }: 
           </thead>
           <tbody>
             {rows.map(r => (
-              <tr key={r.id} onClick={() => navigate(`/player/${r.id}`)} style={{ cursor: 'pointer' }}>
+              <tr key={r.id} onClick={() => navigate(`/strength/${r.id}`)} style={{ cursor: 'pointer' }}>
                 <td style={{ ...td, fontWeight: 700 }}>{r.name} <span style={{ color: '#9CA3AF' }}>›</span></td>
                 <td style={{ ...td, color: '#6B7280' }}>{r.group ?? '—'}</td>
                 <td style={td} title={r.rate ? `${r.rate.done} of ${r.rate.of} team workouts` : ''}>{r.rate ? <Rate pct={r.rate.pct} /> : '—'}</td>

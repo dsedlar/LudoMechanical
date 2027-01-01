@@ -9,6 +9,7 @@ import SettingsPage from './pages/SettingsPage'
 import PracticeStatsPage from './pages/PracticeStatsPage'
 import ShootingStatsPage from './pages/ShootingStatsPage'
 import StrengthPage from './pages/StrengthPage'
+import PlayerStrengthPage from './pages/PlayerStrengthPage'
 import BodyCompPage from './pages/BodyCompPage'
 import CollegeRecruitingPage from './pages/CollegeRecruitingPage'
 import ReportsPage from './pages/ReportsPage'
@@ -56,6 +57,7 @@ function Router() {
         <Route path="/player/:id" element={<PlayerDashboardPage />} />
         <Route path="/shooting"  element={<ShootingStatsPage />} />
         <Route path="/strength"  element={<StrengthPage />} />
+        <Route path="/strength/:id" element={<PlayerStrengthPage />} />
         <Route path="/body"      element={<BodyCompPage />} />
         <Route path="/college"   element={<CollegeRecruitingPage />} />
 
