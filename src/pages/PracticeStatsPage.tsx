@@ -48,7 +48,7 @@ function typeColor(type: string): string {
 }
 
 function niceDate(iso: string) {
-  const d = new Date(iso)
+  const d = new Date(iso.slice(0, 10) + 'T12:00:00')
   return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
@@ -249,7 +249,7 @@ function LevelChart({ sessions }: { sessions: PracticeSession[] }) {
 
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
   function xLabel(iso: string) {
-    const d = new Date(iso)
+    const d = new Date(iso.slice(0, 10) + 'T12:00:00')
     return `${months[d.getMonth()]} ${d.getDate()}`
   }
 
