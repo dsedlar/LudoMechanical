@@ -56,7 +56,7 @@ function Tile({ metric, games, onClick, active }: { metric: Metric; games: GameE
   const change = before == null ? 0 : all.at(-1)! - before
   const flat = Math.abs(change) < 0.5 * 10 ** -metric.digits
   return (
-    <button type="button" onClick={onClick} aria-pressed={active} style={{ ...card, padding: '10px 12px', textAlign: 'left', cursor: 'pointer', borderColor: active ? BRAND : BORDER }}>
+    <button type="button" onClick={onClick} aria-pressed={active} style={{ ...card, padding: '8px 9px', textAlign: 'left', cursor: 'pointer', borderColor: active ? BRAND : BORDER }}>
       <div style={label}>{metric.name}</div>
       <div style={{ fontFamily: NUM, fontWeight: 900, fontSize: 30, lineHeight: 1.15, color: color(avg, metric) }}>
         {show(avg, metric)}
@@ -130,10 +130,40 @@ export default function GameBreakdown({ games, allStats, reportPlayers }: { game
   ]
   const scoring: [string, Value][] = [['Paint points', g => g.team.ptsInPaint], ['Transition points', g => g.team.transitionPts], ['Second-chance points', g => g.team.secondChancePts]]
 
+  // How often each goal is met, and what happens to the result when it is
+  const goals = ALL_METRICS.filter(m => m.goal != null && m.name !== 'Margin').map(m => {
+    const known = shown.filter(g => typeof m.of(g) === 'number')
+    const met = (g: GameEntry) => (m.low ? m.of(g)! <= m.goal! : m.of(g)! >= m.goal!)
+    return { name: m.name, target: `${m.low ? '≤ ' : ''}${m.goal}${m.unit ?? ''}${m.low ? '' : '+'}`, hit: known.filter(met), missed: known.filter(g => !met(g)) }
+  }).filter(g => g.hit.length + g.missed.length)
+  const record = (set: GameEntry[]) => (set.length ? `${set.filter(g => g.result === 'W').length}-${set.filter(g => g.result === 'L').length}` : '—')
+  const recordColor = (set: GameEntry[]) => {
+    const diff = set.filter(g => g.result === 'W').length * 2 - set.length
+    return !set.length ? MUTED : diff > 0 ? GREEN : diff < 0 ? RED : TEXT
+  }
+
+  const each = (f: (s: GameStat) => number) => (sumTeam(f) / per).toFixed(1)
+  const fga = sumTeam(s => s.fga), turnovers = sumTeam(s => s.to)
+  const extras: [string, string][] = [
+    ['True shooting', fga ? `${Math.round(sumTeam(s => s.pts) / (2 * (fga + 0.44 * sumTeam(s => s.fta))) * 100)}%` : '—'],
+    ['Points per shot', fga ? (sumTeam(s => s.pts) / fga).toFixed(2) : '—'],
+    ['3-point share', fga ? `${Math.round(sumTeam(s => s.fga3) / fga * 100)}%` : '—'],
+    ['Assist / TO', turnovers ? (sumTeam(s => s.ast) / turnovers).toFixed(2) : '—'],
+    ['Steals', each(s => s.stl)], ['Blocks', each(s => s.blk)], ['Charges', each(s => s.charges)], ['Fouls', each(s => s.fouls)],
+  ]
+
+  const highs = ([['Points', s => s.pts], ['Rebounds', s => s.oreb + s.dreb], ['Assists', s => s.ast], ['Steals', s => s.stl], ['3s made', s => s.fgm3], ['Casper', s => s.cp ?? 0]] as [string, (s: GameStat) => number][])
+    .flatMap(([name, of]) => {
+      const best = stats.reduce<GameStat | null>((top, s) => (!top || of(s) > of(top) ? s : top), null)
+      if (!best || !of(best)) return []
+      const game = shown.find(g => best.id.startsWith(`${g.id}:`))!
+      return [{ name, value: of(best), player: reportPlayers.find(p => p.id === best.playerId)?.name ?? `#${best.playerId}`, game: `${short(game.date)} · ${game.opponent}` }]
+    })
+
   const pill = (on: boolean): React.CSSProperties => ({ fontFamily: HDG, fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '5px 12px', borderRadius: 3, cursor: 'pointer',
     border: `1px solid ${on ? BRAND : BORDER}`, background: on ? BRAND : '#fff', color: on ? '#fff' : SUB })
   const tiles = (list: Metric[]) => (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 8 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))', gap: 6 }}>
       {list.map(m => <Tile key={m.name} metric={m} games={shown} active={metric === m} onClick={() => setMetric(m)} />)}
     </div>
   )
@@ -149,9 +179,9 @@ export default function GameBreakdown({ games, allStats, reportPlayers }: { game
       {!shown.length ? <div style={{ ...card, fontSize: 13, color: MUTED }}>No games match.</div> : (
         <>
           {tiles(HEADLINES)}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', gap: 12 }}>
-            <div><div style={title}>Offense · four factors</div>{tiles(OFFENSE)}</div>
-            <div><div style={title}>Defense</div>{tiles(DEFENSE)}</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+            <div style={{ flex: '4 1 410px', minWidth: 0 }}><div style={title}>Offense · four factors</div>{tiles(OFFENSE)}</div>
+            <div style={{ flex: '5 1 510px', minWidth: 0 }}><div style={title}>Defense</div>{tiles(DEFENSE)}</div>
           </div>
 
           <div style={card}>
@@ -166,6 +196,7 @@ export default function GameBreakdown({ games, allStats, reportPlayers }: { game
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', gap: 12 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
             <div style={card}>
               <div style={title}>Wins vs losses</div>
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -181,7 +212,21 @@ export default function GameBreakdown({ games, allStats, reportPlayers }: { game
               </table>
             </div>
 
-            <div style={{ ...card, alignSelf: 'start' }}>
+            <div style={card}>
+              <div style={title}>Best single games</div>
+              {highs.map(h => (
+                <div key={h.name} style={{ display: 'flex', alignItems: 'baseline', gap: 10, padding: '5px 0', borderBottom: `1px solid ${BORDER}`, fontSize: 13 }}>
+                  <span style={{ width: 78, ...label }}>{h.name}</span>
+                  <span style={{ width: 44, fontFamily: NUM, fontSize: 20, fontWeight: 900, color: BRAND }}>{h.value}</span>
+                  <span style={{ fontWeight: 700 }}>{h.player}</span>
+                  <span style={{ marginLeft: 'auto', color: SUB, fontSize: 11, textAlign: 'right' }}>{h.game}</span>
+                </div>
+              ))}
+            </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
+            <div style={card}>
               <div style={title}>Shooting &amp; scoring</div>
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead><tr><th style={{ ...head, textAlign: 'left', paddingLeft: 0 }}>Shot</th><th style={head}>Made-att</th><th style={head}>Att / game</th><th style={head}>Make %</th></tr></thead>
@@ -204,6 +249,37 @@ export default function GameBreakdown({ games, allStats, reportPlayers }: { game
                   </div>
                 ))}
               </div>
+            </div>
+
+            <div style={card}>
+              <div style={title}>Our record when we hit the goal</div>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead><tr><th style={{ ...head, textAlign: 'left', paddingLeft: 0 }}>Goal</th><th style={head}>Games hit</th><th style={head}>Record when hit</th><th style={head}>When missed</th></tr></thead>
+                <tbody>
+                  {goals.map(g => (
+                    <tr key={g.name}>
+                      <td style={{ ...cell, textAlign: 'left', paddingLeft: 0 }}>{g.name} <span style={{ color: MUTED, fontSize: 11 }}>{g.target}</span></td>
+                      <td style={{ ...cell, color: SUB }}>{g.hit.length} of {g.hit.length + g.missed.length}</td>
+                      <td style={{ ...cell, fontFamily: NUM, fontSize: 17, fontWeight: 900, color: recordColor(g.hit) }}>{record(g.hit)}</td>
+                      <td style={{ ...cell, fontFamily: NUM, fontSize: 17, fontWeight: 900, color: recordColor(g.missed) }}>{record(g.missed)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div style={card}>
+              <div style={title}>More team numbers</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(90px, 1fr))', gap: 10 }}>
+                {extras.map(([name, value]) => (
+                  <div key={name}>
+                    <div style={label}>{name}</div>
+                    <div style={{ fontFamily: NUM, fontSize: 26, fontWeight: 900, color: TEXT }}>{value}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             </div>
           </div>
 
