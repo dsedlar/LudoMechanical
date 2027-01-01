@@ -18,7 +18,8 @@ function computeCurrentSeason(): string {
 function seasonWeek(): number {
   // Season starts early November; each week is 7 days
   const now = new Date()
-  const seasonStart = new Date(now.getFullYear(), 10, 1) // Nov 1
+  // January to March still belongs to the season that began the November before
+  const seasonStart = new Date(now.getMonth() < 3 ? now.getFullYear() - 1 : now.getFullYear(), 10, 1) // Nov 1
   if (now < seasonStart) return 1
   return Math.min(Math.ceil((now.getTime() - seasonStart.getTime()) / (7 * 86400000)) + 1, 20)
 }
