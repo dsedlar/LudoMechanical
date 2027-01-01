@@ -25,13 +25,12 @@ const HEADLINES: Metric[] = [
   { name: 'Points per possession', of: g => (g.team.possessions ? g.team.pts / g.team.possessions : null), digits: 2, goal: 1.1 },
   { name: 'Rebounds', of: g => g.team.reb, digits: 1 },
   { name: 'Assists', of: g => g.team.ast, digits: 1 },
-  { name: 'Turnovers', of: g => g.team.to, digits: 1, low: true },
   { name: 'Casper points', of: g => g.team.cp, digits: 1, goal: 70 },
   { name: 'Kills', of: g => g.kills, digits: 1, goal: 6 },
 ]
 const OFFENSE: Metric[] = [
   { name: 'eFG%', of: g => g.team.efgPct, digits: 0, unit: '%', goal: 50 },
-  { name: 'Turnover %', of: g => g.team.toPct, digits: 0, unit: '%', goal: 15, low: true },
+  { name: 'Turnovers', of: g => g.team.to, digits: 1, goal: 15, low: true },
   { name: 'Off. rebound %', of: g => g.team.orebPct, digits: 0, unit: '%', goal: 33 },
   { name: 'FT rate', of: g => g.team.ftRate, digits: 2, goal: 0.35 },
 ]
