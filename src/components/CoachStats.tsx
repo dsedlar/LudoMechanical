@@ -43,7 +43,7 @@ export default function CoachStats({ input, teams }: { input: SeasonInput; teams
             <thead>
               <tr>
                 <th style={{ ...head, textAlign: 'left', paddingLeft: 0 }}>COACH</th>
-                <th style={head}>RECORD</th><th style={head}>STREAK</th><th style={head}>3FG</th><th style={head}>3FG%</th>
+                <th style={head}>RECORD</th><th style={head}>STREAK</th><th style={head}>3FG</th><th style={{ ...head, textAlign: 'center' }}>3FG%</th>
               </tr>
             </thead>
             <tbody>
@@ -56,9 +56,11 @@ export default function CoachStats({ input, teams }: { input: SeasonInput; teams
                   <td style={{ ...cell, color: r.w > r.l ? GREEN : r.l > r.w ? RED : TEXT }}>{r.w}-{r.l}</td>
                   <td style={cell}>{r.team?.streakType ? <>{r.team.streakType}{r.team.streakCount}<Arrow up={r.team.streakType === 'W'} /></> : '—'}</td>
                   <td style={{ ...cell, color: MUTED, fontSize: 14 }}>{r.att ? `${r.made}-${r.att}` : '—'}</td>
-                  <td style={{ ...cell, color: r.pct == null ? MUTED : r.pct >= 0.33 ? GREEN : RED }}>
+                  <td style={{ ...cell, textAlign: 'center', color: r.pct == null ? MUTED : r.pct >= 0.33 ? GREEN : RED }}>
                     {r.pct == null ? '—' : `${Math.round(r.pct * 100)}%`}
-                    {Math.abs(r.change) > 0.02 && <Arrow up={r.change > 0} />}
+                    {r.pct != null && (Math.abs(r.change) < 0.001
+                      ? <span style={{ fontSize: 11, marginLeft: 3, color: MUTED }}>▶</span>
+                      : <Arrow up={r.change > 0} />)}
                   </td>
                 </tr>
               ))}
