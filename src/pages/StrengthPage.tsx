@@ -95,6 +95,17 @@ export default function StrengthPage() {
 
   const lastGrade = grades.at(-1)
 
+  // Season completion for the chosen group, overall and week by week (weeks start Monday).
+  // Worked out like the Dashboard's Brody card, so the two agree.
+  const season = useMemo(() => teamCompletion(lifts), [lifts])
+  const monday = (date: string) => daysBefore(date, (new Date(date + 'T12:00:00').getDay() + 6) % 7)
+  const overall = season.sessions.length ? members.flatMap(m => season.rateFor(m.id)?.pct ?? []) : []
+  const weekly = [...new Set(season.sessions.map(s => monday(s.date)))].map(week => {
+    const days = season.sessions.filter(s => monday(s.date) === week)
+    const rates = members.filter(m => season.athletes.has(m.id)).map(m => days.filter(s => s.who.has(m.id)).length / days.length * 100)
+    return { week, workouts: days.length, pct: rates.length ? Math.round(mean(rates)) : null }
+  })
+
   return (
     <div style={{ background: C.cream, padding: '0 20px 32px', fontFamily: "'Instrument Sans', sans-serif", minHeight: '100vh' }}>
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', padding: '12px 0 16px', flexWrap: 'wrap', gap: 12 }}>
@@ -123,7 +134,7 @@ export default function StrengthPage() {
         <div style={title}>Strength level</div>
         {!lastGrade ? <p style={{ fontSize: 12, color: C.sub }}>No lift grades yet. Set them on the Coach screen of the Practice app.</p> : (
           <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
-            <div style={{ flex: '3 1 360px', minWidth: 0 }}><LevelChart grades={grades} /></div>
+            <div style={{ flex: '3 1 420px', minWidth: 0 }}><LevelChart grades={grades} /></div>
             <div style={{ flex: '1 1 160px', display: 'flex', flexDirection: 'column', gap: 12 }}>
               {[
                 { label: `LAST LIFT · ${day(lastGrade.date)}`, value: `${lastGrade.grade} · ${LEVELS[Math.round(lastGrade.grade)] ?? ''}` },
@@ -136,6 +147,29 @@ export default function StrengthPage() {
                 </div>
               ))}
             </div>
+            {isCoach && overall.length > 0 && (
+              <div style={{ flex: '1.4 1 240px' }}>
+                <div style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, letterSpacing: '0.1em' }}>
+                  LIFT COMPLETION · {group === 'All' ? 'TEAM' : group.toUpperCase()}
+                </div>
+                <div style={{ fontFamily: NUM_FONT, fontSize: 40, fontWeight: 700, color: C.text, lineHeight: 1.1, marginBottom: 6 }}>{Math.round(mean(overall))}%</div>
+                {weekly.map((w, i) => ({ ...w, change: w.pct == null || weekly[i - 1]?.pct == null ? null : w.pct - weekly[i - 1].pct! }))
+                  .slice(-6).reverse().map(w => (
+                    <div key={w.week} title={`${w.workouts} team workout${w.workouts === 1 ? '' : 's'}`}
+                         style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '3px 0', fontSize: 11, color: C.sub }}>
+                      <span style={{ width: 90, whiteSpace: 'nowrap' }}>Week of {day(w.week)}</span>
+                      <span style={{ flex: 1, height: 6, background: C.phaseBg, borderRadius: 3, overflow: 'hidden' }}>
+                        <span style={{ display: 'block', height: '100%', width: `${w.pct ?? 0}%`, background: C.brand }} />
+                      </span>
+                      <span style={{ width: 34, textAlign: 'right', fontFamily: NUM_FONT, fontSize: 15, fontWeight: 700, color: C.text }}>{w.pct == null ? '—' : `${w.pct}%`}</span>
+                      {/* Within 2 points of the week before counts as the same */}
+                      <span style={{ width: 12, textAlign: 'center', color: w.change == null || Math.abs(w.change) <= 2 ? C.muted : w.change > 0 ? C.green : C.brand }}>
+                        {w.change == null ? '' : Math.abs(w.change) <= 2 ? '—' : w.change > 0 ? '▲' : '▼'}
+                      </span>
+                    </div>
+                  ))}
+              </div>
+            )}
           </div>
         )}
       </div>
