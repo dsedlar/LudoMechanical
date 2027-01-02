@@ -58,7 +58,7 @@ function Tile({ metric, games, onClick, active }: { metric: Metric; games: GameE
   return (
     <button type="button" onClick={onClick} aria-pressed={active} style={{ ...card, padding: '8px 9px', textAlign: 'left', cursor: 'pointer', borderColor: active ? BRAND : BORDER }}>
       <div style={label}>{metric.name}</div>
-      <div style={{ fontFamily: NUM, fontWeight: 900, fontSize: 30, lineHeight: 1.15, color: color(avg, metric) }}>
+      <div style={{ fontFamily: NUM, fontWeight: 400, fontSize: 30, lineHeight: 1.15, color: color(avg, metric) }}>
         {show(avg, metric)}
         {!flat && <span title={`Last game ${show(all.at(-1)!, metric)} · before ${show(before, metric)}`} style={{ fontSize: 12, marginLeft: 4, color: change > 0 !== !!metric.low ? GREEN : RED }}>{change > 0 ? '▲' : '▼'}</span>}
       </div>
