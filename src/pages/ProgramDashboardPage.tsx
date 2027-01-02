@@ -91,7 +91,7 @@ function EffBadge({ value, type }: { value: number; type: 'pps' | 'ts' | 'ato' }
   return (
     <span style={{ display: 'inline-block', padding: '2px 7px', borderRadius: 3,
                    background: c.bg, color: c.color, border: c.border,
-                   fontSize: 12, fontWeight: 700, fontFamily: "'Oswald', sans-serif",
+                   fontSize: 12, fontWeight: 400, fontFamily: "'Oswald', sans-serif",
                    letterSpacing: '0.03em', minWidth: 40, textAlign: 'center' }}>
       {label}
     </span>
@@ -115,7 +115,7 @@ const C = {
 const NUM_FONT = "'Barlow Condensed', 'Oswald', sans-serif"
 const HDG_FONT = "'Oswald', sans-serif"
 const GRADE_GREEN = '#16A34A', GRADE_YELLOW = '#EAB308'
-const numCell: React.CSSProperties = { paddingRight: 7, fontFamily: NUM_FONT, fontWeight: 700, fontSize: 14, color: C.text, whiteSpace: 'nowrap' }
+const numCell: React.CSSProperties = { paddingRight: 7, fontFamily: NUM_FONT, fontWeight: 400, fontSize: 14, color: C.text, whiteSpace: 'nowrap' }
 const groupHead: React.CSSProperties = { textAlign: 'left', fontSize: 9, letterSpacing: '0.12em', color: C.brand, fontFamily: HDG_FONT, fontWeight: 700, padding: '0 0 4px', whiteSpace: 'nowrap' }
 
 export default function ProgramDashboardPage() {
@@ -754,7 +754,7 @@ export default function ProgramDashboardPage() {
                 <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <p style={{ fontSize: 11, color: '#374151', margin: 0 }}>{e.player_name}</p>
                   <span style={{
-                    fontSize: 14, fontWeight: 700, fontFamily: "'Oswald', sans-serif",
+                    fontSize: 14, fontWeight: 400, fontFamily: "'Oswald', sans-serif",
                     color: e.grade_pct < 70 ? C.brand : GRADE_YELLOW,
                   }}>{Number(e.grade_pct).toFixed(2)}</span>
                 </div>
@@ -770,7 +770,7 @@ export default function ProgramDashboardPage() {
                   return (
                     <div key={r.label}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-                        <span style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 'min(54px, 12.5cqw)', lineHeight: 1, color: r.now == null ? C.text : r.now >= 90 ? GRADE_GREEN : r.now >= 85 ? GRADE_YELLOW : C.brand }}>{r.now == null ? '—' : r.now.toFixed(2)}</span>
+                        <span style={{ fontFamily: NUM_FONT, fontWeight: 400, fontSize: 'min(54px, 12.5cqw)', lineHeight: 1, color: r.now == null ? C.text : r.now >= 90 ? GRADE_GREEN : r.now >= 85 ? GRADE_YELLOW : C.brand }}>{r.now == null ? '—' : r.now.toFixed(2)}</span>
                         {change != null && (change === 0
                           ? <span role="img" aria-label={`Same. ${title}`} title={title} style={{ width: 12, height: 3, background: C.muted, borderRadius: 2 }} />
                           : <span role="img" aria-label={`${change > 0 ? 'Improving' : 'Getting worse'}. ${title}`} title={title} style={{ fontSize: 'min(16px, 4cqw)', color: change > 0 ? GRADE_GREEN : C.brand }}>{change > 0 ? '▲' : '▼'}</span>)}
@@ -857,7 +857,7 @@ export default function ProgramDashboardPage() {
                           onMouseEnter={e => (e.currentTarget.style.background = C.phaseBg)}
                           onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
                         <td style={{ padding: '7px 7px 7px 0', fontFamily: "'Barlow Condensed','Oswald',sans-serif",
-                                      fontWeight: 900, fontSize: 16, color: C.brand, whiteSpace: 'nowrap' }}>
+                                      fontWeight: 400, fontSize: 16, color: C.brand, whiteSpace: 'nowrap' }}>
                           {r.jersey !== '—' ? `#${r.jersey}` : '—'}
                         </td>
                         <td style={{ paddingRight: 7, fontWeight: 700, fontSize: 12, color: C.text, whiteSpace: 'nowrap' }}>
@@ -921,7 +921,7 @@ export default function ProgramDashboardPage() {
             HUNT MENTALITY
           </h2>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 4 }}>
-            <span style={{ fontFamily: NUM_FONT, fontSize: 'clamp(34px, 3.2vw, 40px)', fontWeight: 900,
+            <span style={{ fontFamily: NUM_FONT, fontSize: 'clamp(34px, 3.2vw, 40px)', fontWeight: 400,
                             color: C.text, lineHeight: 1 }}>
               {noGames ? '—' : f1(hunt.killsG)}
             </span>
@@ -965,7 +965,7 @@ export default function ProgramDashboardPage() {
                   <span key={h} style={{ fontSize: 9, fontFamily: HDG_FONT, letterSpacing: '0.08em', color: 'rgba(255,255,255,0.8)', textAlign: 'right' }}>{h}</span>
                 ))}
                 {casperLeaders.map((r, i) => {
-                  const num: React.CSSProperties = { fontFamily: NUM_FONT, fontSize: 18, lineHeight: 1.3, fontWeight: 700, color: '#fff', textAlign: 'right' }
+                  const num: React.CSSProperties = { fontFamily: NUM_FONT, fontSize: 18, lineHeight: 1.3, fontWeight: 400, color: '#fff', textAlign: 'right' }
                   const show = (v: number) => Number(v.toFixed(1)).toLocaleString()
                   return [
                     <p key={r.id} style={{ fontSize: 13, color: '#fff', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -973,7 +973,7 @@ export default function ProgramDashboardPage() {
                     </p>,
                     <span key={r.id + 'g'} style={num}>{show(r.games)}</span>,
                     <span key={r.id + 'p'} style={num}>{practice.isLoading ? '…' : show(r.practice)}</span>,
-                    <span key={r.id + 't'} style={{ ...num, fontSize: 22, fontWeight: 900 }}>{show(r.total)}</span>,
+                    <span key={r.id + 't'} style={{ ...num, fontSize: 22, fontWeight: 400 }}>{show(r.total)}</span>,
                   ]
                 })}
               </div>
@@ -1012,7 +1012,7 @@ function KpiCard({ label, value, sub, color, now, before }: {
       <p style={{ fontSize: 8, color: '#9CA3AF', fontFamily: HDG_FONT, letterSpacing: '0.12em',
                    textTransform: 'uppercase', margin: '0 0 1px', fontWeight: 400 }}>{label}</p>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '0 0 3px' }}>
-        <span style={{ fontFamily: NUM_FONT, fontSize: 'clamp(26px, 3.2vw, 44px)', fontWeight: 900,
+        <span style={{ fontFamily: NUM_FONT, fontSize: 'clamp(26px, 3.2vw, 44px)', fontWeight: 400,
                        color: color ?? '#111827', lineHeight: 1, letterSpacing: '-0.01em' }}>{value}</span>
         {change != null && (change === 0
           ? <span role="img" aria-label={`Same. ${title}`} title={title} style={{ width: 12, height: 3, background: '#9CA3AF', borderRadius: 2, flexShrink: 0 }} />
@@ -1026,7 +1026,7 @@ function KpiCard({ label, value, sub, color, now, before }: {
 function EligStat({ value, label, color }: { value: number; label: string; color: string }) {
   return (
     <div>
-      <p style={{ fontFamily: NUM_FONT, fontSize: 'clamp(26px, 3vw, 36px)', fontWeight: 900,
+      <p style={{ fontFamily: NUM_FONT, fontSize: 'clamp(26px, 3vw, 36px)', fontWeight: 400,
                    color, lineHeight: 1, margin: '0 0 1px' }}>{value}</p>
       <p style={{ fontSize: 8, fontFamily: "'Oswald', sans-serif", letterSpacing: '0.06em',
                    textTransform: 'uppercase', color: '#9CA3AF', margin: 0 }}>{label}</p>

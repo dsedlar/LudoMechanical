@@ -32,7 +32,7 @@ export default function DefensiveFactors({ games }: { games: GameEntry[] }) {
             <div key={f.label} style={{ border: '1px solid #E8E3D8', borderRadius: 4, padding: '3px 4px', minWidth: 0 }}>
               <div style={{ fontSize: 'min(9px, 2.7cqw)', letterSpacing: '0.03em', color: '#6B7280', fontFamily: "'Oswald', sans-serif", whiteSpace: 'nowrap' }}>{f.label}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                <span style={{ fontFamily: "'Barlow Condensed', 'Oswald', sans-serif", fontWeight: 900, fontSize: 'min(28px, 7.6cqw)', lineHeight: 1.05, color }}>{avg == null ? '—' : show(avg)}</span>
+                <span style={{ fontFamily: "'Barlow Condensed', 'Oswald', sans-serif", fontWeight: 400, fontSize: 'min(28px, 7.6cqw)', lineHeight: 1.05, color }}>{avg == null ? '—' : show(avg)}</span>
                 {before != null && (flat
                   ? <span title="No change" style={{ width: 12, height: 3, background: FLAT, borderRadius: 2 }} />
                   : <span title={`Last game ${show(last!)} · before ${show(before)}`} style={{ color: better ? GOOD : BAD, fontSize: 'min(12px, 3.4cqw)' }}>{change > 0 ? '▲' : '▼'}</span>)}

@@ -35,7 +35,7 @@ function Stat({ label, value, color = TEXT, note, arrow }: { label: string; valu
   return (
     <div style={{ minWidth: 0 }}>
       <div style={{ fontFamily: HDG, fontSize: 9, letterSpacing: '0.1em', color: MUTED, textTransform: 'uppercase' }}>{label}</div>
-      <div style={{ fontFamily: NUM, fontWeight: 900, fontSize: 24, lineHeight: 1.15, color: value === '—' ? MUTED : color }}>{value}{arrow}</div>
+      <div style={{ fontFamily: NUM, fontWeight: 400, fontSize: 24, lineHeight: 1.15, color: value === '—' ? MUTED : color }}>{value}{arrow}</div>
       {note && <div style={small}>{note}</div>}
     </div>
   )
@@ -204,7 +204,7 @@ export default function MyGroup({ teamId, playerIds }: { teamId: string; playerI
                   return (
                     <div key={c.course} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12, padding: '4px 0', borderBottom: `1px solid ${BORDER}` }}>
                       <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.course}</span>
-                      <span style={{ fontWeight: 700, color: courseColor(c.grade), whiteSpace: 'nowrap' }}>{c.grade}<Arrow change={was ? c.grade - was.grade : null} low={0.5} /></span>
+                      <span style={{ fontWeight: 400, color: courseColor(c.grade), whiteSpace: 'nowrap' }}>{c.grade}<Arrow change={was ? c.grade - was.grade : null} low={0.5} /></span>
                     </div>
                   )
                 })}

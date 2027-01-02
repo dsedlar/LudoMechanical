@@ -26,7 +26,7 @@ export default function JvPlayers({ players, grades, lifts, sessions, since = ''
     return mine.length ? `${mine.filter(s => s.present.includes(id)).length} of ${mine.length}` : '—'
   }
   const rate = (r: { done: number; of: number; pct: number } | null) =>
-    r ? <span style={{ fontFamily: NUM, fontSize: 18, fontWeight: 900, color: rateColor(r.pct) }} title={`${r.done} of ${r.of}`}>{r.pct}%</span> : '—'
+    r ? <span style={{ fontFamily: NUM, fontSize: 18, fontWeight: 400, color: rateColor(r.pct) }} title={`${r.done} of ${r.of}`}>{r.pct}%</span> : '—'
 
   if (!players.length) return <p style={{ fontSize: 12, color: '#9CA3AF' }}>No JV players yet. JV comes from the latest grade upload.</p>
 
@@ -49,7 +49,7 @@ export default function JvPlayers({ players, grades, lifts, sessions, since = ''
             return (
             <tr key={p.id} onClick={() => navigate(`/player/${p.id}`)} style={{ cursor: 'pointer' }}>
               <td style={{ ...cell, textAlign: 'left', paddingLeft: 0, fontWeight: 700 }}>{p.name}</td>
-              <td style={{ ...cell, fontFamily: NUM, fontSize: 18, fontWeight: 900, color: grade == null ? '#9CA3AF' : grade >= 90 ? '#16A34A' : grade >= 85 ? '#EAB308' : '#DC2626' }}>{grade?.toFixed(2) ?? '—'}</td>
+              <td style={{ ...cell, fontFamily: NUM, fontSize: 18, fontWeight: 400, color: grade == null ? '#9CA3AF' : grade >= 90 ? '#16A34A' : grade >= 85 ? '#EAB308' : '#DC2626' }}>{grade?.toFixed(2) ?? '—'}</td>
               <td style={cell}>{s ? <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: 3, background: s.color, color: s.text, fontFamily: HDG, fontSize: 10, fontWeight: 700, letterSpacing: '0.04em' }}>{s.label}</span> : '—'}</td>
               <td style={cell}>{rate(completed.rateFor(p.id))}</td>
               <td style={cell}>{rate(recent.rateFor(p.id))}</td>
