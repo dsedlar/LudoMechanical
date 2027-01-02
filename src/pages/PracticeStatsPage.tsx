@@ -924,6 +924,16 @@ export default function PracticeStatsPage() {
     fgm: number; fga: number; fgm3: number; fga3: number; ftm: number; fta: number
     pts: number; oreb: number; dreb: number; to: number
     vftm: number; vfta: number; per: number; cp: number
+    ast: number; stl: number
+    streak: number // wins in a row (positive) or losses in a row (negative)
+  }
+
+  // Undecided days neither extend nor break a streak
+  function streakOf(history: { won: boolean | null }[]) {
+    const decided = history.filter(h => h.won !== null).reverse()
+    const end = decided.findIndex(h => h.won !== decided[0].won)
+    const run = end < 0 ? decided.length : end
+    return decided[0]?.won ? run : -run
   }
 
   const playerRows = useMemo<PlayerRow[]>(() => (season?.players ?? []).map(p => ({
@@ -933,6 +943,7 @@ export default function PracticeStatsPage() {
     ftm: p.tally.ftM, fta: p.tally.ftA,
     pts: p.total.pts, oreb: p.tally.or, dreb: p.tally.dr, to: p.toTotal,
     vftm: p.clutch.m, vfta: p.clutch.a, per: p.perAvg, cp: p.total.casper,
+    ast: p.tally.ast, stl: p.tally.stl, streak: streakOf(p.history),
   })), [season, players])
 
   function rowEfg(r: PlayerRow)  { return r.fga  > 0 ? (r.fgm + 0.5 * r.fgm3) / r.fga  : -1 }
@@ -950,10 +961,15 @@ export default function PracticeStatsPage() {
   function rowTop(r: PlayerRow) { return r.sessCount > 0 ? r.to / r.sessCount : 0 }
   function rowRep(r: PlayerRow) { return r.sessCount > 0 ? (r.oreb + r.dreb) / r.sessCount : 0 }
 
+  const perPractice = (total: number, r: PlayerRow) => r.sessCount > 0 ? total / r.sessCount : 0
+  function rowPpp(r: PlayerRow) { return perPractice(r.pts, r) }
+  function rowApp(r: PlayerRow) { return perPractice(r.ast, r) }
+  function rowSpp(r: PlayerRow) { return perPractice(r.stl, r) }
+
   const colGetters: Record<string, (r: PlayerRow) => number> = {
     num: r => Number(r.number), name: _r => 0, wl: r => r.wins + r.losses > 0 ? r.wins / (r.wins + r.losses) : 0,
     efg: rowEfg, fg3: rowFg3, ft: rowFt, ts: rowTs, pps: rowPps,
-    top: rowTop, rep: rowRep, nftm: r => r.vfta > 0 ? r.vftm / r.vfta : -1, per: rowPer, cp: rowCp,
+    top: rowTop, rep: rowRep, streak: r => r.streak, ppp: rowPpp, app: rowApp, spp: rowSpp, nftm: r => r.vfta > 0 ? r.vftm / r.vfta : -1, per: rowPer, cp: rowCp,
   }
 
   const sortedRows = useMemo(() => {
@@ -979,19 +995,19 @@ export default function PracticeStatsPage() {
     else { setSortCol(col); setSortAsc(false) }
   }
 
-  function SortTH({ col, label, right }: { col: string; label: string; right?: boolean }) {
+  function SortTH({ col, label, center }: { col: string; label: string; center?: boolean }) {
     const active = sortCol === col
     return (
       <th onClick={() => handleSort(col)}
           style={{
             fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.08em',
             color: active ? C.brand : C.muted, fontWeight: active ? 700 : 400,
-            textTransform: 'uppercase', padding: '0 10px 6px 0',
-            textAlign: (right ? 'right' : 'left') as any,
+            textTransform: 'uppercase', padding: center ? '0 5px 6px' : '0 10px 6px 0',
+            textAlign: center ? 'center' : 'left',
             borderBottom: `2px solid ${C.border}`,
             cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap',
           }}>
-        {label} {active ? (sortAsc ? '▲' : '▼') : ''}
+        {label}{active ? (sortAsc ? ' ▲' : ' ▼') : ''}
       </th>
     )
   }
@@ -1433,23 +1449,27 @@ export default function PracticeStatsPage() {
             </div>
 
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 900 }}>
                 <thead>
                   <tr>
                     <th style={{ fontFamily: HDG_FONT, fontSize: 9, color: C.muted, textTransform: 'uppercase',
                                  padding: '0 10px 6px 0', textAlign: 'left', borderBottom: `2px solid ${C.border}`, letterSpacing: '0.08em' }}>#</th>
                     <SortTH col="name" label="Player" />
-                    <SortTH col="wl"   label="W-L" />
-                    <SortTH col="efg"  label="EFG%" right />
-                    <SortTH col="fg3"  label="3FG%" right />
-                    <SortTH col="ft"   label="FT%"  right />
-                    <SortTH col="ts"   label="TS%"  right />
-                    <SortTH col="pps"  label="PPS"  right />
-                    <SortTH col="top"  label="TO/P" right />
-                    <SortTH col="rep"  label="REB/P" right />
-                    <SortTH col="nftm" label="Clutch FT" right />
-                    <SortTH col="per"  label="PER"  right />
-                    <SortTH col="cp"   label="CP Total" right />
+                    <SortTH col="wl"   label="W-L" center />
+                    <SortTH col="streak" label="Streak" center />
+                    <SortTH col="ppp"  label="PTS/P" center />
+                    <SortTH col="efg"  label="EFG%" center />
+                    <SortTH col="fg3"  label="3FG%" center />
+                    <SortTH col="ft"   label="FT%"  center />
+                    <SortTH col="ts"   label="TS%"  center />
+                    <SortTH col="pps"  label="PPS"  center />
+                    <SortTH col="top"  label="TO/P" center />
+                    <SortTH col="rep"  label="REB/P" center />
+                    <SortTH col="app"  label="AST/P" center />
+                    <SortTH col="spp"  label="STL/P" center />
+                    <SortTH col="nftm" label="Clutch FT" center />
+                    <SortTH col="per"  label="PER"  center />
+                    <SortTH col="cp"   label="CP Total" center />
                   </tr>
                 </thead>
                 <tbody>
@@ -1458,8 +1478,8 @@ export default function PracticeStatsPage() {
                     const pps = rowPps(r), top = rowTop(r), rep = rowRep(r), per = rowPer(r)
                     const cp  = rowCp(r)
                     const tdS: React.CSSProperties = {
-                      padding: '7px 10px 7px 0', borderBottom: `1px solid ${C.border}`,
-                      fontSize: 12, color: C.text, textAlign: 'right',
+                      padding: '7px 5px', borderBottom: `1px solid ${C.border}`,
+                      fontSize: 12, color: C.text, textAlign: 'center',
                       fontFamily: NUM_FONT, fontWeight: 400,
                     }
                     return (
@@ -1470,7 +1490,11 @@ export default function PracticeStatsPage() {
                           onMouseLeave={e => e.currentTarget.style.background = ''}>
                         <td style={{ ...tdS, textAlign: 'left', fontSize: 11, color: C.muted, fontWeight: 400, fontFamily: 'inherit' }}>{r.number}</td>
                         <td style={{ ...tdS, textAlign: 'left', color: C.brand, fontFamily: "'Instrument Sans', sans-serif", fontWeight: 700, fontSize: 13 }}>{r.name}</td>
-                        <td style={{ ...tdS, fontFamily: NUM_FONT }}>{r.wins}-{r.losses}</td>
+                        <td style={tdS}>{r.wins}-{r.losses}</td>
+                        <td style={{ ...tdS, color: r.streak > 0 ? '#16A34A' : r.streak < 0 ? '#DC2626' : C.muted }}>
+                          {r.streak ? `${r.streak > 0 ? 'W' : 'L'}${Math.abs(r.streak)}` : '—'}
+                        </td>
+                        <td style={tdS}>{fmt(rowPpp(r), 1)}</td>
                         <td style={tdS}>{fmtPct(efg)}</td>
                         <td style={tdS}>{fmtPct(fg3)}</td>
                         <td style={tdS}>{fmtPct(ft)}</td>
@@ -1478,6 +1502,8 @@ export default function PracticeStatsPage() {
                         <td style={tdS}>{pps >= 0 ? fmt(pps, 2) : '—'}</td>
                         <td style={tdS}>{fmt(top, 1)}</td>
                         <td style={tdS}>{fmt(rep, 1)}</td>
+                        <td style={tdS}>{fmt(rowApp(r), 1)}</td>
+                        <td style={tdS}>{fmt(rowSpp(r), 1)}</td>
                         <td style={tdS}>{r.vfta > 0 ? pct(r.vftm / r.vfta) : '—'}</td>
                         <td style={{ ...tdS, color: perColor(per) }}>{fmt(per, 1)}</td>
                         <td style={{ ...tdS, color: C.brand, fontWeight: 400 }}>{fmt(cp, 1)}</td>
