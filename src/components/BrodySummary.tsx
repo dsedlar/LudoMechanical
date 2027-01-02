@@ -46,7 +46,7 @@ export default function BrodySummary({ teamId }: { teamId: string }) {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 5, marginBottom: 10 }}>
         {['Build', 'Explode', 'Strong'].map(group => (
           <div key={group} style={{ background: '#F5F0E8', border: '1px solid #E8E3D8', borderRadius: 4, padding: '8px 6px', textAlign: 'center' }}>
-            <p style={{ fontFamily: "'Barlow Condensed', 'Oswald', sans-serif", fontSize: 28, fontWeight: 400, color: '#111827', margin: '0 0 2px', lineHeight: 1 }}>
+            <p style={{ fontFamily: "'Barlow Condensed', 'Oswald', sans-serif", fontSize: 28, fontWeight: 900, color: '#111827', margin: '0 0 2px', lineHeight: 1 }}>
               {percent(rate(players.filter(p => p.group === group).map(p => p.id)))}
               {trend(players.filter(p => p.group === group).map(p => p.id))}
             </p>
@@ -62,7 +62,7 @@ export default function BrodySummary({ teamId }: { teamId: string }) {
       ].map(([label, value], i, rows) => (
         <div key={String(label)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '5px 0', borderBottom: i < rows.length - 1 ? '1px solid #E8E3D8' : 'none' }}>
           <p style={{ fontSize: 11, color: '#374151', margin: 0 }}>{label}</p>
-          <p style={{ fontSize: 13, fontWeight: 400, color: '#111827', margin: 0 }}>{value}</p>
+          <p style={{ fontSize: 13, fontWeight: 700, color: '#111827', margin: 0 }}>{value}</p>
         </div>
       ))}
     </>

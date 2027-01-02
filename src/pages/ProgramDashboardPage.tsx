@@ -921,7 +921,7 @@ export default function ProgramDashboardPage() {
             HUNT MENTALITY
           </h2>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 4 }}>
-            <span style={{ fontFamily: NUM_FONT, fontSize: 'clamp(34px, 3.2vw, 40px)', fontWeight: 400,
+            <span style={{ fontFamily: NUM_FONT, fontSize: 'clamp(34px, 3.2vw, 40px)', fontWeight: 900,
                             color: C.text, lineHeight: 1 }}>
               {noGames ? '—' : f1(hunt.killsG)}
             </span>
@@ -962,10 +962,10 @@ export default function ProgramDashboardPage() {
             : (
               <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) repeat(3, auto)', columnGap: 12, rowGap: 0, alignItems: 'baseline' }}>
                 {['', 'GAMES', 'PRACTICE', 'TOTAL'].map(h => (
-                  <span key={h} style={{ fontSize: 9, fontFamily: HDG_FONT, letterSpacing: '0.08em', color: 'rgba(255,255,255,0.8)', textAlign: 'right' }}>{h}</span>
+                  <span key={h} style={{ fontSize: 9, fontFamily: HDG_FONT, letterSpacing: '0.08em', color: 'rgba(255,255,255,0.8)', textAlign: 'center', fontWeight: 700 }}>{h}</span>
                 ))}
                 {casperLeaders.map((r, i) => {
-                  const num: React.CSSProperties = { fontFamily: NUM_FONT, fontSize: 18, lineHeight: 1.3, fontWeight: 400, color: '#fff', textAlign: 'right' }
+                  const num: React.CSSProperties = { fontFamily: NUM_FONT, fontSize: 18, lineHeight: 1.3, fontWeight: 400, color: '#fff', textAlign: 'center' }
                   const show = (v: number) => Number(v.toFixed(1)).toLocaleString()
                   return [
                     <p key={r.id} style={{ fontSize: 13, color: '#fff', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
