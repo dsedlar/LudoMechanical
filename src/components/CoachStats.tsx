@@ -7,7 +7,7 @@ const HDG = "'Oswald', sans-serif"
 const NUM = "'Barlow Condensed', 'Oswald', sans-serif"
 const GREEN = '#16A34A', RED = '#DC2626', TEXT = '#111827', MUTED = '#9CA3AF', BRAND = '#B20000'
 const head: React.CSSProperties = { fontFamily: HDG, fontSize: 9, fontWeight: 400, letterSpacing: '0.08em', color: MUTED, padding: '0 0 6px 8px', borderBottom: '2px solid #E8E3D8', textAlign: 'right' }
-const cell: React.CSSProperties = { fontFamily: NUM, fontSize: 18, fontWeight: 900, color: TEXT, padding: '7px 0 7px 8px', borderBottom: '1px solid #E8E3D8', textAlign: 'right', whiteSpace: 'nowrap' }
+const cell: React.CSSProperties = { fontFamily: NUM, fontSize: 18, fontWeight: 400, color: TEXT, padding: '7px 0 7px 8px', borderBottom: '1px solid #E8E3D8', textAlign: 'right', whiteSpace: 'nowrap' }
 
 interface Shot { coach_key: string; practice_id: string | null; made: boolean }
 
