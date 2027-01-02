@@ -1083,7 +1083,7 @@ export default function PracticeStatsPage() {
             {/* Tile 2: Casper Points */}
             <div style={{ ...CARD, padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 90 }}>
               <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', color: C.muted, textTransform: 'uppercase' }}>Casper Points</div>
-              <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 'clamp(26px, 3vw, 40px)', color: C.text, lineHeight: 1 }}>
+              <div style={{ fontFamily: NUM_FONT, fontWeight: 400, fontSize: 'clamp(26px, 3vw, 40px)', color: C.text, lineHeight: 1 }}>
                 {fmt(cpAvg, 1)}
               </div>
               <div style={{ fontSize: 10, color: C.muted }}>Season avg {fmt(cpAvg, 1)}</div>
@@ -1092,7 +1092,7 @@ export default function PracticeStatsPage() {
             {/* Tile 3: EFG% */}
             <div style={{ ...CARD, padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 90 }}>
               <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', color: C.muted, textTransform: 'uppercase' }}>EFG%</div>
-              <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 'clamp(22px, 2.5vw, 36px)', color: C.text, lineHeight: 1 }}>
+              <div style={{ fontFamily: NUM_FONT, fontWeight: 400, fontSize: 'clamp(22px, 2.5vw, 36px)', color: C.text, lineHeight: 1 }}>
                 {efgLast5 > 0 ? pct(efgLast5) : '—'}
                 {efgTrend !== 0 && efgLast5 > 0 && (
                   <span style={{ fontSize: 14, marginLeft: 4, color: efgTrend > 0 ? '#16A34A' : '#DC2626' }}>
@@ -1106,7 +1106,7 @@ export default function PracticeStatsPage() {
             {/* Tile 4: 3FG% */}
             <div style={{ ...CARD, padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 90 }}>
               <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', color: C.muted, textTransform: 'uppercase' }}>3FG%</div>
-              <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 'clamp(22px, 2.5vw, 36px)', color: C.text, lineHeight: 1 }}>
+              <div style={{ fontFamily: NUM_FONT, fontWeight: 400, fontSize: 'clamp(22px, 2.5vw, 36px)', color: C.text, lineHeight: 1 }}>
                 {fg3Last5 > 0 ? pct(fg3Last5) : '—'}
                 {fg3Trend !== 0 && fg3Last5 > 0 && (
                   <span style={{ fontSize: 14, marginLeft: 4, color: fg3Trend > 0 ? '#16A34A' : '#DC2626' }}>
@@ -1120,7 +1120,7 @@ export default function PracticeStatsPage() {
             {/* Tile 5: TO / Practice */}
             <div style={{ ...CARD, padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 90 }}>
               <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', color: C.muted, textTransform: 'uppercase' }}>TO / Practice</div>
-              <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 'clamp(22px, 2.5vw, 36px)', color: C.text, lineHeight: 1 }}>
+              <div style={{ fontFamily: NUM_FONT, fontWeight: 400, fontSize: 'clamp(22px, 2.5vw, 36px)', color: C.text, lineHeight: 1 }}>
                 {fmt(toLast5, 1)}
                 {toTrend !== 0 && (
                   <span style={{ fontSize: 14, marginLeft: 4, color: toTrend > 0 ? '#DC2626' : '#16A34A' }}>
@@ -1134,7 +1134,7 @@ export default function PracticeStatsPage() {
             {/* Tile 6: Live Play PPS */}
             <div style={{ ...CARD, padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 90 }}>
               <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', color: C.muted, textTransform: 'uppercase' }}>Live Play PPS</div>
-              <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 'clamp(22px, 2.5vw, 36px)', color: C.text, lineHeight: 1 }}>
+              <div style={{ fontFamily: NUM_FONT, fontWeight: 400, fontSize: 'clamp(22px, 2.5vw, 36px)', color: C.text, lineHeight: 1 }}>
                 {ppsAvg > 0 ? fmt(ppsAvg, 2) : '—'}
               </div>
               <div style={{ fontSize: 10, color: C.muted }}>{ppsLabel}</div>
