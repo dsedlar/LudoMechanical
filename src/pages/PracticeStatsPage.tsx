@@ -63,7 +63,7 @@ function DrillStat({ label, value, trend, good }: {
   const numColor = good === true ? '#16A34A' : good === false ? '#DC2626' : C.text
   return (
     <div style={{ textAlign: 'center' }}>
-      <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 20, color: numColor, lineHeight: 1 }}>
+      <div style={{ fontFamily: NUM_FONT, fontWeight: 400, fontSize: 20, color: numColor, lineHeight: 1 }}>
         {value}
         {trend !== 'same' && (
           <span style={{ fontSize: 12, marginLeft: 3, color: trend === 'up' ? '#16A34A' : '#DC2626' }}>
@@ -1168,7 +1168,7 @@ export default function PracticeStatsPage() {
                   <div key={label} style={{ ...CARD, borderLeft: `3px solid ${borderColor}`, padding: '10px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
                       <div style={{ fontFamily: HDG_FONT, fontSize: 9, letterSpacing: '0.1em', color: borderColor, textTransform: 'uppercase', marginBottom: 2 }}>{label}</div>
-                      <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 28, color: C.text, lineHeight: 1 }}>{w}-{l}</div>
+                      <div style={{ fontFamily: NUM_FONT, fontWeight: 400, fontSize: 28, color: C.text, lineHeight: 1 }}>{w}-{l}</div>
                     </div>
                     <div style={{
                       fontFamily: HDG_FONT, fontSize: 11, fontWeight: 700,
@@ -1210,7 +1210,7 @@ export default function PracticeStatsPage() {
                       <div style={{ width: 10, height: 10, background: color, borderRadius: 2, marginTop: 1, flexShrink: 0 }} />
                       <div>
                         <div style={{ fontFamily: HDG_FONT, fontSize: 9, color, letterSpacing: '0.08em', textTransform: 'uppercase' }}>{tag}</div>
-                        <div style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 20, color: C.text, lineHeight: 1 }}>{n}</div>
+                        <div style={{ fontFamily: NUM_FONT, fontWeight: 400, fontSize: 20, color: C.text, lineHeight: 1 }}>{n}</div>
                         <div style={{ fontSize: 9, color: C.muted }}>{label}</div>
                       </div>
                     </div>
@@ -1291,7 +1291,7 @@ export default function PracticeStatsPage() {
                             <span style={{ fontFamily: HDG_FONT, fontSize: 11, fontWeight: 700, color: C.text }}>{f.label}</span>
                             <span style={{ fontSize: 9, color: C.muted, marginLeft: 6 }}>{f.note}</span>
                           </div>
-                          <span style={{ fontFamily: NUM_FONT, fontWeight: 900, fontSize: 18, color: f.val === '—' ? C.muted : f.good ? '#16A34A' : '#DC2626' }}>
+                          <span style={{ fontFamily: NUM_FONT, fontWeight: 400, fontSize: 18, color: f.val === '—' ? C.muted : f.good ? '#16A34A' : '#DC2626' }}>
                             {f.val}
                             {f.val !== '—' && trend !== 'same' && (
                               <span style={{ fontSize: 11, marginLeft: 2, color: arrowGood ? '#16A34A' : '#DC2626' }}>
@@ -1460,7 +1460,7 @@ export default function PracticeStatsPage() {
                     const tdS: React.CSSProperties = {
                       padding: '7px 10px 7px 0', borderBottom: `1px solid ${C.border}`,
                       fontSize: 12, color: C.text, textAlign: 'right',
-                      fontFamily: NUM_FONT, fontWeight: 700,
+                      fontFamily: NUM_FONT, fontWeight: 400,
                     }
                     return (
                       <tr key={r.id}
@@ -1480,7 +1480,7 @@ export default function PracticeStatsPage() {
                         <td style={tdS}>{fmt(rep, 1)}</td>
                         <td style={tdS}>{r.vfta > 0 ? pct(r.vftm / r.vfta) : '—'}</td>
                         <td style={{ ...tdS, color: perColor(per) }}>{fmt(per, 1)}</td>
-                        <td style={{ ...tdS, color: C.brand, fontWeight: 900 }}>{fmt(cp, 1)}</td>
+                        <td style={{ ...tdS, color: C.brand, fontWeight: 400 }}>{fmt(cp, 1)}</td>
                       </tr>
                     )
                   })}
