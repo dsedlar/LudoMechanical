@@ -150,6 +150,7 @@ export default function GameBreakdown({ games, allStats, reportPlayers }: { game
     ['3-point share', fga ? `${Math.round(sumTeam(s => s.fga3) / fga * 100)}%` : '—'],
     ['Assist / TO', turnovers ? (sumTeam(s => s.ast) / turnovers).toFixed(2) : '—'],
     ['Steals', each(s => s.stl)], ['Blocks', each(s => s.blk)], ['Charges', each(s => s.charges)], ['Fouls', each(s => s.fouls)],
+    ['Off. rebounds', each(s => s.oreb)], ['Possessions', mean(values(shown, g => g.team.possessions || null))?.toFixed(1) ?? '—'],
   ]
 
   const highs = ([['Points', s => s.pts], ['Rebounds', s => s.oreb + s.dreb], ['Assists', s => s.ast], ['Steals', s => s.stl], ['3s made', s => s.fgm3], ['Casper', s => s.cp ?? 0]] as [string, (s: GameStat) => number][])
@@ -270,11 +271,11 @@ export default function GameBreakdown({ games, allStats, reportPlayers }: { game
 
             <div style={card}>
               <div style={title}>More team numbers</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(90px, 1fr))', gap: 10 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(90px, calc((100% - 40px) / 5)), 1fr))', gap: 10 }}>
                 {extras.map(([name, value]) => (
                   <div key={name}>
                     <div style={label}>{name}</div>
-                    <div style={{ fontFamily: NUM, fontSize: 26, fontWeight: 900, color: TEXT }}>{value}</div>
+                    <div style={{ fontFamily: NUM, fontSize: 26, fontWeight: 400, color: TEXT }}>{value}</div>
                   </div>
                 ))}
               </div>
