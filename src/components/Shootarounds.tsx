@@ -11,11 +11,11 @@ const head: React.CSSProperties = { fontFamily: HDG, fontSize: 9, fontWeight: 40
 const cell: React.CSSProperties = { fontSize: 12, color: TEXT, padding: '7px 4px', borderBottom: `1px solid ${BORDER}`, textAlign: 'center', whiteSpace: 'nowrap' }
 
 const SHOTS = [
+  { key: 'baylor', label: 'Baylor', goal: 0.75 },
+  { key: 'ft', label: 'Free Throw Drill', goal: 0.8 },
   { key: 'transition', label: 'Transition 3s', goal: 0.33 },
   { key: 'thespian', label: 'Thespian 3s', goal: 0.33 },
-  { key: 'baylor', label: 'Baylor', goal: 0.75 },
   { key: 'ninetys', label: '90-Second', goal: 0.75 },
-  { key: 'ft', label: 'Free Throw Drill', goal: 0.8 },
 ]
 
 type Line = { m: number; a: number }
