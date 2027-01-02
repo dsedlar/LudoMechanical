@@ -7,8 +7,8 @@ import type { SeasonInput } from '../lib/ludolytics/seasonData'
 const HDG = "'Oswald', sans-serif"
 const NUM = "'Barlow Condensed', 'Oswald', sans-serif"
 const GREEN = '#16A34A', RED = '#DC2626', TEXT = '#111827', MUTED = '#9CA3AF', BRAND = '#B20000', BORDER = '#E8E3D8'
-const head: React.CSSProperties = { fontFamily: HDG, fontSize: 9, fontWeight: 400, letterSpacing: '0.08em', color: MUTED, padding: '0 0 6px 10px', borderBottom: `2px solid ${BORDER}`, textAlign: 'right', whiteSpace: 'nowrap' }
-const cell: React.CSSProperties = { fontSize: 12, color: TEXT, padding: '7px 0 7px 10px', borderBottom: `1px solid ${BORDER}`, textAlign: 'right', whiteSpace: 'nowrap' }
+const head: React.CSSProperties = { fontFamily: HDG, fontSize: 9, fontWeight: 400, letterSpacing: '0.08em', color: MUTED, padding: '0 4px 6px', borderBottom: `2px solid ${BORDER}`, textAlign: 'center', whiteSpace: 'nowrap' }
+const cell: React.CSSProperties = { fontSize: 12, color: TEXT, padding: '7px 4px', borderBottom: `1px solid ${BORDER}`, textAlign: 'center', whiteSpace: 'nowrap' }
 
 const SHOTS = [
   { key: 'transition', label: 'Transition 3s', goal: 0.33 },
@@ -43,6 +43,7 @@ function lines(input: SeasonInput, id: string, playerId?: string): Record<string
 export default function Shootarounds({ playerId }: { playerId?: string }) {
   const [input, setInput] = useState<SeasonInput | null>(null)
   const [error, setError] = useState('')
+  const [sortBy, setSortBy] = useState('all')
   useEffect(() => {
     getSeasonData('shootaround').then(
       all => setInput(filterSeasonInput(all, seasonsIn(all.practices.map(p => p.practice_date))[0] ?? '')),
@@ -61,6 +62,18 @@ export default function Shootarounds({ playerId }: { playerId?: string }) {
   if (!sessions.length) return note('No shootaround shooting recorded yet.')
 
   const totals = SHOTS.map(s => ({ ...s, total: add(sessions.map(x => x.lines[s.key])) })).filter(s => s.total.a)
+
+  // Team view only: every player who shot, best first in the chosen column
+  const names = new Map(input.roster.map(r => [r.player_id, r.name]))
+  const score = (l: Line) => (l.a ? l.m / l.a : -1)
+  const ranking = playerId ? [] : [...names].map(([id, name]) => {
+    const each = input.practices.map(p => lines(input, p.id, id))
+    const by: Record<string, Line> = Object.fromEntries(totals.map(s => [s.key, add(each.map(x => x[s.key]))]))
+    by.all = add(Object.values(by))
+    return { id, name, by }
+  }).filter(r => r.by.all.a)
+    .sort((a, b) => score(b.by[sortBy]) - score(a.by[sortBy]) || b.by[sortBy].a - a.by[sortBy].a)
+  const columns = [{ key: 'all', label: 'Overall', goal: null as number | null }, ...totals]
 
   return (
     <div>
@@ -83,7 +96,8 @@ export default function Shootarounds({ playerId }: { playerId?: string }) {
           )
         })}
       </div>
-      <div style={{ overflowX: 'auto' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
+      <div style={{ flex: '1 1 420px', minWidth: 0, overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr>
@@ -104,8 +118,40 @@ export default function Shootarounds({ playerId }: { playerId?: string }) {
           </tbody>
         </table>
       </div>
+      {ranking.length > 0 && (
+        <div style={{ flex: '1 1 420px', minWidth: 0, overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr>
+                <th style={{ ...head, textAlign: 'left', paddingLeft: 0 }}>PLAYER RANKING</th>
+                {columns.map(c => (
+                  <th key={c.key} style={head}>
+                    <button type="button" onClick={() => setSortBy(c.key)} aria-pressed={sortBy === c.key}
+                      style={{ font: 'inherit', letterSpacing: 'inherit', textTransform: 'uppercase', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: sortBy === c.key ? BRAND : MUTED }}>
+                      {c.label}{sortBy === c.key && ' ▼'}
+                    </button>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {ranking.map((r, i) => (
+                <tr key={r.id}>
+                  <td style={{ ...cell, textAlign: 'left', paddingLeft: 0, fontWeight: 700 }}><span style={{ color: MUTED, fontWeight: 400, display: 'inline-block', width: 18 }}>{r.by[sortBy].a ? i + 1 : ''}</span>{r.name}</td>
+                  {columns.map(c => {
+                    const l = r.by[c.key]
+                    return <td key={c.key} title={l.a ? `${l.m}-${l.a}` : undefined} style={{ ...cell, color: !l.a ? MUTED : c.goal == null ? TEXT : l.m / l.a >= c.goal ? GREEN : RED }}>{pct(l)}</td>
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      </div>
       <p style={{ fontSize: 10, color: MUTED, margin: '8px 0 0' }}>
         Not counted in practice stats or records. Arrow: latest shootaround against the season.
+        {ranking.length > 0 && ' Overall is all makes over all attempts. Tap a column to rank by it.'}
       </p>
     </div>
   )
